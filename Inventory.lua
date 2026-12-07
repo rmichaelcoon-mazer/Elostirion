@@ -9,26 +9,33 @@ end
 function ElostirionInventoryOptions(page,db)
  local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',20,-90); label:SetText('Specialization')
  local d=CreateFrame('Frame','ElostirionInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280)
- local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-195); hint:SetWidth(470); hint:SetJustifyH('LEFT')
+ local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-245); hint:SetWidth(470); hint:SetJustifyH('LEFT')
  local function refresh()
   local list=scales(); local selected
   for _,s in ipairs(list) do if s.key==db.inventoryScale then selected=s end end
   UIDropDownMenu_SetText(d,selected and selected.name or 'Select specialization')
-  hint:SetText(#list==0 and 'No specialization profiles available.' or 'Standalone Forever stat scoring (HawsJon reference). Compares supported base stats with equipped gear. Includes jewelry and weapon comparisons; special effects are not scored.')
+  hint:SetText(#list==0 and 'No specialization profiles available.' or 'Elostirion gear profiles (provisional estimates). Compares supported base stats with equipped gear. Includes jewelry and weapon comparisons; special effects are not scored.')
  end
  UIDropDownMenu_Initialize(d,function()
   for _,s in ipairs(scales()) do local choice=s; local info=UIDropDownMenu_CreateInfo(); info.text=choice.name; info.checked=db.inventoryScale==choice.key; info.func=function() db.inventoryScale=choice.key; refresh() end; UIDropDownMenu_AddButton(info) end
  end)
- local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-150); q.text:SetText('Show quest reward comparisons'); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
+ local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-205); q.text:SetText('Show quest reward comparisons'); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
+ local mode=CreateFrame('Frame','ElostirionGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280)
+ local modes={solo='Solo Leveling',dungeon='Dungeon',raid='Raid'}
+ local function syncMode() UIDropDownMenu_SetText(mode,modes[db.gearMode] or modes.solo) end
+ UIDropDownMenu_Initialize(mode,function()
+  for _,key in ipairs({'solo','dungeon','raid'}) do local choice=key; local info=UIDropDownMenu_CreateInfo(); info.text=modes[choice]; info.checked=(db.gearMode or 'solo')==choice; info.func=function() db.gearMode=choice; syncMode() end; UIDropDownMenu_AddButton(info) end
+ end)
+ page:HookScript('OnShow',syncMode); syncMode()
  local function merchantOption(label,key,y,default)
   local c=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
   c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false end); page:HookScript('OnShow',sync); sync()
  end
- merchantOption('Automatically sell gray-quality items','autoJunk',-285,false)
- merchantOption('Automatically repair equipment','autoRepair',-320,false)
- merchantOption('Show owned item counts','ownedCounts',-355,true)
- merchantOption('Show low durability warnings','durabilityWarnings',-390,true)
+ merchantOption('Automatically sell gray-quality items','autoJunk',-325,false)
+ merchantOption('Automatically repair equipment','autoRepair',-360,false)
+ merchantOption('Show owned item counts','ownedCounts',-395,true)
+ merchantOption('Show low durability warnings','durabilityWarnings',-430,true)
  page:HookScript('OnShow',function() q:SetChecked(db.questGear~=false); refresh() end); refresh()
 end
 local slots={INVTYPE_HEAD=1,INVTYPE_NECK=2,INVTYPE_SHOULDER=3,INVTYPE_CHEST=5,INVTYPE_ROBE=5,INVTYPE_WAIST=6,INVTYPE_LEGS=7,INVTYPE_FEET=8,INVTYPE_WRIST=9,INVTYPE_HAND=10,INVTYPE_CLOAK=15}
@@ -143,7 +150,7 @@ local function annotate(tip,quest,questLink)
   if t:find('^Classes:') then local localized=UnitClass('player'); if localized and not t:find(localized,1,true) then restricted=true end end
  end end
  if restricted then return end
- local value,details=score(link,scale.weights)
+ local value,details=score(link,(scale.profiles[db.gearMode or 'solo'] or scale.weights))
  lastReport={'Elostirion - '..scale.name,'Hovered: '..link}
  for _,line in ipairs(details) do lastReport[#lastReport+1]=line end
  tip:AddLine('Elostirion - '..scale.name,1,.82,0)
@@ -154,7 +161,7 @@ local function annotate(tip,quest,questLink)
    local equipped=GetInventoryItemLink('player',id)
    if equipped then
     occupied=true; if equipped==link then same=true end
-    local v,report=score(equipped,scale.weights)
+    local v,report=score(equipped,(scale.profiles[db.gearMode or 'solo'] or scale.weights))
     lastReport[#lastReport+1]='Equipped: '..equipped
     for _,line in ipairs(report) do lastReport[#lastReport+1]=line end
     if v==nil then valid=false else base=base+v end
