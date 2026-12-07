@@ -36,6 +36,8 @@ function ElostirionInventoryOptions(page,db)
  merchantOption('Automatically repair equipment','autoRepair',-360,false)
  merchantOption('Show owned item counts','ownedCounts',-395,true)
  merchantOption('Show low durability warnings','durabilityWarnings',-430,true)
+ merchantOption('Show known recipe indicators','knownRecipes',-465,true)
+ page:SetHeight(math.max(page:GetHeight(),510))
  page:HookScript('OnShow',function() q:SetChecked(db.questGear~=false); refresh() end); refresh()
 end
 local slots={INVTYPE_HEAD=1,INVTYPE_NECK=2,INVTYPE_SHOULDER=3,INVTYPE_CHEST=5,INVTYPE_ROBE=5,INVTYPE_WAIST=6,INVTYPE_LEGS=7,INVTYPE_FEET=8,INVTYPE_WRIST=9,INVTYPE_HAND=10,INVTYPE_CLOAK=15}
@@ -183,11 +185,31 @@ local function annotate(tip,quest,questLink)
  if effects or loc=='INVTYPE_TRINKET' then tip:AddLine('Passive stats only; effects not scored',.7,.7,.7) end
  tip:Show()
 end
+local function knownRecipe(tip,link)
+ local db=ElostirionDB
+ if not db or not db.inventoryEnabled or db.knownRecipes==false then return end
+ if not link and tip.GetItem then local _,l=tip:GetItem(); link=l end
+ if not link then return end
+ local getter=C_Item and C_Item.GetItemInfo or GetItemInfo
+ if not getter then return end
+ local _,_,_,_,_,_,_,_,_,_,_,classID=getter(link)
+ if classID~=9 then return end
+ local name=tip:GetName()
+ if not name then return end
+ local known=ITEM_SPELL_KNOWN or 'Already known'
+ for i=1,tip:NumLines() do
+  local line=_G[name..'TextLeft'..i]
+  local t=line and line:GetText()
+  if t and (t==known or t=='Already known') then
+   tip:AddLine('Recipe: Already learned',.55,.8,1); tip:Show(); return
+  end
+ end
+end
 local function update(tip,quest,questLink)
  if busy or not tip then return end
  -- Avoid duplicate lines when tooltip setters call one another.
- local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Elostirion - ',1,true)==1 or t:find('Owned: ',1,true)==1) then return end end end
- busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); ElostirionOwnedTooltip(tip,questLink) end); busy=false; if not ok then lastReport={"Elostirion scoring error: "..tostring(err)} end
+ local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Elostirion - ',1,true)==1 or t:find('Owned: ',1,true)==1 or t=='Recipe: Already learned') then return end end end
+ busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); ElostirionOwnedTooltip(tip,questLink); knownRecipe(tip,questLink) end); busy=false; if not ok then lastReport={"Elostirion scoring error: "..tostring(err)} end
 end
 local f=CreateFrame('Frame'); f:RegisterEvent('PLAYER_LOGIN'); f:SetScript('OnEvent',function()
  for _,tip in ipairs({GameTooltip,ItemRefTooltip}) do
