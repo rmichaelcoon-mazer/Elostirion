@@ -328,6 +328,23 @@ local function updateTank()
  if not secret(hp) and not secret(max) and max>0 then tank.value:SetText(math.floor(hp/max*100+.5)..'%')
  elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then tank.value:SetFormattedText('%.0f%%',UnitHealthPercent(u,true,CurveConstants.ScaleTo100)) else tank.value:SetText('') end
 end
+function ElostirionApplySparkles()
+ local getter=C_CVar and C_CVar.GetCVar or GetCVar
+ local setter=C_CVar and C_CVar.SetCVar or SetCVar
+ if not getter or not setter or not db then return end
+ local ok,value=pcall(getter,'showQuestTrackingTooltips')
+ -- Native object highlight mode, where supported by the client.
+ local supported,current=pcall(getter,'outlineEngineMode')
+ if supported and current~=nil then
+  if db.questSparkles then
+   if db.previousOutlineMode==nil then db.previousOutlineMode=current end
+   pcall(setter,'outlineEngineMode','0')
+  elseif db.previousOutlineMode~=nil then
+   pcall(setter,'outlineEngineMode',db.previousOutlineMode)
+   db.previousOutlineMode=nil
+  end
+ end
+end
 local function checkbox(parent,label,x,y,key,callback)
  local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
 end
@@ -392,6 +409,9 @@ local function makeSettings()
  for i,mode in ipairs({'off','party','raid'}) do local test=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); test:SetSize(110,25); test:SetPoint('BOTTOMLEFT',20+(i-1)*115,57); test:SetText(({off='Preview off',party='Test party',raid='Test raid'})[mode]); testButtons[mode]=test; test:SetScript('OnClick',function() if combat() then say('Test mode cannot change in combat.'); return end; previewMode=mode~='off' and mode or false; roster() end) end
  local mapPage=pages[2]
  checkbox(mapPage,'Enable map reference',14,-40,'mapEnabled')
+ local sparkle=checkbox(mapPage,'Enable quest object sparkles',14,-175,'questSparkles',function()
+  if ElostirionApplySparkles then ElostirionApplySparkles() end
+ end)
  local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference')
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
@@ -401,13 +421,13 @@ local function makeSettings()
  local scaleLabel=font(threat,'GameFontNormal'); scaleLabel:SetPoint('TOPLEFT',20,-95)
  local slider=CreateFrame('Slider','ElostirionThreatScale',threat,'OptionsSliderTemplate'); slider:SetPoint('TOPLEFT',20,-125); slider:SetSize(280,18); slider:SetMinMaxValues(.6,1.5); slider:SetValueStep(.05); slider:SetObeyStepOnDrag(true); slider:SetValue(db.threatScale or 1)
  scaleLabel:SetText(string.format('Scale: %.2f',slider:GetValue())); slider:SetScript('OnValueChanged',function(_,v) db.threatScale=v; scaleLabel:SetText(string.format('Scale: %.2f',v)); ElostirionThreatRefresh() end)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.4.3 | Settings saved per character')
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.4.4 | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
 end
 local function init()
- ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={threatEnabled=false,threatScale=1,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={threatEnabled=false,threatScale=1,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  panel=frame('ElostirionGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Elostirion'); groupHeader=h; movable(panel,'groupPos',h)
  resizeHandle=CreateFrame('Button',nil,panel); resizeHandle:SetSize(14,14); resizeHandle:SetPoint('BOTTOMRIGHT',-1,1); resizeHandle:SetFrameLevel(panel:GetFrameLevel()+10); resizeHandle:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); resizeHandle:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); resizeHandle:EnableMouse(true)
  resizeHandle:SetScript('OnMouseDown',function(_,button)
@@ -437,4 +457,4 @@ local function init()
  makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
  local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /elo opens settings.')
 end
-E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
+E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init(); ElostirionApplySparkles() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
