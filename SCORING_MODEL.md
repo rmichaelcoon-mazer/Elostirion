@@ -26,3 +26,6 @@ Known conversion discrepancies: stamina health conversion and boss hit caps vary
 
 ## Next
 Define representative character baselines and rotations for all 28 roles, derive marginal stat effects for all three modes, validate and then replace legacy Weights.lua. This document does not replace the active weights.
+
+## v0.4.3 implementation
+GearModels.lua implements a provisional heuristic generator using shared archetype weights, role overrides and mode adjustments. It does not yet implement the marginal-effect simulation described above. Review these inputs after balance patches; validate in-game before release.
