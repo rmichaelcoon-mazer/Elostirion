@@ -16,3 +16,7 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 - Known recipe indicators and quest object sparkles.
 - Travel landmarks and flight countdown.
 - Unlearned recipe display.
+
+## 0.4.4
+- Known recipe tooltip indicator using native learned status.
+- Optional native object highlight mode (experimental; client support required).
