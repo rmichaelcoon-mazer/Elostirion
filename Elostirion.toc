@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: Elostirion
 ## Notes: Native-style group frames and map reference - development preview
-## Version: 0.4.2
+## Version: 0.4.3
 ## SavedVariablesPerCharacter: ElostirionDB
 ## IconTexture: Interface\AddOns\Elostirion\Icon
-Weights.lua
+GearModels.lua
 Inventory.lua
 Core.lua
 Map.lua
