@@ -1,6 +1,6 @@
 local frame, refresh
 local samples={}
-local sections={"Matching quests","Accepted quests","Completed quests"}
+local sections={"Likely available","Requires prerequisites","Availability unknown","Accepted quests","Completed quests"}
 local function allows(mask, flag)
  return not mask or mask==0 or (flag and math.floor(mask/flag)%2==1)
 end
@@ -29,6 +29,84 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
  local function inZone(area)
   return maps and mapMatches(maps[area],current)
  end
+ local function field(key,id)
+  if QuestDB[key] then return QuestDB[key](id) end
+ end
+ local function describe(id)
+  local names={}
+  local start=QuestDB.startedBy(id) or {}
+  for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
+   for _,sid in ipairs(entry[1] or {}) do
+    if entry[2] then
+     local name=entry[2].name(sid) or tostring(sid)
+     local places={}
+     if entry[2].spawns then
+      for area,points in pairs(entry[2].spawns(sid) or {}) do
+       local map=maps and maps[area]
+       local info=map and C_Map.GetMapInfo(map)
+       local p=points[1]
+       if info and p and p[1] and p[2] and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
+        places[#places+1]=string.format("%s %.1f, %.1f",info.name,p[1],p[2])
+       end
+      end
+     end
+     table.sort(places)
+     names[#names+1]=name..(#places>0 and (" ("..places[1]..")") or "")
+    end
+   end
+  end
+  return (QuestDB.name(id) or ("Quest "..id)).." - "..(#names>0 and table.concat(names,", ") or "Starter unknown")
+ end
+ local function availability(id)
+  local lines,unknown,blocked={},false,false
+  local function add(t) lines[#lines+1]=t end
+  local function done(q) return q>0 and C_QuestLog.IsQuestFlaggedCompleted(q) end
+  local function active(q) return q>0 and C_QuestLog.IsOnQuest(q) end
+  local function chain(q,depth,seen)
+   if depth>5 or seen[q] then return end
+   seen[q]=true
+   add(string.rep("  ",depth)..describe(q))
+   for _,key in ipairs({"preQuestGroup","preQuestSingle"}) do
+    local list=field(key,q) or {}
+    local satisfied=false
+    if key=="preQuestSingle" then for _,p in ipairs(list) do if done(p) then satisfied=true end end end
+    if not satisfied then
+     for _,p in ipairs(list) do if p>0 and not done(p) then chain(p,depth+1,seen) end end
+    end
+   end
+  end
+  local minimum=QuestDB.requiredLevel(id) or 0
+  if minimum>UnitLevel("player") then blocked=true; add("Requires level "..minimum) end
+  local group=field("preQuestGroup",id) or {}
+  local single=field("preQuestSingle",id) or {}
+  local enabling=field("availableStartingWith",id) or 0
+  local seen={[id]=true}
+  for _,p in ipairs(group) do
+   if p>0 and not done(p) then blocked=true; add("Required quest:"); chain(p,0,seen)
+   elseif p<=0 then unknown=true end
+  end
+  local any=false
+  for _,p in ipairs(single) do if done(p) or (p==enabling and active(p)) then any=true end end
+  if #single>0 and not any then
+   blocked=true; add("Complete one of:")
+   for _,p in ipairs(single) do if p>0 then chain(p,0,seen) else unknown=true end end
+  end
+  if enabling>0 and not done(enabling) and not active(enabling) then
+   blocked=true; add("Accept or complete:"); chain(enabling,0,seen)
+  end
+  local untilId=field("availableUntilCompleted",id) or 0
+  if done(untilId) then return "Availability unknown", "May no longer be available after: "..describe(untilId) end
+  for _,p in ipairs(field("exclusiveTo",id) or {}) do
+   if done(p) or active(p) then return "Availability unknown","Conflicting quest: "..describe(p) end
+  end
+  for _,key in ipairs({"requiredSkill","requiredMinRep","requiredMaxRep","requiredSourceItems","parentQuest","breadcrumbForQuestId"}) do
+   local v=field(key,id)
+   if v and v~=0 then unknown=true; add("Additional condition: "..key) end
+  end
+  if blocked then return "Requires prerequisites",table.concat(lines,"\n") end
+  if unknown then return "Availability unknown",table.concat(lines,"\n") end
+  return "Likely available","No known unmet prerequisites; server availability not verified."
+ end
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local level=QuestDB.questLevel(id)
@@ -55,12 +133,16 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
     end
    end
    if allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))) then
-   result[#result+1]={id=id,section=accepted and "Accepted quests" or completed and "Completed quests" or "Matching quests",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail="Quest ID: "..id.." | Minimum level: "..tostring(QuestDB.requiredLevel(id))}
+   local section,detail
+   if accepted then section,detail="Accepted quests","Already in quest log"
+   elseif completed then section,detail="Completed quests","Previously completed"
+   else section,detail=availability(id) end
+   result[#result+1]={id=id,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n"..detail.."\nQuest ID: "..id}
    end
   end
  end
  table.sort(result,function(x,y) if x.level==y.level then return x.title<y.title end return x.level<y.level end)
- return result,"Race/class and zone filtered; prerequisites not checked"
+ return result,"Availability estimated from database; not server verified"
 end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
@@ -92,7 +174,7 @@ local function make()
  local function check(x,name,y)
   local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -111); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
- local solo=check(16,"Solo only (next release)"); solo:SetChecked(false); solo:Disable(); local locked=check(265,"Chains (next release)"); locked:SetChecked(false); locked:Disable()
+ local solo=check(16,"Solo only (next release)"); solo:SetChecked(false); solo:Disable(); local locked=check(265,"Include locked quests"); locked:SetChecked(true)
  local allZones=check(16,"All zones",-140)
  local accepted=check(190,"Include accepted",-140)
  local completed=check(390,"Include completed",-140)
@@ -115,12 +197,12 @@ local function make()
   for _,section in ipairs(sections) do
    local matching={}
    for _,q in ipairs(samples) do if q.section==section and q.level>=a and q.level<=z and (not solo:GetChecked() or not q.group) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
-   if section=="Matching quests" or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
+   if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.sub:SetText(""); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; refresh() end); b:Show(); y=y+28
    if not collapsed[section] then
     for _,q in ipairs(matching) do
-     i=i+1; local r=row(i); local h=expanded[q.id] and (q.locked and 100 or 68) or 46
-     r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r:SetHeight(h); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(q.place..(expanded[q.id] and ("\n"..q.detail) or "")); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
+     i=i+1; local r=row(i); local h=46
+     r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(q.place..(expanded[q.id] and ("\n"..q.detail) or "")); h=math.max(46,30+r.sub:GetStringHeight()); r:SetHeight(h); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
     end
    end
   end
