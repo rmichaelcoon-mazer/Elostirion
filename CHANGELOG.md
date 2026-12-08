@@ -1,3 +1,6 @@
+## 0.5.10
+- Add clickable location buttons below quest details and a temporary gold map marker.
+
 ## 0.5.9.1
 - Display Forever QuestieDB base XP for quests before acceptance, preferring live client XP for accepted quests when available.
 - Label reference XP as base XP; do not assume server-specific level reductions.
