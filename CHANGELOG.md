@@ -1,3 +1,6 @@
+## 0.5.6.3
+- Snapshot profession ranks once per discovery refresh and retry after opening; refresh on supported skill events.
+
 ## 0.5.6.2
 - Explain unresolved prerequisite conditions and conflicting quest status.
 - Recognize absent professions when the profession enumeration API is available.
