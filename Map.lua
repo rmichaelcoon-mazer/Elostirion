@@ -106,3 +106,65 @@ driver:SetScript('OnUpdate',function(_,dt)
  else panel:Hide(); return end
  panel:Show()
 end)
+
+-- Landmark overlay: native map data, no guessed coordinates.
+local landmarkPins={}
+local landmarkKey
+local function clearLandmarks()
+ for _,p in ipairs(landmarkPins) do p:Hide() end
+end
+local function landmarkRefresh()
+ local map=WorldMapFrame
+ local db=ElostirionDB
+ if not map or not map:IsVisible() or not db or not map.GetMapID then clearLandmarks(); landmarkKey=nil; return end
+ local id=map:GetMapID()
+ local canvas=map.ScrollContainer and map.ScrollContainer.Child
+ if not canvas or not id then return end
+ local key=tostring(id)..':'..tostring(db.mapFlights~=false)..':'..tostring(db.mapDungeons~=false)..':'..tostring(db.mapTransport~=false)
+ if key==landmarkKey then return end
+ landmarkKey=key; clearLandmarks()
+ local count=0
+ local function add(name,pos,kind,detail)
+  if not pos or not pos.x or not pos.y or pos.x<0 or pos.x>1 or pos.y<0 or pos.y>1 then return end
+  count=count+1
+  local p=landmarkPins[count]
+  if not p then
+   p=CreateFrame('Button',nil,canvas); p:SetSize(18,18); p:SetFrameLevel(canvas:GetFrameLevel()+15)
+   p.icon=p:CreateTexture(nil,'ARTWORK'); p.icon:SetAllPoints()
+   p:SetScript('OnEnter',function(self) GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(self.landmarkName); GameTooltip:AddLine(self.landmarkDetail,1,1,1,true); GameTooltip:Show() end)
+   p:SetScript('OnLeave',function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+   landmarkPins[count]=p
+  end
+  p.landmarkName=name or kind; p.landmarkDetail=detail or kind
+  p.icon:SetTexture(({flight='Interface\\Icons\\Ability_Mount_Wyvern_01',dungeon='Interface\\Icons\\INV_Misc_Key_03',transport='Interface\\Icons\\INV_Misc_Toy_07'})[kind])
+  p.x,p.y=pos.x,pos.y
+  p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()); p:Show()
+ end
+ if db.mapFlights~=false and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
+  local ok,nodes=pcall(C_TaxiMap.GetTaxiNodesForMap,id)
+  if ok and type(nodes)=='table' then for _,node in pairs(nodes) do add(node.name,node.position,'flight','Flight master') end end
+ end
+ if db.mapDungeons~=false and C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
+  local ok,entries=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,id)
+  if ok and type(entries)=='table' then for _,entry in pairs(entries) do add(entry.name,entry.position,'dungeon','Dungeon or raid entrance') end end
+ end
+ if C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap and C_AreaPoiInfo.GetAreaPOIInfo then
+  local ok,ids=pcall(C_AreaPoiInfo.GetAreaPOIForMap,id)
+  if ok and type(ids)=='table' then for _,poiID in ipairs(ids) do
+   local success,poi=pcall(C_AreaPoiInfo.GetAreaPOIInfo,id,poiID)
+   if success and poi then
+    local atlas=(poi.atlasName or ''):lower()
+    if db.mapTransport~=false and (atlas:find('boat',1,true) or atlas:find('zeppelin',1,true) or atlas:find('transport',1,true) or atlas:find('ferry',1,true)) then add(poi.name,poi.position,'transport',poi.description or 'Transport departure') end
+   end
+  end end
+ end
+end
+local landmarkDriver=CreateFrame('Frame')
+local landmarkElapsed=0
+landmarkDriver:SetScript('OnUpdate',function(_,dt)
+ landmarkElapsed=landmarkElapsed+dt; if landmarkElapsed<.25 then return end; landmarkElapsed=0
+ local ok=pcall(landmarkRefresh)
+ if not ok then clearLandmarks(); return end
+ local canvas=WorldMapFrame and WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.Child
+ if canvas then for _,p in ipairs(landmarkPins) do if p:IsShown() then p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()) end end end
+end)
