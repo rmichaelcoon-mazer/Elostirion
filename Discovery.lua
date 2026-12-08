@@ -477,19 +477,12 @@ local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
-local function journalSurface(parent,texture,r,g,b)
- local t=parent:CreateTexture(nil,"BACKGROUND",nil,1)
- t:SetPoint("TOPLEFT",4,-4); t:SetPoint("BOTTOMRIGHT",-4,4)
- t:SetTexture(texture); t:SetVertexColor(r,g,b)
- if texture:find("QuestBG",1,true) then t:SetTexCoord(.08,.46,.08,.75) end
- return t
-end
 local function make()
  frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
  frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- journalSurface(frame,"Interface\\DialogFrame\\UI-DialogBox-Background",.75,.48,.30)
+ local surface=frame:CreateTexture(nil,"BACKGROUND",nil,1); surface:SetPoint("TOPLEFT",5,-26); surface:SetPoint("BOTTOMRIGHT",-5,5); surface:SetColorTexture(.12,.085,.06,1)
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
@@ -589,12 +582,7 @@ local function make()
   local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
   border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
   border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
-  border:SetBackdropColor(paper and .82 or .13,paper and .69 or .085,paper and .46 or .05,1); border:SetBackdropBorderColor(.72,.53,.28,1)
-  if paper then
-   journalSurface(border,"Interface\\QuestFrame\\QuestBG",1,.96,.86)
-  else
-   journalSurface(border,"Interface\\DialogFrame\\UI-DialogBox-Background",.65,.42,.25)
-  end
+  border:SetBackdropColor(paper and .19 or .10,paper and .135 or .075,paper and .09 or .05,1); border:SetBackdropBorderColor(.58,.42,.24,1)
   local scroll=CreateFrame("ScrollFrame",name,border,"UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
@@ -607,9 +595,9 @@ local function make()
   font:SetFont(STANDARD_TEXT_FONT,size,""); font:SetShadowOffset(0,0)
  end
  ink(heading,19)
- heading:SetTextColor(.25,.09,.035); heading:SetWidth(448); heading:SetJustifyH("LEFT")
+ heading:SetTextColor(1,.82,.48); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
- ink(category,12); category:SetTextColor(.34,.22,.10); category:SetWidth(448); category:SetJustifyH("LEFT")
+ ink(category,12); category:SetTextColor(.79,.72,.61); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
  local links={}
  local function renderLocations(value)
@@ -631,7 +619,7 @@ local function make()
   end
   return y
  end
- ink(body,14); body:SetTextColor(.16,.09,.045); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ ink(body,14); body:SetTextColor(.94,.88,.78); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
  local rows,collapsed={},{}
  local selectedId
@@ -650,7 +638,7 @@ local function make()
   category:SetText(q and (q.section..(xp and ("  |  "..xp.." "..xpLabel) or "")) or "")
   local parts={}
   local function section(title,value)
-   if value and value~="" then parts[#parts+1]="|cff713715"..title.."|r\n"..value:gsub("|cffffd36a","|cff713715"):gsub("|cff85b8ef","|cff244b76") end
+   if value and value~="" then parts[#parts+1]="|cffe8bd78"..title.."|r\n"..value:gsub("|cffffd36a","|cffe8bd78"):gsub("|cff85b8ef","|cff9fc8ef") end
   end
   if q then
    section("Quest giver",q.detail)
@@ -686,8 +674,8 @@ local function make()
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
   b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(.36,.21,.10,.75); b.chapter:Hide()
-  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.76,.53,.16,.55); b.selected:Hide()
+  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(.29,.19,.105,1); b.chapter:Hide()
+  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.65,.45,.18,.55); b.selected:Hide()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
