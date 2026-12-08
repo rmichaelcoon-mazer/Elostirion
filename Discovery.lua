@@ -159,13 +159,13 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   local seen={[id]=true}
   for _,p in ipairs(group) do
    if p>0 and not done(p) then blocked=true; add("Required quest:"); chain(p,0,seen)
-   elseif p<=0 then unknown=true end
+   elseif p<=0 then unknown=true; add("An additional quest condition could not be interpreted.") end
   end
   local any=false
   for _,p in ipairs(single) do if done(p) or (p==enabling and active(p)) then any=true end end
   if #single>0 and not any then
    blocked=true; add(#single==1 and "Required quest:" or "Complete one of:")
-   for _,p in ipairs(single) do if p>0 then chain(p,0,seen) else unknown=true end end
+   for _,p in ipairs(single) do if p>0 then chain(p,0,seen) else unknown=true; add("An alternative quest condition could not be interpreted.") end end
   end
   if enabling>0 and not done(enabling) and not active(enabling) then
    blocked=true; add("Accept or complete:"); chain(enabling,0,seen)
@@ -173,7 +173,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   local untilId=field("availableUntilCompleted",id) or 0
   if done(untilId) then return "Availability unknown", "May no longer be available after: ".."\n"..describe(untilId,"",true) end
   for _,p in ipairs(field("exclusiveTo",id) or {}) do
-   if done(p) or active(p) then return "Availability unknown","Conflicting quest: ".."\n"..describe(p,"",true) end
+   if done(p) or active(p) then return "Availability unknown","May no longer be obtainable. "..(done(p) and "Already completed: " or "Currently accepted: ")..questTitle(p) end
   end
   local skills={[164]="Blacksmithing",[165]="Leatherworking",[171]="Alchemy",[182]="Herbalism",[185]="Cooking",[186]="Mining",[197]="Tailoring",[202]="Engineering",[333]="Enchanting",[356]="Fishing",[393]="Skinning",[129]="First Aid",[755]="Jewelcrafting",[773]="Inscription",[633]="Lockpicking"}
   local function skillRank(skill)
@@ -184,6 +184,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
       if line==skill then return rank,name end
      end
     end
+    if skills[skill] and skill~=633 then return 0,skills[skill] end
    end
    if GetNumSkillLines and GetSkillLineInfo and skills[skill] then
     for i=1,GetNumSkillLines() do
@@ -198,7 +199,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
    local need=skill[2] or 0
    local msg="Requires "..(name or skills[skill[1]] or "profession skill").." ("..need..")"
    if rank then
-    if rank<need then blocked=true; add(msg.." - you have "..rank) end
+    if rank==0 then blocked=true; add(msg.." - profession not learned") elseif rank<need then blocked=true; add(msg.." - you have "..rank) end
    else unknown=true; add(msg.." - your skill could not be confirmed") end
   end
   local function standing(value)
@@ -236,7 +237,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   local breadcrumb=field("breadcrumbForQuestId",id)
   if breadcrumb and breadcrumb>0 then add("Introductory quest leading to: "..questTitle(breadcrumb)) end
   if blocked then return "Requires prerequisites",table.concat(lines,"\n") end
-  if unknown then return "Availability unknown",table.concat(lines,"\n") end
+  if unknown then return "Availability unknown",#lines>0 and table.concat(lines,"\n") or "An additional quest condition could not be interpreted." end
   return "Likely available",table.concat(lines,"\n")
  end
  -- 0 = no known group obstacle, 1 = uncertain, 2 = group obstacle.
