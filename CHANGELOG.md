@@ -1,3 +1,6 @@
+## 0.6.0.2
+- Replace problematic background artwork with solid warm brown surfaces, cream text and bronze trim.
+
 ## 0.6.0.1
 - Crop parchment texture to its filled region, adjust dark surfaces, remove text shadows and improve reading typography.
 
