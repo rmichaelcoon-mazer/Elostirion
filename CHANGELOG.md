@@ -1,3 +1,7 @@
+## 0.5.4
+- Add estimated availability sections, locked quest toggle, and prerequisite explanations with starter locations where known.
+- Solo-only remains disabled pending reliable group classification. Availability is not server verified.
+
 ## 0.5.3
 - Quest Discovery filters by character race/class and starter zone, with independent accepted/completed and all-zone toggles.
 - Requires QuestieDB contract 4. Prerequisites remain unchecked.
