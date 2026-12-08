@@ -98,10 +98,14 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   if #lines==0 then lines[1]=indent.."Item source unknown" end
   return lines
  end
+ local function questTitle(id)
+  local level=QuestDB.questLevel(id)
+  return (level and level>0 and ("["..level.."] ") or "")..(QuestDB.name(id) or "Unknown quest")
+ end
  local function describe(id,indent,withTitle)
   indent=indent or ""
   local lines={}
-  if withTitle then lines[#lines+1]=indent.."|cffffd36a"..(QuestDB.name(id) or "Unknown quest").."|r"; indent=indent.."  " end
+  if withTitle then lines[#lines+1]=indent.."|cffffd36a"..questTitle(id).."|r"; indent=indent.."  " end
   local start=QuestDB.startedBy(id) or {}
   local found=false
   for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
@@ -126,7 +130,18 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   local function chain(q,depth,seen)
    if depth>5 or seen[q] then return end
    seen[q]=true
-   add(describe(q,string.rep("  ",depth),true))
+   local indent=string.rep("  ",depth)
+   if active(q) then
+    add(indent.."|cffffd36a"..questTitle(q).."|r")
+    add(indent.."  |cff85b8efAlready in your quest log|r")
+    if C_QuestLog.IsComplete and C_QuestLog.IsComplete(q) then
+     add(indent.."  Ready to turn in.")
+    else
+     add(indent.."  Complete and turn in this quest.")
+    end
+    return
+   end
+   add(describe(q,indent,true))
    for _,key in ipairs({"preQuestGroup","preQuestSingle"}) do
     local list=field(key,q) or {}
     local satisfied=false
