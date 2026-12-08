@@ -32,8 +32,8 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local level=QuestDB.questLevel(id)
-  local accepted=C_QuestLog.IsOnQuest(id)
-  local completed=C_QuestLog.IsQuestFlaggedCompleted(id)
+  local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
+  local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
   if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
    and allows(QuestDB.requiredRaces(id),raceMask) and allows(QuestDB.requiredClasses(id),classMask) then
    local name=QuestDB.name(id)
@@ -115,6 +115,7 @@ local function make()
   for _,section in ipairs(sections) do
    local matching={}
    for _,q in ipairs(samples) do if q.section==section and q.level>=a and q.level<=z and (not solo:GetChecked() or not q.group) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
+   if section=="Matching quests" or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.sub:SetText(""); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; refresh() end); b:Show(); y=y+28
    if not collapsed[section] then
     for _,q in ipairs(matching) do
@@ -122,6 +123,7 @@ local function make()
      r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r:SetHeight(h); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(q.place..(expanded[q.id] and ("\n"..q.detail) or "")); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
     end
    end
+  end
   end
   child:SetHeight(math.max(y,1))
  end
