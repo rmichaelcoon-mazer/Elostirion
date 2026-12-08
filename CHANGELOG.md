@@ -1,3 +1,7 @@
+## 0.6.1
+- Compact toolbar and enlarge both quest panes.
+- Search quest names, starters and objectives; sort by level, name or XP within availability groups.
+
 ## 0.6.0.2
 - Replace problematic background artwork with solid warm brown surfaces, cream text and bronze trim.
 
