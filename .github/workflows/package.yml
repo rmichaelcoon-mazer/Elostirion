@@ -12,7 +12,137 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y lua5.1
-          for f in GearModels.lua Inventory.lua Core.lua Map.lua Threat.lua; do luac5.1 -p "$f"; done
+          while IFS= read -r f; do luac5.1 -p "$f"; done < <(tr -d '\r' < Elostirion.toc | grep -E '^[^#].*\.lua
+          lua5.1 -e 'dofile("GearModels.lua"); local n=0; for _,r in pairs(ElostirionWeights) do for _,m in ipairs({"solo","dungeon","raid"}) do assert(type(r.profiles[m])=="table"); n=n+1 end end; assert(n==84)'
+          mkdir -p dist/Elostirion
+          cp Elostirion.toc Icon.tga dist/Elostirion/
+          while IFS= read -r f; do cp "$f" dist/Elostirion/; done < <(tr -d '\r' < Elostirion.toc | grep -E '^[^#].*\.lua
+          cd dist
+          zip -r Elostirion-install.zip Elostirion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elostirion-install
+          path: dist/Elostirion-install.zip
+  updater:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m py_compile updater/ElostirionUpdater.py
+      - run: python -m PyInstaller --onefile --windowed --name ElostirionUpdater updater/ElostirionUpdater.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: dist/ElostirionUpdater.exe
+  release:
+    needs: [package, updater]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Elostirion-install
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^## Version: *//p' Elostirion.toc | tr -d '\r')
+          test -n "$version"
+          gh release create "v$version" release/Elostirion-install.zip release/ElostirionUpdater.exe --target "$GITHUB_SHA" --title "Elostirion v$version" --generate-notes
+)
+          lua5.1 -e 'dofile("GearModels.lua"); local n=0; for _,r in pairs(ElostirionWeights) do for _,m in ipairs({"solo","dungeon","raid"}) do assert(type(r.profiles[m])=="table"); n=n+1 end end; assert(n==84)'
+          mkdir -p dist/Elostirion
+          cp GearModels.lua Inventory.lua Core.lua Map.lua Threat.lua Elostirion.toc Icon.tga dist/Elostirion/
+          cd dist
+          zip -r Elostirion-install.zip Elostirion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elostirion-install
+          path: dist/Elostirion-install.zip
+  updater:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m py_compile updater/ElostirionUpdater.py
+      - run: python -m PyInstaller --onefile --windowed --name ElostirionUpdater updater/ElostirionUpdater.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: dist/ElostirionUpdater.exe
+  release:
+    needs: [package, updater]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Elostirion-install
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^## Version: *//p' Elostirion.toc | tr -d '\r')
+          test -n "$version"
+          gh release create "v$version" release/Elostirion-install.zip release/ElostirionUpdater.exe --target "$GITHUB_SHA" --title "Elostirion v$version" --generate-notes
+)
+          cd dist
+          zip -r Elostirion-install.zip Elostirion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elostirion-install
+          path: dist/Elostirion-install.zip
+  updater:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m py_compile updater/ElostirionUpdater.py
+      - run: python -m PyInstaller --onefile --windowed --name ElostirionUpdater updater/ElostirionUpdater.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: dist/ElostirionUpdater.exe
+  release:
+    needs: [package, updater]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Elostirion-install
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElostirionUpdater
+          path: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^## Version: *//p' Elostirion.toc | tr -d '\r')
+          test -n "$version"
+          gh release create "v$version" release/Elostirion-install.zip release/ElostirionUpdater.exe --target "$GITHUB_SHA" --title "Elostirion v$version" --generate-notes
+)
           lua5.1 -e 'dofile("GearModels.lua"); local n=0; for _,r in pairs(ElostirionWeights) do for _,m in ipairs({"solo","dungeon","raid"}) do assert(type(r.profiles[m])=="table"); n=n+1 end end; assert(n==84)'
           mkdir -p dist/Elostirion
           cp GearModels.lua Inventory.lua Core.lua Map.lua Threat.lua Elostirion.toc Icon.tga dist/Elostirion/
