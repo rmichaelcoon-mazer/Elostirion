@@ -183,6 +183,99 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   if unknown then return "Availability unknown",table.concat(lines,"\n") end
   return "Likely available","No known unmet prerequisites; server availability not verified."
  end
+ -- 0 = no known group obstacle, 1 = uncertain, 2 = group obstacle.
+ local instances={}
+ local zoneDB=lib.Support.Get("ZoneDB")
+ for _,area in pairs(zoneDB.instanceIdToAreaId or {}) do instances[area]=true end
+ local function areaGroup(area)
+  if not area or area<=0 then return false end
+  if instances[area] then return true end
+  local map=maps[area]
+  local info=map and C_Map.GetMapInfo(map)
+  return info and info.mapType==4 or false
+ end
+ local function entityRisk(db,id,combat)
+  local rank=combat and db==NpcDB and NpcDB.rank(id)
+  if rank==1 or rank==2 or rank==3 then return 2 end
+  local outdoor,indoor=false,false
+  for area,points in pairs(db.spawns and db.spawns(id) or {}) do
+   local dungeon=areaGroup(area)
+   for _,p in ipairs(points) do if p[1]==-1 and p[2]==-1 then dungeon=true end end
+   if dungeon then indoor=true else outdoor=true end
+  end
+  if outdoor then return combat and rank==nil and 1 or 0 end
+  if indoor or (db.zoneID and areaGroup(db.zoneID(id))) then return 2 end
+  return 1
+ end
+ local function itemRisk(id,seen,depth)
+  if depth>8 or seen[id] then return 1 end
+  seen[id]=true
+  local best,found=2,false
+  for _,entry in ipairs({{"npcDrops",NpcDB,true},{"objectDrops",ObjectDB,false},{"vendors",NpcDB,false}}) do
+   for _,sid in ipairs(ItemDB[entry[1]] and ItemDB[entry[1]](id) or {}) do
+    found=true; best=math.min(best,entityRisk(entry[2],sid,entry[3]))
+   end
+  end
+  for _,sid in ipairs(ItemDB.itemDrops and ItemDB.itemDrops(id) or {}) do
+   found=true; best=math.min(best,itemRisk(sid,seen,depth+1))
+  end
+  if #(ItemDB.questRewards and ItemDB.questRewards(id) or {})>0 then found=true; best=math.min(best,1) end
+  seen[id]=nil
+  return found and best or 1
+ end
+ local function questRisk(id,seen,depth)
+  if id<=0 or depth>20 or seen[id] then return 1 end
+  if C_QuestLog.IsQuestFlaggedCompleted(id) then return 0 end
+  if not QuestDB.Exists(id) then return 1 end
+  if C_QuestLog.IsOnQuest(id) and C_QuestLog.IsComplete and C_QuestLog.IsComplete(id) then return 0 end
+  seen[id]=true
+  local risk=areaGroup(field("zoneOrSort",id)) and 2 or 0
+  local function add(v) risk=math.max(risk,v) end
+  local active=C_QuestLog.IsOnQuest(id)
+  if not active then
+   local start=field("startedBy",id) or {}
+   local best,found=2,false
+   for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
+    for _,sid in ipairs(entry[1] or {}) do
+     found=true
+     best=math.min(best,entry[2]==ItemDB and itemRisk(sid,{},0) or entityRisk(entry[2],sid,false))
+    end
+   end
+   add(found and best or 1)
+   for _,p in ipairs(field("preQuestGroup",id) or {}) do add(questRisk(p,seen,depth+1)) end
+   local alternatives=field("preQuestSingle",id) or {}
+   if #alternatives>0 then
+    local best=2
+    local enabling=field("availableStartingWith",id)
+    for _,p in ipairs(alternatives) do
+     local v=(p==enabling and p>0 and C_QuestLog.IsOnQuest(p)) and 0 or questRisk(p,seen,depth+1)
+     best=math.min(best,v)
+    end
+    add(best)
+   end
+   local enabling=field("availableStartingWith",id)
+   if enabling and enabling>0 and not C_QuestLog.IsOnQuest(enabling) then add(questRisk(enabling,seen,depth+1)) end
+   for _,sid in ipairs(field("requiredSourceItems",id) or {}) do add(itemRisk(sid,{},0)) end
+  end
+  local obj=field("objectives",id) or {}
+  for _,entry in ipairs(obj[1] or {}) do add(entityRisk(NpcDB,entry[1],true)) end
+  for _,entry in ipairs(obj[2] or {}) do add(entityRisk(ObjectDB,entry[1],false)) end
+  for _,entry in ipairs(obj[3] or {}) do add(itemRisk(entry[1],{},0)) end
+  for _,entry in ipairs(obj[5] or {}) do
+   local best=2
+   for _,sid in ipairs(entry[1] or {}) do best=math.min(best,entityRisk(NpcDB,sid,true)) end
+   add(#(entry[1] or {})>0 and best or 1)
+  end
+  if obj[4] or #(obj[6] or {})>0 or field("triggerEnd",id) or #(field("extraObjectives",id) or {})>0 then add(1) end
+  local finish=field("finishedBy",id) or {}
+  local best,found=2,false
+  for _,entry in ipairs({{finish[1],NpcDB},{finish[2],ObjectDB}}) do
+   for _,sid in ipairs(entry[1] or {}) do found=true; best=math.min(best,entityRisk(entry[2],sid,false)) end
+  end
+  if found then add(best) else add(1) end
+  seen[id]=nil
+  return risk
+ end
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local level=QuestDB.questLevel(id)
@@ -213,7 +306,9 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
    if accepted then section,detail="Accepted quests","Already in quest log"
    elseif completed then section,detail="Completed quests","Previously completed"
    else section,detail=availability(id) end
-   result[#result+1]={id=id,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n\n"..detail}
+   local risk=questRisk(id,{},0)
+   local soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or "No known group obstacle"
+   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n\n"..detail.."\n\n"..soloNote}
    end
   end
  end
@@ -250,7 +345,7 @@ local function make()
  local function check(x,name,y)
   local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -111); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
- local solo=check(16,"Solo only (next release)"); solo:SetChecked(false); solo:Disable(); local locked=check(265,"Include locked quests"); locked:SetChecked(true)
+ local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(265,"Include locked quests"); locked:SetChecked(true)
  local accepted=check(16,"Include accepted",-140)
  local completed=check(265,"Include completed",-140)
  local selectedZone="current"
@@ -314,7 +409,7 @@ local function make()
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   for _,section in ipairs(sections) do
    local matching={}
-   for _,q in ipairs(samples) do if q.section==section and q.level>=a and q.level<=z and (not solo:GetChecked() or not q.group) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
+   for _,q in ipairs(samples) do if q.section==section and q.level>=a and q.level<=z and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.sub:SetText(""); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; refresh() end); b:Show(); y=y+28
    if not collapsed[section] then
