@@ -1,3 +1,7 @@
+## 0.5.7
+- Select multiple zones across continent submenus in Quest Discovery.
+- Retain automatic current-zone and all-zone modes; show selected-zone count and names in a tooltip.
+
 ## 0.5.6.3
 - Snapshot profession ranks once per discovery refresh and retry after opening; refresh on supported skill events.
 
