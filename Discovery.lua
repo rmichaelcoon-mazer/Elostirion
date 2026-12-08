@@ -387,6 +387,25 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   seen[id]=nil
   return risk
  end
+ local function record(id)
+  if not QuestDB.Exists(id) then return end
+  local section,detail
+  if C_QuestLog.IsOnQuest(id) then section,detail="Accepted quests","Already in quest log"
+  elseif C_QuestLog.IsQuestFlaggedCompleted(id) then section,detail="Completed quests","Previously completed"
+  else section,detail=availability(id) end
+  local risk=questRisk(id,{},0)
+  local related,seen={},{}
+  for _,key in ipairs({"preQuestGroup","preQuestSingle","availableStartingWith","parentQuest","breadcrumbForQuestId","nextQuestInChain"}) do
+   local ids=field(key,id)
+   if type(ids)=="number" then ids={ids} end
+   if type(ids)=="table" then for _,qid in ipairs(ids) do
+    if type(qid)=="number" and qid>0 and qid~=id and not seen[qid] and QuestDB.Exists(qid) then
+     seen[qid]=true; related[#related+1]={id=qid,title=questTitle(qid),kind=key}
+    end
+   end end
+  end
+  return {id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=QuestDB.questLevel(id) or 0,title=QuestDB.name(id) or "Unknown quest",detail=describe(id),requirements=detail,soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or "",related=related,loadObjectives=function() return objectiveDetails(id) end}
+ end
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local level=QuestDB.questLevel(id)
@@ -413,18 +432,12 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
     end
    end
    if allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))) then
-   local section,detail
-   if accepted then section,detail="Accepted quests","Already in quest log"
-   elseif completed then section,detail="Completed quests","Previously completed"
-   else section,detail=availability(id) end
-   local risk=questRisk(id,{},0)
-   local soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or ""
-   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id),requirements=detail,soloNote=soloNote,loadObjectives=function() return objectiveDetails(id) end}
+   result[#result+1]=record(id)
    end
   end
  end
  table.sort(result,function(x,y) if x.level==y.level then return x.title<y.title end return x.level<y.level end)
- return result,#result.." quests found"
+ return result,#result.." quests found",record
 end
 local function questXPForDisplay(id)
  if C_QuestLog.IsOnQuest(id) and C_QuestLog.GetQuestRewardXP then
@@ -604,7 +617,15 @@ local function make()
  if body.SetSpacing then body:SetSpacing(5) end
  local rows,collapsed={},{}
  local selectedId
- local function showDetail(q,reset)
+ local history,relatedButtons={},{}
+ local currentDetail,lookup
+ local back=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); back:SetSize(75,22); back:SetPoint("TOPRIGHT",-8,-4); back:SetText("Back"); back:Hide()
+ heading:SetWidth(355)
+ local showDetail
+ showDetail=function(q,reset)
+  currentDetail=q
+  back:SetShown(#history>0)
+  for _,b in ipairs(relatedButtons) do b:Hide() end
   heading:SetText(q and ("["..q.level.."] "..q.title) or "Select a quest")
   local xp,xpLabel
   if q then xp,xpLabel=questXPForDisplay(q.id) end
@@ -624,9 +645,25 @@ local function make()
   category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
   body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
   local linkHeight=renderLocations(body:GetText() or "")
-  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55+linkHeight))
+  local extra=0
+  if q and q.related and #q.related>0 then
+   for i,rel in ipairs(q.related) do
+    local b=relatedButtons[i]
+    if not b then b=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); b:SetSize(420,24); relatedButtons[i]=b end
+    local prefix=({preQuestGroup="Required: ",preQuestSingle="Prerequisite: ",availableStartingWith="Starts with: ",parentQuest="Parent: ",breadcrumbForQuestId="Leads to: ",nextQuestInChain="Next: "})[rel.kind] or ""
+    b:SetText(prefix..rel.title); b:ClearAllPoints(); b:SetPoint("TOPLEFT",body,"BOTTOMLEFT",0,-12-linkHeight-extra)
+    b:SetScript("OnClick",function()
+     if not lookup then return end
+     local ok,target=pcall(lookup,rel.id)
+     if ok and target then history[#history+1]={quest=currentDetail,scroll=detailScroll:GetVerticalScroll()}; showDetail(target,true) end
+    end)
+    b:Show(); extra=extra+27
+   end
+  end
+  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55+linkHeight+extra))
   if reset then detailScroll:SetVerticalScroll(0) end
  end
+ back:SetScript("OnClick",function() local prev=table.remove(history); if prev then showDetail(prev.quest,true); detailScroll:SetVerticalScroll(prev.scroll) end end)
  local function row(i)
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
@@ -648,7 +685,7 @@ local function make()
       i=i+1; local r=row(i)
       r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
       local h=math.max(26,r.title:GetStringHeight()+12); r:SetHeight(h)
-      r:SetScript("OnClick",function() selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
+      r:SetScript("OnClick",function() history={}; selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
       visible[#visible+1]={row=r,quest=q}; first=first or q
       if q.id==selectedId then chosen=q end
       r:Show(); y=y+h
@@ -661,12 +698,16 @@ local function make()
   chosen=chosen or first; selectedId=chosen and chosen.id
   for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end
   child:SetHeight(math.max(y,1))
-  showDetail(chosen,previous~=selectedId)
+  if #history>0 and currentDetail and lookup then
+   local ok,target=pcall(lookup,currentDetail.id)
+   if ok and target then showDetail(target,false) else history={}; showDetail(chosen,true) end
+  else showDetail(chosen,previous~=selectedId) end
  end
  refresh=function()
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   local a,z=low:GetNumber(),high:GetNumber()
-  local ok,records,message=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
+  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
+  lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   render()
  end
