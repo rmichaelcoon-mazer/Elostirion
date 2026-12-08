@@ -1,3 +1,6 @@
+## 0.5.5.2
+- Suppress native nameplate health and name visuals while custom threat plates are active; restore original alpha on removal, disable or update failure. Preserve native cast bars and targeting frames.
+
 ## 0.5.5.1
 - Show prerequisite quest levels and accepted status; stop tracing earlier prerequisites once an accepted quest is reached.
 - Show ready-to-turn-in status when supported by the client.
