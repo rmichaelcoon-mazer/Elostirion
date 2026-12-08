@@ -44,3 +44,7 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 
 ## 0.5.1
 - Fix missing Discovery.lua in installation ZIP; validate and package Lua files listed in the TOC automatically.
+
+## 0.5.2
+- Live QuestieDB contract 1 discovery preview; level filtering and starter names. Eligibility and geography pending.
+- Optional QuestieDB dependency and independent Forever package installation in updater.
