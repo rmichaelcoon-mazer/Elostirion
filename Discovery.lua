@@ -1,28 +1,66 @@
 local frame, refresh
 local samples={}
-local sections={"Database records"}
-local function readRecords(a,z)
+local sections={"Matching quests","Accepted quests","Completed quests"}
+local function allows(mask, flag)
+ return not mask or mask==0 or (flag and math.floor(mask/flag)%2==1)
+end
+local function mapMatches(map, current)
+ for i=1,12 do
+  if not map or map==0 then return false end
+  if map==current then return true end
+  local info=C_Map.GetMapInfo(map); map=info and info.parentMapID
+ end
+ return false
+end
+local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
- local ok,msg=lib.RequireContract(1)
+ local ok,msg=lib.RequireContract(4)
  if not ok then return {}, tostring(msg) end
+ local _,_,race=UnitRace("player")
+ local _,class=UnitClass("player")
+ local raceMask=lib.Enum.raceMaskById[race]
+ local classMask=lib.Enum.classKeys[class]
+ if not raceMask or not classMask then return {}, "Unknown character race or class" end
+ local current=C_Map.GetBestMapForUnit("player")
+ local zoneData=lib.Support.Get("ZoneDB").private.areaIdToUiMapId
+ local maps=type(zoneData)=="string" and assert(loadstring(zoneData))() or zoneData
+ if not allZones and (not current or type(maps)~="table") then return {}, "Current zone unavailable; select All zones" end
+ local function inZone(area)
+  return maps and mapMatches(maps[area],current)
+ end
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local level=QuestDB.questLevel(id)
-  if level and level>=a and level<=z then
+  local accepted=C_QuestLog.IsOnQuest(id)
+  local completed=C_QuestLog.IsQuestFlaggedCompleted(id)
+  if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
+   and allows(QuestDB.requiredRaces(id),raceMask) and allows(QuestDB.requiredClasses(id),classMask) then
    local name=QuestDB.name(id)
    local start=QuestDB.startedBy(id) or {}
    local names={}
+   local localStarter=false
+   local hasStarterLocation=false
    for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
     for _,sid in ipairs(entry[1] or {}) do
-     if entry[2] then names[#names+1]=entry[2].name(sid) or tostring(sid) end
+     if entry[2] then
+      names[#names+1]=entry[2].name(sid) or tostring(sid)
+      if entry[2].spawns then
+       for area in pairs(entry[2].spawns(sid) or {}) do
+        hasStarterLocation=true
+        if inZone(area) then localStarter=true end
+       end
+      end
+     end
     end
    end
-   result[#result+1]={id=id,section="Database records",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail="Quest ID: "..id.." | Minimum level: "..tostring(QuestDB.requiredLevel(id))}
+   if allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))) then
+   result[#result+1]={id=id,section=accepted and "Accepted quests" or completed and "Completed quests" or "Matching quests",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail="Quest ID: "..id.." | Minimum level: "..tostring(QuestDB.requiredLevel(id))}
+   end
   end
  end
  table.sort(result,function(x,y) if x.level==y.level then return x.title<y.title end return x.level<y.level end)
- return result,"Database preview: eligibility and geography not yet filtered"
+ return result,"Race/class and zone filtered; prerequisites not checked"
 end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
@@ -51,12 +89,15 @@ local function make()
  end
  button(240,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(340,95,"Include low",function() low:SetNumber(1); refresh() end)
- local function check(x,name)
-  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,-111); b:SetChecked(true); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
+ local function check(x,name,y)
+  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -111); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
  local solo=check(16,"Solo only (next release)"); solo:SetChecked(false); solo:Disable(); local locked=check(265,"Chains (next release)"); locked:SetChecked(false); locked:Disable()
+ local allZones=check(16,"All zones",-140)
+ local accepted=check(190,"Include accepted",-140)
+ local completed=check(390,"Include completed",-140)
  local scroll=CreateFrame("ScrollFrame","ElostirionDiscoveryScroll",frame,"UIPanelScrollFrameTemplate")
- scroll:SetPoint("TOPLEFT",20,-150); scroll:SetPoint("BOTTOMRIGHT",-35,35)
+ scroll:SetPoint("TOPLEFT",20,-180); scroll:SetPoint("BOTTOMRIGHT",-35,35)
  local child=CreateFrame("Frame",nil,scroll); child:SetSize(610,1); scroll:SetScrollChild(child)
  local rows,expanded,collapsed={},{},{}
  local function row(i)
@@ -69,7 +110,7 @@ local function make()
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   for _,b in ipairs(rows) do b:Hide() end
   local a,z=low:GetNumber(),high:GetNumber(); local y,i=0,0
-  local ok,records,message=pcall(readRecords,a,z)
+  local ok,records,message=pcall(readRecords,a,z,allZones:GetChecked(),accepted:GetChecked(),completed:GetChecked())
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   for _,section in ipairs(sections) do
    local matching={}
@@ -85,6 +126,10 @@ local function make()
   child:SetHeight(math.max(y,1))
  end
  local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2))
+ frame:RegisterEvent("QUEST_LOG_UPDATE")
+ frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ frame:RegisterEvent("PLAYER_LEVEL_UP")
+ frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
  frame:SetScript("OnShow",refresh); frame:Hide()
 end
 function ElostirionToggleDiscovery()
