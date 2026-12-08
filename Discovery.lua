@@ -386,11 +386,11 @@ local function label(parent,style,x,y,value)
 end
 local function make()
  frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
- frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnDragStart",frame.StartMoving); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
+ frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,"")
  local status=label(frame,"GameFontHighlightSmall",20,-59,"")
@@ -563,7 +563,7 @@ local function make()
  frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
  frame:RegisterEvent("PLAYER_LEVEL_UP")
  frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
- frame:SetScript("OnShow",function() refresh(); C_Timer.After(0.5,function() if frame:IsShown() then refresh() end end) end); frame:Hide()
+ frame:SetScript("OnShow",function() frame:Raise(); refresh(); C_Timer.After(0.5,function() if frame:IsShown() then refresh() end end) end); frame:Hide()
 end
 function ElostirionToggleDiscovery()
  if not frame then make() end
