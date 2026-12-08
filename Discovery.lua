@@ -41,9 +41,14 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  if not raceMask or not classMask then return {}, "Unknown character race or class" end
  local allZones=selectedZone=="all"
  local current=type(selectedZone)=="number" and selectedZone or C_Map.GetBestMapForUnit("player")
+ local multi=type(selectedZone)=="table"
  local maps,areaNames=zoneMaps()
- if not allZones and (not current or type(maps)~="table") then return {}, "Current zone unavailable; select All zones" end
+ if not allZones and not multi and (not current or type(maps)~="table") then return {}, "Current zone unavailable; select All zones" end
  local function inZone(area)
+  if multi then
+   for map in pairs(selectedZone) do if mapMatches(maps[area],map) then return true end end
+   return false
+  end
   return maps and mapMatches(maps[area],current)
  end
  local function field(key,id)
@@ -412,6 +417,15 @@ local function make()
  local accepted=check(16,"Include accepted",-140)
  local completed=check(265,"Include completed",-140)
  local selectedZone="current"
+ local selectedMaps={}
+ local function zoneSummary()
+  local names={}
+  for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end
+  table.sort(names)
+  if #names==0 then return "Current zone (automatic)" end
+  if #names==1 then return names[1] end
+  return #names.." zones selected"
+ end
  label(frame,"GameFontNormal",20,-180,"Zone")
  local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
  dropdown:SetPoint("TOPLEFT",65,-170)
@@ -421,7 +435,7 @@ local function make()
   local function add(name,value)
    local info=UIDropDownMenu_CreateInfo()
    info.text=name; info.checked=selectedZone==value
-   info.func=function() selectedZone=value; UIDropDownMenu_SetText(dropdown,name); CloseDropDownMenus(); refresh() end
+   info.func=function() selectedMaps={}; selectedZone=value; UIDropDownMenu_SetText(dropdown,name); CloseDropDownMenus(); refresh() end
    UIDropDownMenu_AddButton(info,level)
   end
   if level==1 then
@@ -451,9 +465,24 @@ local function make()
     UIDropDownMenu_AddButton(info,level)
    end
   elseif level==2 and type(UIDROPDOWNMENU_MENU_VALUE)=="table" then
-   for _,zone in ipairs(UIDROPDOWNMENU_MENU_VALUE) do add(zone.name,zone.id) end
+   for _,zone in ipairs(UIDROPDOWNMENU_MENU_VALUE) do
+    local map,name=zone.id,zone.name
+    local info=UIDropDownMenu_CreateInfo()
+    info.text=name; info.isNotRadio=true; info.keepShownOnClick=true
+    info.checked=function() return selectedMaps[map]==true end
+    info.func=function()
+     selectedMaps[map]=not selectedMaps[map] or nil
+     selectedZone=next(selectedMaps) and selectedMaps or "current"
+     UIDropDownMenu_SetText(dropdown,zoneSummary())
+     refresh()
+    end
+    UIDropDownMenu_AddButton(info,level)
+   end
   end
  end)
+ local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
+ zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
+ zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end)
  local scroll=CreateFrame("ScrollFrame","ElostirionDiscoveryScroll",frame,"UIPanelScrollFrameTemplate")
  scroll:SetPoint("TOPLEFT",20,-215); scroll:SetPoint("BOTTOMRIGHT",-35,35)
  local child=CreateFrame("Frame",nil,scroll); child:SetSize(610,1); scroll:SetScrollChild(child)
