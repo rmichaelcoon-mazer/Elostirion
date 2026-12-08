@@ -1,3 +1,7 @@
+## 0.5.8.1
+- Parent map reference panel to the world map and synchronize its frame strata and level.
+- Use normal window strata and raise Quest Discovery on opening or mouse interaction.
+
 ## 0.5.8
 - Replace expandable quest rows with a two-pane quest browser and independently scrolling details.
 - Preserve filters, section collapse and selection across refreshes where possible.
