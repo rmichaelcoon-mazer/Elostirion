@@ -427,10 +427,18 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  return result,#result.." quests found"
 end
 local function questXPForDisplay(id)
-  if not C_QuestLog.IsOnQuest(id) then return nil end
-  local getter=C_QuestLog.GetQuestRewardXP or GetQuestLogRewardXP
-  if getter then local ok,xp=pcall(getter,id); if ok and type(xp)=="number" and xp>0 then return xp end end
+ if C_QuestLog.IsOnQuest(id) and C_QuestLog.GetQuestRewardXP then
+  local ok,xp=pcall(C_QuestLog.GetQuestRewardXP,id)
+  if ok and type(xp)=="number" and xp>0 then return xp,"XP" end
  end
+ local lib=LibQuestieDB
+ if not lib or not lib.Support then return end
+ local ok,data=pcall(lib.Support.Get,"QuestXP")
+ local entry=ok and data and data.db and data.db[id]
+ if type(entry)=="table" and type(entry[2])=="number" and entry[2]>0 then
+  return entry[2],"base XP"
+ end
+end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
@@ -557,8 +565,9 @@ local function make()
  local selectedId
  local function showDetail(q,reset)
   heading:SetText(q and ("["..q.level.."] "..q.title) or "Select a quest")
-  local xp=q and questXPForDisplay(q.id)
-  category:SetText(q and (q.section..(xp and ("  |  "..xp.." XP") or "")) or "")
+  local xp,xpLabel
+  if q then xp,xpLabel=questXPForDisplay(q.id) end
+  category:SetText(q and (q.section..(xp and ("  |  "..xp.." "..xpLabel) or "")) or "")
   local parts={}
   local function section(title,value)
    if value and value~="" then parts[#parts+1]="|cffffd36a"..title.."|r\n"..value end
