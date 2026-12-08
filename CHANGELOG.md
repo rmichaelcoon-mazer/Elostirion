@@ -30,3 +30,6 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 
 ## 0.4.7
 - Render reference pins before native API queries; add /elomap diagnostics and canvas lookup fallback.
+
+## 0.4.8
+- Original Blizzard map provider test, native atlas detection, and client landmark API diagnostics.
