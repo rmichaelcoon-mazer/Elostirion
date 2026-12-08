@@ -1,3 +1,8 @@
+## 0.5.4.1
+- Improve expanded quest spacing, remove repeated titles and quest IDs, and clarify single prerequisites.
+- Show item starter acquisition sources from QuestieDB, including NPC drops, objects, vendors, containers and quest rewards where recorded.
+- Group/solo classification remains deferred; elite/boss source labels are advisory.
+
 ## 0.5.4
 - Add estimated availability sections, locked quest toggle, and prerequisite explanations with starter locations where known.
 - Solo-only remains disabled pending reliable group classification. Availability is not server verified.
