@@ -386,7 +386,7 @@ local function label(parent,style,x,y,value)
 end
 local function make()
  frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(680,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
@@ -483,36 +483,78 @@ local function make()
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end)
- local scroll=CreateFrame("ScrollFrame","ElostirionDiscoveryScroll",frame,"UIPanelScrollFrameTemplate")
- scroll:SetPoint("TOPLEFT",20,-215); scroll:SetPoint("BOTTOMRIGHT",-35,35)
- local child=CreateFrame("Frame",nil,scroll); child:SetSize(610,1); scroll:SetScrollChild(child)
- local rows,expanded,collapsed={},{},{}
+ local function pane(name,x,y,w,h)
+  local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
+  border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
+  border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
+  border:SetBackdropColor(.07,.055,.035,.8); border:SetBackdropBorderColor(.55,.46,.29,1)
+  local scroll=CreateFrame("ScrollFrame",name,border,"UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
+  local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
+  return scroll,child
+ end
+ local scroll,child=pane("ElostirionDiscoveryScroll",20,-215,350,370)
+ local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-215,500,370)
+ local heading=label(detailChild,"GameFontNormalLarge",8,-8,"Select a quest")
+ heading:SetWidth(448); heading:SetJustifyH("LEFT")
+ local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
+ category:SetWidth(448); category:SetJustifyH("LEFT")
+ local body=label(detailChild,"GameFontHighlight",8,-62,"")
+ body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ if body.SetSpacing then body:SetSpacing(5) end
+ local rows,collapsed={},{}
+ local selectedId
+ local function showDetail(q,reset)
+  heading:SetText(q and ("["..q.level.."] "..q.title) or "Select a quest")
+  category:SetText(q and q.section or "")
+  body:SetText(q and q.detail or "Choose a quest from the list to see its details.")
+  category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
+  body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
+  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55))
+  if reset then detailScroll:SetVerticalScroll(0) end
+ end
  local function row(i)
   if rows[i] then return rows[i] end
-  local b=CreateFrame("Button",nil,child); b:SetWidth(610); b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.title=label(b,"GameFontNormal",8,-5,""); b.sub=label(b,"GameFontHighlight",24,-25,""); if b.sub.SetSpacing then b.sub:SetSpacing(3) end; b.sub:SetWidth(570); b.sub:SetJustifyH("LEFT")
+  local b=CreateFrame("Button",nil,child); b:SetWidth(314)
+  b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.55,.42,.17,.45); b.selected:Hide()
+  b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
- refresh=function()
-  location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
-  for _,b in ipairs(rows) do b:Hide() end
-  local a,z=low:GetNumber(),high:GetNumber(); local y,i=0,0
-  local ok,records,message=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
-  samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
+ local function render()
+  local y,i=0,0
+  local visible,first,chosen={}
   for _,section in ipairs(sections) do
    local matching={}
-   for _,q in ipairs(samples) do if q.section==section and q.level>=a and q.level<=z and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
+   for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
-   i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.sub:SetText(""); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; refresh() end); b:Show(); y=y+28
-   if not collapsed[section] then
-    for _,q in ipairs(matching) do
-     i=i+1; local r=row(i); local h=46
-     r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(expanded[q.id] and q.detail or q.place); h=math.max(49,39+r.sub:GetStringHeight()); r:SetHeight(h); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
+    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
+    if not collapsed[section] then
+     for _,q in ipairs(matching) do
+      i=i+1; local r=row(i)
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
+      local h=math.max(26,r.title:GetStringHeight()+12); r:SetHeight(h)
+      r:SetScript("OnClick",function() selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
+      visible[#visible+1]={row=r,quest=q}; first=first or q
+      if q.id==selectedId then chosen=q end
+      r:Show(); y=y+h
+     end
     end
    end
   end
-  end
+  for j=i+1,#rows do rows[j]:Hide() end
+  local previous=selectedId
+  chosen=chosen or first; selectedId=chosen and chosen.id
+  for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end
   child:SetHeight(math.max(y,1))
+  showDetail(chosen,previous~=selectedId)
+ end
+ refresh=function()
+  location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
+  local a,z=low:GetNumber(),high:GetNumber()
+  local ok,records,message=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
+  samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
+  render()
  end
  local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2))
  frame:RegisterEvent("QUEST_LOG_UPDATE")
