@@ -1,3 +1,7 @@
+## 0.5.6.2
+- Explain unresolved prerequisite conditions and conflicting quest status.
+- Recognize absent professions when the profession enumeration API is available.
+
 ## 0.5.6.1
 - Interpret profession, reputation and required item conditions using available character APIs.
 - Describe parent and breadcrumb relationships in plain language.
