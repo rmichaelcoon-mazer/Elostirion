@@ -107,100 +107,122 @@ driver:SetScript('OnUpdate',function(_,dt)
  panel:Show()
 end)
 
--- Landmark overlay: native map data, no guessed coordinates.
--- Classic reference coordinates; verify against Forever in game.
-local landmarkReference={
- [1413]={
-  {'The Crossroads',.515,.303,'flight','Horde flight master'},
-  {'Ratchet',.631,.372,'flight','Neutral flight master'},
-  {'Camp Taurajo',.445,.591,'flight','Horde flight master'},
-  {'Wailing Caverns',.459,.358,'dungeon','Dungeon entrance (Classic reference)'},
-  {'Ratchet docks',.637,.386,'transport','Boat to Booty Bay (Classic reference)'},
- }
-}
-local landmarkPins={}
-local landmarkKey
-local landmarkDiagnostic='Not refreshed'
-SLASH_ELOSTIRIONMAPDEBUG1='/elomap'
-SlashCmdList.ELOSTIRIONMAPDEBUG=function() print('Elostirion map: '..landmarkDiagnostic) end
-local function clearLandmarks()
- for _,p in ipairs(landmarkPins) do p:Hide() end
-end
-local function landmarkRefresh()
- local map=WorldMapFrame
- local db=ElostirionDB
- if not map or not map:IsVisible() or not db or not map.GetMapID then clearLandmarks(); landmarkKey=nil; return end
- local id=map:GetMapID()
- local canvas=map.GetCanvas and map:GetCanvas() or map.ScrollContainer and map.ScrollContainer.Child
- if not canvas or not id then landmarkDiagnostic='Missing canvas or map ID'; return end
- local key=tostring(id)..':'..tostring(db.mapFlights~=false)..':'..tostring(db.mapDungeons~=false)..':'..tostring(db.mapTransport~=false)
- if key==landmarkKey then return end
- landmarkKey=key; clearLandmarks()
- local count=0
- local faction=UnitFactionGroup('player')
- local placed={}
- local function add(name,pos,kind,detail)
-  if not pos or not pos.x or not pos.y or pos.x<0 or pos.x>1 or pos.y<0 or pos.y>1 then return end
-  for _,v in ipairs(placed) do if v.kind==kind and ((v.x-pos.x)^2+(v.y-pos.y)^2)<.000225 then return end end
-  placed[#placed+1]={kind=kind,x=pos.x,y=pos.y}
-  count=count+1
-  local p=landmarkPins[count]
-  if not p then
-   p=CreateFrame('Button',nil,canvas); p:SetSize(18,18); p:SetFrameLevel(canvas:GetFrameLevel()+15)
-   p.icon=p:CreateTexture(nil,'ARTWORK'); p.icon:SetAllPoints()
-   p:SetScript('OnEnter',function(self) GameTooltip:SetOwner(self,'ANCHOR_RIGHT'); GameTooltip:SetText(self.landmarkName); GameTooltip:AddLine(self.landmarkDetail,1,1,1,true); GameTooltip:Show() end)
-   p:SetScript('OnLeave',function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
-   landmarkPins[count]=p
-  end
-  p.landmarkName=name or kind; p.landmarkDetail=detail or kind
-  p.icon:SetTexture(({flight='Interface\\Icons\\Ability_Mount_Wyvern_01',dungeon='Interface\\Icons\\INV_Misc_Key_03',transport='Interface\\Icons\\INV_Misc_Toy_07'})[kind])
-  p.x,p.y=pos.x,pos.y
-  p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()); p:Show()
- end
- local info=C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
- local refs=landmarkReference[id] or (info and landmarkReference[names[info.name]])
- for _,v in ipairs(refs or {}) do
-  if (v[4]=='flight' and db.mapFlights~=false) or (v[4]=='dungeon' and db.mapDungeons~=false) or (v[4]=='transport' and db.mapTransport~=false) then
-   if v[4]~='flight' or (not v[5]:find('Horde',1,true) or faction=='Horde') and (not v[5]:find('Alliance',1,true) or faction=='Alliance') then add(v[1],{x=v[2],y=v[3]},v[4],v[5]) end
-  end
- end
- local nativeOK,nativeError=pcall(function()
- if db.mapFlights~=false and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
-  local ok,nodes=pcall(C_TaxiMap.GetTaxiNodesForMap,id)
-  if ok and type(nodes)=='table' then for _,node in pairs(nodes) do
-   local atlas=(node.atlasName or ''):lower()
-   local side=node.faction or node.factionGroup
-   local opposite=(faction=='Horde' and (side=='Alliance' or atlas:find('alliance',1,true))) or (faction=='Alliance' and (side=='Horde' or atlas:find('horde',1,true)))
-   local identified=side=='Horde' or side=='Alliance' or side=='Neutral' or atlas:find('horde',1,true) or atlas:find('alliance',1,true) or atlas:find('neutral',1,true)
-   -- Unknown faction nodes are omitted rather than showing potentially hostile masters.
-   if not opposite and identified then add(node.name,node.position,'flight','Flight master') end
-  end end
- end
- if db.mapDungeons~=false and C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
-  local ok,entries=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,id)
-  if ok and type(entries)=='table' then for _,entry in pairs(entries) do add(entry.name,entry.position,'dungeon','Dungeon or raid entrance') end end
- end
- if C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap and C_AreaPoiInfo.GetAreaPOIInfo then
-  local ok,ids=pcall(C_AreaPoiInfo.GetAreaPOIForMap,id)
-  if ok and type(ids)=='table' then for _,poiID in ipairs(ids) do
-   local success,poi=pcall(C_AreaPoiInfo.GetAreaPOIInfo,id,poiID)
-   if success and poi then
-    local atlas=(poi.atlasName or ''):lower()
-    if db.mapTransport~=false and (atlas:find('boat',1,true) or atlas:find('zeppelin',1,true) or atlas:find('transport',1,true) or atlas:find('ferry',1,true)) then add(poi.name,poi.position,'transport',poi.description or 'Transport departure') end
-   end
-  end end
- end
- end)
- landmarkDiagnostic='Map '..tostring(id)..', pins '..count..', canvas '..math.floor(canvas:GetWidth())..' x '..math.floor(canvas:GetHeight())
- if not nativeOK then print('Elostirion native landmarks: '..tostring(nativeError)) end
 
+-- Original landmark provider; provisional test locations from earlier Elostirion builds.
+local tests={
+ { "The Crossroads", .515,.303,"flight","Horde flight master","Horde" },
+ { "Wailing Caverns", .459,.358,"dungeon","Dungeon entrance" },
+ { "Ratchet docks", .637,.386,"transport","Boat to Booty Bay" },
+}
+local styles={
+ flight={atlases={"TaxiNode_Neutral","TaxiNode_Horde","TaxiNode_Alliance"},symbol="F"},
+ dungeon={atlases={"Dungeon","DungeonEntrance","poi-dungeon"},symbol="D"},
+ transport={atlases={"Ship","poi-ship","Boat"},symbol="B"},
+}
+local provider,pins,diagnostic,lastSettings=nil,{},"Waiting for map",nil
+local function hidePins()
+ for _,pin in ipairs(pins) do pin:Hide() end
 end
-local landmarkDriver=CreateFrame('Frame')
-local landmarkElapsed=0
-landmarkDriver:SetScript('OnUpdate',function(_,dt)
- landmarkElapsed=landmarkElapsed+dt; if landmarkElapsed<.25 then return end; landmarkElapsed=0
- local ok,err=pcall(landmarkRefresh)
- if not ok then landmarkDiagnostic=tostring(err); print('Elostirion landmarks: '..tostring(err)); return end
- local canvas=WorldMapFrame and (WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas() or WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.Child)
- if canvas then for _,p in ipairs(landmarkPins) do if p:IsShown() then p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()) end end end
+local function positionPins(map)
+ local canvas=map:GetCanvas()
+ local scale=map.GetCanvasScale and map:GetCanvasScale() or 1
+ if not scale or scale<=0 then scale=1 end
+ for _,pin in ipairs(pins) do
+  if pin:IsShown() then
+   pin:SetSize(24/scale,24/scale)
+   pin:ClearAllPoints()
+   pin:SetPoint("CENTER",canvas,"TOPLEFT",canvas:GetWidth()*pin.x,-canvas:GetHeight()*pin.y)
+  end
+ end
+end
+local function draw(map)
+ hidePins()
+ local id=map:GetMapID()
+ local db=ElostirionDB
+ if not db then return end
+ local count,used=0,{}
+ if id==1413 then
+  for _,v in ipairs(tests) do
+   local kind=v[4]
+   local enabled=(kind=="flight" and db.mapFlights~=false) or (kind=="dungeon" and db.mapDungeons~=false) or (kind=="transport" and db.mapTransport~=false)
+   if enabled and (not v[6] or v[6]==UnitFactionGroup("player")) then
+    count=count+1
+    local pin=pins[count]
+    if not pin then
+     pin=CreateFrame("Frame",nil,map:GetCanvas())
+     pin:SetFrameStrata("HIGH")
+     pin:EnableMouse(true)
+     pin.icon=pin:CreateTexture(nil,"ARTWORK"); pin.icon:SetAllPoints()
+     pin.bg=pin:CreateTexture(nil,"BACKGROUND"); pin.bg:SetAllPoints(); pin.bg:SetColorTexture(.12,.09,.05,.95)
+     pin.label=pin:CreateFontString(nil,"OVERLAY","GameFontNormalLarge"); pin.label:SetPoint("CENTER")
+     pin:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(self.title); GameTooltip:AddLine(self.detail,1,1,1); GameTooltip:Show() end)
+     pin:SetScript("OnLeave",function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+     pins[count]=pin
+    end
+    pin.x,pin.y,pin.title,pin.detail=v[2],v[3],v[1],v[5]
+    local style=styles[kind]
+    local atlas
+    for _,candidate in ipairs(style.atlases) do
+     if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(candidate) then atlas=candidate; break end
+    end
+    pin.icon:SetShown(atlas~=nil); pin.bg:SetShown(atlas==nil); pin.label:SetShown(atlas==nil)
+    if atlas then pin.icon:SetAtlas(atlas,false) else pin.label:SetText(style.symbol) end
+    used[#used+1]=kind.."="..(atlas or "letter fallback")
+    pin:Show()
+   end
+  end
+ end
+ positionPins(map)
+ diagnostic="Map "..tostring(id).."; "..count.." pins; "..table.concat(used,", ")
+end
+local function safeDraw(map)
+ local ok,err=pcall(draw,map)
+ if not ok then diagnostic=tostring(err); hidePins() end
+end
+local function probe(label,fn,id)
+ if not fn then print(label..": unavailable"); return end
+ local ok,rows=pcall(fn,id)
+ if not ok or type(rows)~="table" then print(label..": "..tostring(rows)); return end
+ print(label..": "..#rows.." entries")
+ for i,row in ipairs(rows) do
+  if i>8 then break end
+  if type(row)=="table" then
+   local pos=row.position
+   print(tostring(row.name).." faction="..tostring(row.faction).." atlas="..tostring(row.atlasName).." x="..tostring(pos and pos.x).." y="..tostring(pos and pos.y))
+  else print(tostring(row)) end
+ end
+end
+SLASH_ELOSTIRIONMAPDEBUG1="/elomap"
+SlashCmdList.ELOSTIRIONMAPDEBUG=function()
+ print("Elostirion map: "..diagnostic)
+ local id=WorldMapFrame and WorldMapFrame:GetMapID()
+ if not id then return end
+ probe("Taxi",C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap,id)
+ probe("Dungeon",C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap,id)
+ probe("POI IDs",C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap,id)
+end
+local function attach()
+ local map=WorldMapFrame
+ if provider or not map or not map.AddDataProvider or not MapCanvasDataProviderMixin then return end
+ local p=CreateFromMixins(MapCanvasDataProviderMixin)
+ p.RemoveAllData=function() hidePins() end
+ p.RefreshAllData=function(self) safeDraw(self:GetMap()) end
+ p.OnCanvasScaleChanged=function(self) positionPins(self:GetMap()) end
+ p.OnCanvasSizeChanged=p.OnCanvasScaleChanged
+ map:AddDataProvider(p)
+ provider=p
+ if map:IsShown() then safeDraw(map) end
+end
+local watcher=CreateFrame("Frame")
+watcher:RegisterEvent("ADDON_LOADED")
+watcher:RegisterEvent("PLAYER_LOGIN")
+watcher:SetScript("OnEvent",function() local ok,err=pcall(attach); if not ok then diagnostic=tostring(err) end end)
+local tick=0
+watcher:SetScript("OnUpdate",function(_,dt)
+ tick=tick+dt; if tick<.3 then return end; tick=0
+ local map,db=WorldMapFrame,ElostirionDB
+ if not map or not map:IsShown() or not db then return end
+ if not provider then local ok,err=pcall(attach); if not ok then diagnostic=tostring(err) end end
+ local key=tostring(db.mapFlights)..":"..tostring(db.mapDungeons)..":"..tostring(db.mapTransport)
+ if provider and key~=lastSettings then lastSettings=key; safeDraw(map) end
 end)
