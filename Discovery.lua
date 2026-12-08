@@ -122,6 +122,16 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   if not found then lines[#lines+1]=indent.."Starter unknown" end
   return table.concat(lines,"\n")
  end
+ local professionRanks={}
+ local professionsKnown=false
+ if GetProfessions and GetProfessionInfo then
+  for _,index in pairs({GetProfessions()}) do
+   local name,_,rank,_,_,_,line=GetProfessionInfo(index)
+   if name and type(rank)=="number" and type(line)=="number" then
+    professionRanks[line]=rank; professionsKnown=true
+   end
+  end
+ end
  local function availability(id)
   local lines,unknown,blocked={},false,false
   local function add(t) lines[#lines+1]=t end
@@ -177,15 +187,8 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   end
   local skills={[164]="Blacksmithing",[165]="Leatherworking",[171]="Alchemy",[182]="Herbalism",[185]="Cooking",[186]="Mining",[197]="Tailoring",[202]="Engineering",[333]="Enchanting",[356]="Fishing",[393]="Skinning",[129]="First Aid",[755]="Jewelcrafting",[773]="Inscription",[633]="Lockpicking"}
   local function skillRank(skill)
-   if GetProfessions and GetProfessionInfo then
-    for _,index in pairs({GetProfessions()}) do
-     if index then
-      local name,_,rank,_,_,_,line=GetProfessionInfo(index)
-      if line==skill then return rank,name end
-     end
-    end
-    if skills[skill] and skill~=633 then return 0,skills[skill] end
-   end
+   if professionRanks[skill]~=nil then return professionRanks[skill],skills[skill] end
+   if professionsKnown and skills[skill] and skill~=633 then return 0,skills[skill] end
    if GetNumSkillLines and GetSkillLineInfo and skills[skill] then
     for i=1,GetNumSkillLines() do
      local name,header,_,rank=GetSkillLineInfo(i)
@@ -484,10 +487,12 @@ local function make()
  end
  local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2))
  frame:RegisterEvent("QUEST_LOG_UPDATE")
+ pcall(frame.RegisterEvent,frame,"SKILL_LINES_CHANGED")
+ pcall(frame.RegisterEvent,frame,"TRADE_SKILL_LIST_UPDATE")
  frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
  frame:RegisterEvent("PLAYER_LEVEL_UP")
  frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
- frame:SetScript("OnShow",refresh); frame:Hide()
+ frame:SetScript("OnShow",function() refresh(); C_Timer.After(0.5,function() if frame:IsShown() then refresh() end end) end); frame:Hide()
 end
 function ElostirionToggleDiscovery()
  if not frame then make() end
