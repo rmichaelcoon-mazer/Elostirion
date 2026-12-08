@@ -1,3 +1,7 @@
+## 0.5.9
+- Add quest objective text, target locations and item sources to selected quest details.
+- Organize details into labeled sections and show XP for accepted quests when available from the client.
+
 ## 0.5.8.1
 - Parent map reference panel to the world map and synchronize its frame strata and level.
 - Use normal window strata and raise Quest Discovery on opening or mouse interaction.
