@@ -33,3 +33,7 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 
 ## 0.4.8
 - Original Blizzard map provider test, native atlas detection, and client landmark API diagnostics.
+
+## 0.4.9
+- Remove experimental travel landmark overlays, settings and /elomap diagnostics; restore the original zone reference map.
+- Preserve all other modules.
