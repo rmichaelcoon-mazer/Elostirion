@@ -424,7 +424,7 @@ local function makeSettings()
  local scaleLabel=font(threat,'GameFontNormal'); scaleLabel:SetPoint('TOPLEFT',20,-95)
  local slider=CreateFrame('Slider','ElostirionThreatScale',threat,'OptionsSliderTemplate'); slider:SetPoint('TOPLEFT',20,-125); slider:SetSize(280,18); slider:SetMinMaxValues(.6,1.5); slider:SetValueStep(.05); slider:SetObeyStepOnDrag(true); slider:SetValue(db.threatScale or 1)
  scaleLabel:SetText(string.format('Scale: %.2f',slider:GetValue())); slider:SetScript('OnValueChanged',function(_,v) db.threatScale=v; scaleLabel:SetText(string.format('Scale: %.2f',v)); ElostirionThreatRefresh() end)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.4.5 | Settings saved per character')
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.4.6 | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
