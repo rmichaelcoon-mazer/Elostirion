@@ -175,13 +175,69 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   for _,p in ipairs(field("exclusiveTo",id) or {}) do
    if done(p) or active(p) then return "Availability unknown","Conflicting quest: ".."\n"..describe(p,"",true) end
   end
-  for _,key in ipairs({"requiredSkill","requiredMinRep","requiredMaxRep","requiredSourceItems","parentQuest","breadcrumbForQuestId"}) do
-   local v=field(key,id)
-   if v and v~=0 then unknown=true; add("Additional condition: "..key) end
+  local skills={[164]="Blacksmithing",[165]="Leatherworking",[171]="Alchemy",[182]="Herbalism",[185]="Cooking",[186]="Mining",[197]="Tailoring",[202]="Engineering",[333]="Enchanting",[356]="Fishing",[393]="Skinning",[129]="First Aid",[755]="Jewelcrafting",[773]="Inscription",[633]="Lockpicking"}
+  local function skillRank(skill)
+   if GetProfessions and GetProfessionInfo then
+    for _,index in pairs({GetProfessions()}) do
+     if index then
+      local name,_,rank,_,_,_,line=GetProfessionInfo(index)
+      if line==skill then return rank,name end
+     end
+    end
+   end
+   if GetNumSkillLines and GetSkillLineInfo and skills[skill] then
+    for i=1,GetNumSkillLines() do
+     local name,header,_,rank=GetSkillLineInfo(i)
+     if not header and name==skills[skill] then return rank,name end
+    end
+   end
   end
+  local skill=field("requiredSkill",id)
+  if type(skill)=="table" and skill[1] and skill[1]>0 then
+   local rank,name=skillRank(skill[1])
+   local need=skill[2] or 0
+   local msg="Requires "..(name or skills[skill[1]] or "profession skill").." ("..need..")"
+   if rank then
+    if rank<need then blocked=true; add(msg.." - you have "..rank) end
+   else unknown=true; add(msg.." - your skill could not be confirmed") end
+  end
+  local function standing(value)
+   local names={{42000,"Exalted"},{21000,"Revered"},{9000,"Honored"},{3000,"Friendly"},{0,"Neutral"},{-3000,"Unfriendly"},{-6000,"Hostile"},{-42000,"Hated"}}
+   for _,entry in ipairs(names) do if value>=entry[1] then return value==entry[1] and entry[2] or (entry[2].." ("..value.." reputation)") end end
+   return tostring(value).." reputation"
+  end
+  for _,key in ipairs({"requiredMinRep","requiredMaxRep"}) do
+   local rep=field(key,id)
+   if type(rep)=="table" and rep[1] and rep[1]>0 and rep[2] then
+    local name,value
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+     local data=C_Reputation.GetFactionDataByID(rep[1])
+     if data then name,value=data.name,data.currentStanding end
+    elseif GetFactionInfoByID then
+     local n,_,_,_,_,v=GetFactionInfoByID(rep[1]); name,value=n,v
+    end
+    local minimum=key=="requiredMinRep"
+    local msg=(minimum and "Requires at least " or "Requires reputation no higher than ")..standing(rep[2]).." with "..(name or "an unconfirmed faction")
+    if type(value)=="number" then
+     if (minimum and value<rep[2]) or (not minimum and value>rep[2]) then blocked=true; add(msg) end
+    else unknown=true; add(msg.." - your standing could not be confirmed") end
+   end
+  end
+  for _,sid in ipairs(field("requiredSourceItems",id) or {}) do
+   local count=GetItemCount and GetItemCount(sid)
+   if not count or count==0 then
+    if count then blocked=true else unknown=true end
+    add("Requires item: "..(ItemDB.name(sid) or "Unknown item"))
+    for _,line in ipairs(itemSources(sid,"  ",{},0)) do add(line) end
+   end
+  end
+  local parent=field("parentQuest",id)
+  if parent and parent>0 then add("Part of: "..questTitle(parent)) end
+  local breadcrumb=field("breadcrumbForQuestId",id)
+  if breadcrumb and breadcrumb>0 then add("Introductory quest leading to: "..questTitle(breadcrumb)) end
   if blocked then return "Requires prerequisites",table.concat(lines,"\n") end
   if unknown then return "Availability unknown",table.concat(lines,"\n") end
-  return "Likely available","No known unmet prerequisites; server availability not verified."
+  return "Likely available",table.concat(lines,"\n")
  end
  -- 0 = no known group obstacle, 1 = uncertain, 2 = group obstacle.
  local instances={}
@@ -307,13 +363,13 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
    elseif completed then section,detail="Completed quests","Previously completed"
    else section,detail=availability(id) end
    local risk=questRisk(id,{},0)
-   local soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or "No known group obstacle"
-   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n\n"..detail.."\n\n"..soloNote}
+   local soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or ""
+   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id)..(detail~="" and "\n\n"..detail or "")..(soloNote~="" and "\n\n"..soloNote or "")}
    end
   end
  end
  table.sort(result,function(x,y) if x.level==y.level then return x.title<y.title end return x.level<y.level end)
- return result,"Availability estimated from database; not server verified"
+ return result,#result.." quests found"
 end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
@@ -328,7 +384,10 @@ local function make()
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnDragStart",frame.StartMoving); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,"")
- local status=label(frame,"GameFontHighlightSmall",20,-59,"Database preview")
+ local status=label(frame,"GameFontHighlightSmall",20,-59,"")
+ local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-35,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
+ help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
+ help:SetScript("OnLeave",function() GameTooltip:Hide() end)
  label(frame,"GameFontNormal",20,-89,"Quest levels")
  local function edit(x)
   local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-83); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
