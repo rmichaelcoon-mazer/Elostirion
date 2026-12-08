@@ -46,8 +46,8 @@ local panel,lastMap
 local WIDTH=260
 local items={["Peacebloom"]=2447,["Silverleaf"]=765,["Earthroot"]=2449,["Mageroyal"]=785,["Briarthorn"]=2450,["Stranglekelp"]=3820,["Bruiseweed"]=2453,["Wild Steelbloom"]=3355,["Grave Moss"]=3369,["Kingsblood"]=3356,["Liferoot"]=3357,["Fadeleaf"]=3818,["Goldthorn"]=3821,["Khadgar's Whisker"]=3358,["Wintersbite"]=3819,["Firebloom"]=4625,["Purple Lotus"]=8831,["Arthas' Tears"]=8836,["Sungrass"]=8838,["Blindweed"]=8839,["Ghost Mushroom"]=8845,["Gromsblood"]=8846,["Golden Sansam"]=13464,["Dreamfoil"]=13463,["Mountain Silversage"]=13465,["Plaguebloom"]=13466,["Icecap"]=13467,["Black Lotus"]=13468,["Copper"]=2770,["Tin"]=2771,["Silver"]=2775,["Iron"]=2772,["Gold"]=2776,["Mithril"]=3858,["Truesilver"]=7911,["Dark Iron"]=11370,["Small Thorium"]=10620,["Rich Thorium"]=10620,["Incendicite"]=3340,["Lesser Bloodstone"]=4278}
 local function makePanel()
- panel=CreateFrame('Frame','ElostirionMapReference',UIParent,BackdropTemplateMixin and 'BackdropTemplate' or nil)
- panel:SetSize(WIDTH,420); panel:SetFrameStrata('DIALOG'); panel:EnableMouse(false)
+ panel=CreateFrame('Frame','ElostirionMapReference',WorldMapFrame,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ panel:SetSize(WIDTH,420); panel:SetFrameStrata(WorldMapFrame:GetFrameStrata()); panel:SetFrameLevel(WorldMapFrame:GetFrameLevel()+1); panel:EnableMouse(false)
  local bg=panel:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.075,.065,.055,.98)
  if panel.SetBackdrop then panel:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=14}) end
  panel.title=panel:CreateFontString(nil,'OVERLAY','GameFontNormalLarge'); panel.title:SetPoint('TOPLEFT',12,-12); panel.title:SetWidth(WIDTH-24); panel.title:SetJustifyH('LEFT')
@@ -95,6 +95,8 @@ driver:SetScript('OnUpdate',function(_,dt)
  if not map.GetMapID or not C_Map or not C_Map.GetMapInfo then return end
  local id=map:GetMapID(); local info=id and C_Map.GetMapInfo(id)
  if not panel then makePanel() end
+ if panel:GetFrameStrata()~=map:GetFrameStrata() then panel:SetFrameStrata(map:GetFrameStrata()) end
+ if panel:GetFrameLevel()~=map:GetFrameLevel()+1 then panel:SetFrameLevel(map:GetFrameLevel()+1) end
  if lastMap~=id or not panel:IsShown() then render(id,info); lastMap=id end
  -- Prefer an external side; do not overlay a maximized map.
  local right,left=map:GetRight(),map:GetLeft(); local scale=map:GetEffectiveScale()/UIParent:GetEffectiveScale()
