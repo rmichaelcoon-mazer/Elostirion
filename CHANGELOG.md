@@ -1,3 +1,7 @@
+## 0.5.8
+- Replace expandable quest rows with a two-pane quest browser and independently scrolling details.
+- Preserve filters, section collapse and selection across refreshes where possible.
+
 ## 0.5.7
 - Select multiple zones across continent submenus in Quest Discovery.
 - Retain automatic current-zone and all-zone modes; show selected-zone count and names in a tooltip.
