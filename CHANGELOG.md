@@ -1,3 +1,6 @@
+## 0.6.0
+- Restyle Quest Discovery with warm dark index, parchment reading pane, bronze borders and ink-colored text. Existing controls and navigation retained.
+
 ## 0.5.11
 - Navigate related quests outside active filters using detail-pane buttons and Back history.
 
