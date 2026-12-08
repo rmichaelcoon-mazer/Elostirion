@@ -1,3 +1,6 @@
+## 0.6.0.1
+- Crop parchment texture to its filled region, adjust dark surfaces, remove text shadows and improve reading typography.
+
 ## 0.6.0
 - Restyle Quest Discovery with warm dark index, parchment reading pane, bronze borders and ink-colored text. Existing controls and navigation retained.
 
