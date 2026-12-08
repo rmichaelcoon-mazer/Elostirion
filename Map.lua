@@ -134,6 +134,7 @@ local function landmarkRefresh()
  if key==landmarkKey then return end
  landmarkKey=key; clearLandmarks()
  local count=0
+ local faction=UnitFactionGroup('player')
  local placed={}
  local function add(name,pos,kind,detail)
   if not pos or not pos.x or not pos.y or pos.x<0 or pos.x>1 or pos.y<0 or pos.y>1 then return end
@@ -155,7 +156,14 @@ local function landmarkRefresh()
  end
  if db.mapFlights~=false and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
   local ok,nodes=pcall(C_TaxiMap.GetTaxiNodesForMap,id)
-  if ok and type(nodes)=='table' then for _,node in pairs(nodes) do add(node.name,node.position,'flight','Flight master') end end
+  if ok and type(nodes)=='table' then for _,node in pairs(nodes) do
+   local atlas=(node.atlasName or ''):lower()
+   local side=node.faction or node.factionGroup
+   local opposite=(faction=='Horde' and (side=='Alliance' or atlas:find('alliance',1,true))) or (faction=='Alliance' and (side=='Horde' or atlas:find('horde',1,true)))
+   local identified=side=='Horde' or side=='Alliance' or side=='Neutral' or atlas:find('horde',1,true) or atlas:find('alliance',1,true) or atlas:find('neutral',1,true)
+   -- Unknown faction nodes are omitted rather than showing potentially hostile masters.
+   if not opposite and identified then add(node.name,node.position,'flight','Flight master') end
+  end end
  end
  if db.mapDungeons~=false and C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
   local ok,entries=pcall(C_EncounterJournal.GetDungeonEntrancesForMap,id)
@@ -175,7 +183,7 @@ local function landmarkRefresh()
  local refs=landmarkReference[id] or (info and landmarkReference[names[info.name]])
  for _,v in ipairs(refs or {}) do
   if (v[4]=='flight' and db.mapFlights~=false) or (v[4]=='dungeon' and db.mapDungeons~=false) or (v[4]=='transport' and db.mapTransport~=false) then
-   add(v[1],{x=v[2],y=v[3]},v[4],v[5])
+   if v[4]~='flight' or (not v[5]:find('Horde',1,true) or faction=='Horde') and (not v[5]:find('Alliance',1,true) or faction=='Alliance') then add(v[1],{x=v[2],y=v[3]},v[4],v[5]) end
   end
  end
 end
