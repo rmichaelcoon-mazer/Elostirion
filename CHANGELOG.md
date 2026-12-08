@@ -1,3 +1,6 @@
+## 0.6.1.1
+- Correct level shortcut button positions in compact toolbar.
+
 ## 0.6.1
 - Compact toolbar and enlarge both quest panes.
 - Search quest names, starters and objectives; sort by level, name or XP within availability groups.
