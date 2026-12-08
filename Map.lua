@@ -120,6 +120,9 @@ local landmarkReference={
 }
 local landmarkPins={}
 local landmarkKey
+local landmarkDiagnostic='Not refreshed'
+SLASH_ELOSTIRIONMAPDEBUG1='/elomap'
+SlashCmdList.ELOSTIRIONMAPDEBUG=function() print('Elostirion map: '..landmarkDiagnostic) end
 local function clearLandmarks()
  for _,p in ipairs(landmarkPins) do p:Hide() end
 end
@@ -128,8 +131,8 @@ local function landmarkRefresh()
  local db=ElostirionDB
  if not map or not map:IsVisible() or not db or not map.GetMapID then clearLandmarks(); landmarkKey=nil; return end
  local id=map:GetMapID()
- local canvas=map.ScrollContainer and map.ScrollContainer.Child
- if not canvas or not id then return end
+ local canvas=map.GetCanvas and map:GetCanvas() or map.ScrollContainer and map.ScrollContainer.Child
+ if not canvas or not id then landmarkDiagnostic='Missing canvas or map ID'; return end
  local key=tostring(id)..':'..tostring(db.mapFlights~=false)..':'..tostring(db.mapDungeons~=false)..':'..tostring(db.mapTransport~=false)
  if key==landmarkKey then return end
  landmarkKey=key; clearLandmarks()
@@ -154,6 +157,14 @@ local function landmarkRefresh()
   p.x,p.y=pos.x,pos.y
   p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()); p:Show()
  end
+ local info=C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+ local refs=landmarkReference[id] or (info and landmarkReference[names[info.name]])
+ for _,v in ipairs(refs or {}) do
+  if (v[4]=='flight' and db.mapFlights~=false) or (v[4]=='dungeon' and db.mapDungeons~=false) or (v[4]=='transport' and db.mapTransport~=false) then
+   if v[4]~='flight' or (not v[5]:find('Horde',1,true) or faction=='Horde') and (not v[5]:find('Alliance',1,true) or faction=='Alliance') then add(v[1],{x=v[2],y=v[3]},v[4],v[5]) end
+  end
+ end
+ local nativeOK,nativeError=pcall(function()
  if db.mapFlights~=false and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
   local ok,nodes=pcall(C_TaxiMap.GetTaxiNodesForMap,id)
   if ok and type(nodes)=='table' then for _,node in pairs(nodes) do
@@ -179,20 +190,17 @@ local function landmarkRefresh()
    end
   end end
  end
- local info=C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
- local refs=landmarkReference[id] or (info and landmarkReference[names[info.name]])
- for _,v in ipairs(refs or {}) do
-  if (v[4]=='flight' and db.mapFlights~=false) or (v[4]=='dungeon' and db.mapDungeons~=false) or (v[4]=='transport' and db.mapTransport~=false) then
-   if v[4]~='flight' or (not v[5]:find('Horde',1,true) or faction=='Horde') and (not v[5]:find('Alliance',1,true) or faction=='Alliance') then add(v[1],{x=v[2],y=v[3]},v[4],v[5]) end
-  end
- end
+ end)
+ landmarkDiagnostic='Map '..tostring(id)..', pins '..count..', canvas '..math.floor(canvas:GetWidth())..' x '..math.floor(canvas:GetHeight())
+ if not nativeOK then print('Elostirion native landmarks: '..tostring(nativeError)) end
+
 end
 local landmarkDriver=CreateFrame('Frame')
 local landmarkElapsed=0
 landmarkDriver:SetScript('OnUpdate',function(_,dt)
  landmarkElapsed=landmarkElapsed+dt; if landmarkElapsed<.25 then return end; landmarkElapsed=0
- local ok=pcall(landmarkRefresh)
- if not ok then clearLandmarks(); return end
- local canvas=WorldMapFrame and WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.Child
+ local ok,err=pcall(landmarkRefresh)
+ if not ok then landmarkDiagnostic=tostring(err); print('Elostirion landmarks: '..tostring(err)); return end
+ local canvas=WorldMapFrame and (WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas() or WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.Child)
  if canvas then for _,p in ipairs(landmarkPins) do if p:IsShown() then p:ClearAllPoints(); p:SetPoint('CENTER',canvas,'TOPLEFT',p.x*canvas:GetWidth(),-p.y*canvas:GetHeight()) end end end
 end)
