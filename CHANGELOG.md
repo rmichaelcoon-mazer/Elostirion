@@ -1,3 +1,7 @@
+## 0.5.9.1
+- Display Forever QuestieDB base XP for quests before acceptance, preferring live client XP for accepted quests when available.
+- Label reference XP as base XP; do not assume server-specific level reductions.
+
 ## 0.5.9
 - Add quest objective text, target locations and item sources to selected quest details.
 - Organize details into labeled sections and show XP for accepted quests when available from the client.
