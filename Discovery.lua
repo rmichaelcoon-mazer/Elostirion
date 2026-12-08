@@ -439,6 +439,27 @@ local function questXPForDisplay(id)
   return entry[2],"base XP"
  end
 end
+local marker
+local function showQuestLocation(map,x,y)
+ if not WorldMapFrame then return end
+ if not WorldMapFrame:IsShown() then ShowUIPanel(WorldMapFrame) end
+ WorldMapFrame:SetMapID(map)
+ local canvas=WorldMapFrame.GetCanvasContainer and WorldMapFrame:GetCanvasContainer()
+ if not canvas then return end
+ if not marker then
+  marker=CreateFrame("Frame",nil,canvas)
+  marker:SetSize(20,20); marker:SetFrameLevel(canvas:GetFrameLevel()+50)
+  local t=marker:CreateTexture(nil,"OVERLAY"); t:SetAllPoints(); t:SetTexture("Interface\\Buttons\\WHITE8X8"); t:SetVertexColor(1,.8,.2,1); t:SetRotation(math.pi/4); t:SetSize(12,12); t:ClearAllPoints(); t:SetPoint("CENTER")
+  WorldMapFrame:HookScript("OnHide",function() marker:Hide() end)
+ end
+ marker.map=map; marker.x=x; marker.y=y
+ marker:SetScript("OnUpdate",function(self)
+  if WorldMapFrame:GetMapID()~=self.map then self:Hide(); return end
+  self:ClearAllPoints(); self:SetPoint("CENTER",canvas,"TOPLEFT",canvas:GetWidth()*self.x/100,-canvas:GetHeight()*self.y/100)
+ end)
+ marker:Show()
+ if WorldMapFrame.Raise then WorldMapFrame:Raise() end
+end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
@@ -559,6 +580,26 @@ local function make()
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
  category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
+ local links={}
+ local function renderLocations(value)
+  for _,b in ipairs(links) do b:Hide() end
+  local maps=zoneMaps(); local byName={}
+  for _,map in pairs(maps) do local info=C_Map.GetMapInfo(map); if info then byName[info.name]=map end end
+  local n=0; local y=0
+  for line in (value.."\n"):gmatch("(.-)\n") do
+   local zone,coords=line:match("^%s*(.-)%s+%(([%d%.%,%;%s]+)%)$")
+   local map=zone and byName[zone]
+   if map then
+    for x,ycoord in coords:gmatch("(%d+%.?%d*),%s*(%d+%.?%d*)") do
+     n=n+1; local b=links[n]
+     if not b then b=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); b:SetSize(210,22); links[n]=b end
+     local mx,my=tonumber(x),tonumber(ycoord)
+     b:SetText(zone.." ("..x..", "..ycoord..")"); b:SetScript("OnClick",function() showQuestLocation(map,mx,my) end); b:ClearAllPoints(); b:SetPoint("TOPLEFT",body,"BOTTOMLEFT",0,-12-y); b:Show(); y=y+25
+    end
+   end
+  end
+  return y
+ end
  body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(5) end
  local rows,collapsed={},{}
@@ -582,7 +623,8 @@ local function make()
   body:SetText(q and table.concat(parts,"\n\n") or "Choose a quest from the list to see its details.")
   category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
   body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
-  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55))
+  local linkHeight=renderLocations(body:GetText() or "")
+  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55+linkHeight))
   if reset then detailScroll:SetVerticalScroll(0) end
  end
  local function row(i)
