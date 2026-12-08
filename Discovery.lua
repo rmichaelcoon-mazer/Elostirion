@@ -486,30 +486,30 @@ local function make()
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
- local location=label(frame,"GameFontNormalLarge",20,-36,"")
- local status=label(frame,"GameFontHighlightSmall",20,-59,"")
- local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-35,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
+ local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
+ local status=label(frame,"GameFontHighlightSmall",720,-108,"")
+ local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
  help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
- label(frame,"GameFontNormal",20,-89,"Quest levels")
+ label(frame,"GameFontNormal",365,-43,"Levels")
  local function edit(x)
-  local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-83); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
+  local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-37); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
   e:SetScript("OnEnterPressed",function(self) self:ClearFocus(); refresh() end)
   e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
   e:SetScript("OnEditFocusLost",function() if refresh then refresh() end end); return e
  end
- local low,high=edit(108),edit(177); label(frame,"GameFontHighlight",158,-89,"to")
+ local low,high=edit(420),edit(485); label(frame,"GameFontHighlight",468,-43,"to")
  local function button(x,w,name,fn)
   local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-83); b:SetText(name); b:SetScript("OnClick",fn)
  end
- button(240,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
- button(340,95,"Include low",function() low:SetNumber(1); refresh() end)
+ button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
+ button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
  local function check(x,name,y)
-  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -111); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
+  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -68); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
- local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(265,"Include locked quests"); locked:SetChecked(true)
- local accepted=check(16,"Include accepted",-140)
- local completed=check(265,"Include completed",-140)
+ local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
+ local accepted=check(390,"Include accepted",-68)
+ local completed=check(590,"Include completed",-68)
  local selectedZone="current"
  local selectedMaps={}
  local function zoneSummary()
@@ -520,9 +520,9 @@ local function make()
   if #names==1 then return names[1] end
   return #names.." zones selected"
  end
- label(frame,"GameFontNormal",20,-180,"Zone")
+ label(frame,"GameFontNormal",20,-43,"Zone")
  local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
- dropdown:SetPoint("TOPLEFT",65,-170)
+ dropdown:SetPoint("TOPLEFT",55,-33)
  UIDropDownMenu_SetWidth(dropdown,240)
  UIDropDownMenu_SetText(dropdown,"Current zone (automatic)")
  UIDropDownMenu_Initialize(dropdown,function(self,level)
@@ -576,8 +576,8 @@ local function make()
  end)
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
- zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end)
- local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-205); rule:SetPoint("TOPRIGHT",-20,-205); rule:SetHeight(1)
+ zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
+ local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-137); rule:SetPoint("TOPRIGHT",-20,-137); rule:SetHeight(1)
  local function pane(name,x,y,w,h,paper)
   local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
   border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
@@ -588,8 +588,8 @@ local function make()
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
   return scroll,child
  end
- local scroll,child=pane("ElostirionDiscoveryScroll",20,-215,350,370)
- local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-215,500,370,true)
+ local scroll,child=pane("ElostirionDiscoveryScroll",20,-147,350,438)
+ local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-147,500,438,true)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
   font:SetFont(STANDARD_TEXT_FONT,size,""); font:SetShadowOffset(0,0)
@@ -621,7 +621,22 @@ local function make()
  end
  ink(body,14); body:SetTextColor(.94,.88,.78); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
- local rows,collapsed={},{}
+ local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
+ label(frame,"GameFontNormal",20,-108,"Search")
+ local sortMode,ascending="Level",true
+ local sortMenu=CreateFrame("Frame","ElostirionDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
+ local render
+ UIDropDownMenu_Initialize(sortMenu,function(self,level)
+  for _,mode in ipairs({"Level","Name","XP"}) do
+   local info=UIDropDownMenu_CreateInfo(); info.text=mode; info.checked=sortMode==mode; info.func=function() sortMode=mode; UIDropDownMenu_SetText(sortMenu,mode); CloseDropDownMenus(); if render then render() end end; UIDropDownMenu_AddButton(info,level)
+  end
+ end)
+ label(frame,"GameFontNormal",355,-108,"Sort")
+ local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText("Asc")
+ direction:SetScript("OnClick",function() ascending=not ascending; direction:SetText(ascending and "Asc" or "Desc"); if render then render() end end)
+ local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-103); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
+ search:SetScript("OnTextChanged",function() if render then render() end end); search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end); search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
+ local rows,collapsed={},{} 
  local selectedId
  local history,relatedButtons={},{}
  local currentDetail,lookup
@@ -679,12 +694,26 @@ local function make()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
- local function render()
+ render=function()
   local y,i=0,0
   local visible,first,chosen={}
+  local query=search:GetText():lower(); local count=0; local xpCache={}
+  local function matches(q)
+   if query=="" then return true end
+   if (q.title.." "..(q.detail or "")):lower():find(query,1,true) then return true end
+   local ok,obj,loc=pcall(q.loadObjectives); return ok and ((obj or "").." "..(loc or "")):lower():find(query,1,true)~=nil
+  end
+  local function xp(q) if xpCache[q.id]==nil then xpCache[q.id]=questXPForDisplay(q.id) or -1 end; return xpCache[q.id] end
+  local function compare(a,b)
+   local x,y
+   if sortMode=="Name" then x,y=a.title:lower(),b.title:lower() elseif sortMode=="XP" then x,y=xp(a),xp(b); if x==-1 or y==-1 then if x~=y then return y==-1 end end else x,y=a.level,b.level end
+   if x==y then if a.title==b.title then return a.id<b.id end; return a.title<b.title end
+   if ascending then return x<y else return x>y end
+  end
   for _,section in ipairs(sections) do
    local matching={}
-   for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
+   for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) and matches(q) then matching[#matching+1]=q end end
+   table.sort(matching,compare); count=count+#matching
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
     i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); b.title:SetTextColor(1,.79,.39); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
     if not collapsed[section] then
@@ -704,7 +733,7 @@ local function make()
   local previous=selectedId
   chosen=chosen or first; selectedId=chosen and chosen.id
   for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end
-  child:SetHeight(math.max(y,1))
+  child:SetHeight(math.max(y,1)); status:SetText(count.." quests found")
   if #history>0 and currentDetail and lookup then
    local ok,target=pcall(lookup,currentDetail.id)
    if ok and target then showDetail(target,false) else history={}; showDetail(chosen,true) end
@@ -716,7 +745,7 @@ local function make()
   local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
   lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
-  render()
+  if ok then render() else render(); status:SetText("Database error"); print("Elostirion: "..tostring(records)) end
  end
  local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2))
  frame:RegisterEvent("QUEST_LOG_UPDATE")
