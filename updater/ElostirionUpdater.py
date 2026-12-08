@@ -13,13 +13,15 @@ except Exception:
     saved = {}
 root = tk.Tk()
 root.title("Elostirion Updater")
-root.geometry("560x360")
+root.geometry("650x440")
 root.minsize(500, 340)
 folder = tk.StringVar(value=saved.get("folder", ""))
 status = tk.StringVar(value="Choose your WoW AddOns folder.")
 installed = tk.StringVar(value="Installed: unknown")
 available = tk.StringVar(value="Latest: unknown")
 release = None
+quest_release = None
+quest_status = tk.StringVar(value="QuestieDB: unknown")
 busy = False
 
 def request(url):
@@ -32,7 +34,10 @@ def target():
     return p / "Elostirion"
 
 def version(p):
-    toc = p / "Elostirion.toc"
+    toc = p / (p.name + ".toc")
+    if p.name == "QuestieDB":
+        candidates = sorted(p.glob("*Forever*.toc"))
+        if candidates: toc = candidates[0]
     if toc.is_file():
         m = re.search(r"^## Version:\s*(.+)$", toc.read_text(encoding="utf-8-sig"), re.M)
         if m: return m.group(1).strip()
@@ -41,6 +46,9 @@ def version(p):
 def refresh():
     try: installed.set("Installed: " + version(target()))
     except Exception: installed.set("Installed: unknown")
+
+def quest_version():
+    return version(target().parent / "QuestieDB")
 
 def choose():
     p = filedialog.askdirectory(title="Select Interface/AddOns")
@@ -74,10 +82,17 @@ def run(work, done):
 def check():
     status.set("Checking GitHub...")
     def work():
-        with request(API) as response: return json.load(response)
+        with request(API) as response: elo = json.load(response)
+        try:
+            with request("https://api.github.com/repos/Questie/QuestieDB/releases/latest") as response: quest = json.load(response)
+        except Exception: quest = None
+        return elo, quest
     def done(data):
-        global release
+        global release, quest_release
+        data, quest_release = data
         release = data
+        try: quest_status.set("QuestieDB installed: "+quest_version()+" | Latest: "+(quest_release["tag_name"] if quest_release else "unavailable"))
+        except Exception: quest_status.set("QuestieDB: select AddOns folder")
         available.set("Latest: " + data["tag_name"])
         notes.delete("1.0","end")
         notes.insert("1.0",data.get("body") or "")
@@ -85,15 +100,17 @@ def check():
         status.set("Ready. Close WoW before installing.")
     run(work,done)
 
-def install():
+def install(quest=False):
     try:
         dest = target()
-        if not release: raise ValueError("Check for updates first.")
-        asset = next(a for a in release["assets"] if a["name"] == "Elostirion-install.zip")
-        tag = release["tag_name"].lstrip("v")
+        selected = quest_release if quest else release
+        if not selected: raise ValueError("Check for updates first.")
+        if quest: dest = dest.parent / "QuestieDB"
+        asset = next(a for a in selected["assets"] if (re.fullmatch(r"QuestieDB-.*-Forever\.zip", a["name"]) if quest else a["name"] == "Elostirion-install.zip"))
+        tag = selected["tag_name"].lstrip("v")
     except Exception as e:
         messagebox.showerror("Update",str(e)); return
-    if not messagebox.askokcancel("Install","Close WoW before continuing. Install "+tag+"?"): return
+    if not messagebox.askokcancel("Install","Close WoW before continuing. Install "+dest.name+" "+tag+"?"): return
     status.set("Downloading and validating...")
     def work():
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -104,14 +121,14 @@ def install():
             with zipfile.ZipFile(archive) as z:
                 for info in z.infolist():
                     name = info.filename
-                    if not name.startswith("Elostirion/") or ".." in name.split("/") or "\\" in name or ":" in name:
+                    if not name.startswith(dest.name+"/") or ".." in name.split("/") or "\\" in name or ":" in name:
                         raise ValueError("Unexpected archive path")
                 z.extractall(tmp)
-            staged = tmp / "Elostirion"
+            staged = tmp / dest.name
             if version(staged) != tag: raise ValueError("Package version mismatch")
-            for name in ("Core.lua","Inventory.lua","GearModels.lua","Map.lua","Threat.lua","Icon.tga"):
+            for name in (() if quest else ("Core.lua","Inventory.lua","GearModels.lua","Map.lua","Threat.lua","Discovery.lua","Icon.tga")):
                 if not (staged/name).is_file(): raise ValueError("Missing "+name)
-            backup = dest.parent.parent / "Elostirion.previous"
+            backup = dest.parent.parent / (dest.name+".previous")
             old = tmp / "old"
             if dest.exists(): dest.rename(old)
             try:
@@ -124,7 +141,7 @@ def install():
                 if old.exists(): old.rename(dest)
                 raise
         return tag
-    run(work,lambda v:(refresh(),status.set("Installed "+v+". Launch WoW.")))
+    run(work,lambda v:(refresh(),quest_status.set("QuestieDB installed: "+quest_version()) if quest else None,status.set("Installed "+dest.name+" "+v+". Launch WoW.")))
 
 def rollback():
     try:
@@ -151,10 +168,11 @@ ttk.Entry(row,textvariable=folder,state="readonly").pack(side="left",fill="x",ex
 browse=ttk.Button(row,text="Browse",command=choose); browse.pack(side="left",padx=5)
 ttk.Label(frame,textvariable=installed).pack(anchor="w")
 ttk.Label(frame,textvariable=available).pack(anchor="w")
+ttk.Label(frame,textvariable=quest_status).pack(anchor="w")
 notes=tk.Text(frame,height=6,wrap="word"); notes.pack(fill="both",expand=True,pady=8)
 row=ttk.Frame(frame); row.pack(fill="x")
 buttons=[browse]
-for label,cmd in [("Check for updates",check),("Install update",install),("Restore previous",rollback)]:
+for label,cmd in [("Check for updates",check),("Install Elostirion",install),("Install QuestieDB",lambda:install(True)),("Restore previous",rollback)]:
     b=ttk.Button(row,text=label,command=cmd); b.pack(side="left",padx=3); buttons.append(b)
 ttk.Label(frame,textvariable=status,wraplength=510).pack(anchor="w",pady=8)
 refresh()
