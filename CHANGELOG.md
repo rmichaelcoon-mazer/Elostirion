@@ -1,3 +1,7 @@
+## 0.5.5.1
+- Show prerequisite quest levels and accepted status; stop tracing earlier prerequisites once an accepted quest is reached.
+- Show ready-to-turn-in status when supported by the client.
+
 ## 0.5.5
 - Replace All zones checkbox with current, all, or specific zone dropdown grouped by parent map.
 - Resolve unmapped NPC locations using QuestieDB zone identifiers where available; apply map overrides.
