@@ -17,10 +17,37 @@ local function create(plate)
  f.aggro=t:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.aggro:SetPoint('BOTTOM',0,3); f.aggro:SetText('THREAT'); f.aggro:SetTextColor(.85,.8,.7)
  plates[plate]=f; return f
 end
+-- Hide only native visual regions, leaving the unit frame and cast bar intact.
+local function restoreNative(f)
+ if not f or not f.native then return end
+ for region,alpha in pairs(f.native) do pcall(region.SetAlpha,region,alpha) end
+ f.native=nil
+end
+local function hideNative(plate,f)
+ local u=plate.UnitFrame or plate.unitFrame
+ if not u then return end
+ local wanted={}
+ local function add(region)
+  if region and region~=f and region.GetAlpha and region.SetAlpha then wanted[region]=true end
+ end
+ add(u.healthBar); add(u.HealthBar); add(u.name); add(u.Name); add(u.nameText); add(u.NameText)
+ add(u.healthBarBorder); add(u.HealthBarBorder)
+ f.native=f.native or {}
+ for region,alpha in pairs(f.native) do
+  if not wanted[region] then pcall(region.SetAlpha,region,alpha); f.native[region]=nil end
+ end
+ for region in pairs(wanted) do
+  if f.native[region]==nil then f.native[region]=region:GetAlpha() end
+  region:SetAlpha(0)
+ end
+end
+local function deactivate(f)
+ if f then restoreNative(f); f:Hide() end
+end
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function update(plate,unit)
  local db=ElostirionDB; local f=plates[plate]
- if not db or not db.threatEnabled or not unit or not UnitExists(unit) or UnitIsPlayer(unit) or not UnitCanAttack('player',unit) then if f then f:Hide() end; return end
+ if not db or not db.threatEnabled or not unit or not UnitExists(unit) or UnitIsPlayer(unit) or not UnitCanAttack('player',unit) then deactivate(f); return end
  f=f or create(plate); f:SetScale(db.threatScale or 1); f.name:SetText(UnitName(unit)); f.hp:SetMinMaxValues(0,UnitHealthMax(unit)); f.hp:SetValue(UnitHealth(unit))
  if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then f.hpText:SetFormattedText('%.0f%%',UnitHealthPercent(unit,true,CurveConstants.ScaleTo100)) else local h,m=UnitHealth(unit),UnitHealthMax(unit); if not secret(h) and not secret(m) and m>0 then f.hpText:SetFormattedText('%.0f%%',100*h/m) else f.hpText:SetText('') end end
  -- Tap ownership overrides the normal health color; reset on every refresh for reused plates.
@@ -34,16 +61,17 @@ local function update(plate,unit)
   elseif not secret(tank) and tank then f.threatText:SetText('100%'); f.threat:Show() end
   if not secret(tank) and tank then f.aggro:SetText('AGGRO'); f.aggro:SetTextColor(1,.8,.25); f.threatText:SetTextColor(1,.8,.25); f.threat:SetBackdropBorderColor(1,.7,.15,1); f:SetBackdropBorderColor(1,.7,.15,1) end
  end
+ hideNative(plate,f)
  f:Show()
 end
 local units={}
 function ElostirionThreatRefresh()
- for unit,plate in pairs(units) do local ok=pcall(update,plate,unit); if not ok and plates[plate] then plates[plate]:Hide() end end
+ for unit,plate in pairs(units) do local ok=pcall(update,plate,unit); if not ok then deactivate(plates[plate]) end end
 end
 local e=CreateFrame('Frame'); e:RegisterEvent('NAME_PLATE_UNIT_ADDED'); e:RegisterEvent('NAME_PLATE_UNIT_REMOVED'); e:RegisterEvent('PLAYER_ENTERING_WORLD')
 e:SetScript('OnEvent',function(_,event,unit)
  if event=='NAME_PLATE_UNIT_ADDED' then local plate=C_NamePlate.GetNamePlateForUnit(unit); if plate then units[unit]=plate; ElostirionThreatRefresh() end
- elseif event=='NAME_PLATE_UNIT_REMOVED' then local plate=units[unit]; if plate and plates[plate] then plates[plate]:Hide() end; units[unit]=nil
- else for _,plate in pairs(units) do if plates[plate] then plates[plate]:Hide() end end; wipe(units); for i=1,40 do local u='nameplate'..i; local p=C_NamePlate.GetNamePlateForUnit(u); if p then units[u]=p end end; ElostirionThreatRefresh() end
+ elseif event=='NAME_PLATE_UNIT_REMOVED' then local plate=units[unit]; if plate then deactivate(plates[plate]) end; units[unit]=nil
+ else for _,plate in pairs(units) do deactivate(plates[plate]) end; wipe(units); for i=1,40 do local u='nameplate'..i; local p=C_NamePlate.GetNamePlateForUnit(u); if p then units[u]=p end end; ElostirionThreatRefresh() end
 end)
 C_Timer.NewTicker(.15,ElostirionThreatRefresh)
