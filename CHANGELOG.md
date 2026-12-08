@@ -1,3 +1,7 @@
+## 0.5.3
+- Quest Discovery filters by character race/class and starter zone, with independent accepted/completed and all-zone toggles.
+- Requires QuestieDB contract 4. Prerequisites remain unchecked.
+
 # Changelog
 
 ## 0.4.3 (development preview)
