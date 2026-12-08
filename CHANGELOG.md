@@ -24,3 +24,6 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 ## 0.4.5
 - Optional world map landmark overlays for flight masters, dungeon entrances and transport departures using native client map APIs.
 - Coverage depends on available client data; undiscovered flight paths and transport markers are not guaranteed.
+
+## 0.4.6
+- Add provisional Barrens landmark fallback and suppress nearby same-category duplicate pins.
