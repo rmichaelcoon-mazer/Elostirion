@@ -37,3 +37,7 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 ## 0.4.9
 - Remove experimental travel landmark overlays, settings and /elomap diagnostics; restore the original zone reference map.
 - Preserve all other modules.
+
+## 0.5.0
+- Standalone Quest Discovery interface preview with explicitly labeled sample data, level filters, expandable sections and quest chain details.
+- Open with /eloquests or right-click the minimap icon. QuestieDB integration is not yet implemented.
