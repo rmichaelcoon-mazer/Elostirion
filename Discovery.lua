@@ -500,7 +500,7 @@ local function make()
  end
  local low,high=edit(420),edit(485); label(frame,"GameFontHighlight",468,-43,"to")
  local function button(x,w,name,fn)
-  local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-83); b:SetText(name); b:SetScript("OnClick",fn)
+  local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-37); b:SetText(name); b:SetScript("OnClick",fn)
  end
  button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
