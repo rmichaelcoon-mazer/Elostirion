@@ -1,3 +1,8 @@
+## 0.5.6
+- Enable conservative Solo only filtering using dungeon areas, NPC ranks, item sources, objectives and unfinished prerequisites.
+- Exclude uncertain suitability when Solo only is enabled; show suitability notes in expanded details.
+- Completed prerequisites are ignored; accepted prerequisites are evaluated for remaining group obstacles approximately.
+
 ## 0.5.5.2
 - Suppress native nameplate health and name visuals while custom threat plates are active; restore original alpha on removal, disable or update failure. Preserve native cast bars and targeting frames.
 
