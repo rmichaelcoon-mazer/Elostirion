@@ -108,6 +108,16 @@ driver:SetScript('OnUpdate',function(_,dt)
 end)
 
 -- Landmark overlay: native map data, no guessed coordinates.
+-- Classic reference coordinates; verify against Forever in game.
+local landmarkReference={
+ [1413]={
+  {'The Crossroads',.515,.303,'flight','Horde flight master'},
+  {'Ratchet',.631,.372,'flight','Neutral flight master'},
+  {'Camp Taurajo',.445,.591,'flight','Horde flight master'},
+  {'Wailing Caverns',.459,.358,'dungeon','Dungeon entrance (Classic reference)'},
+  {'Ratchet docks',.637,.386,'transport','Boat to Booty Bay (Classic reference)'},
+ }
+}
 local landmarkPins={}
 local landmarkKey
 local function clearLandmarks()
@@ -124,8 +134,11 @@ local function landmarkRefresh()
  if key==landmarkKey then return end
  landmarkKey=key; clearLandmarks()
  local count=0
+ local placed={}
  local function add(name,pos,kind,detail)
   if not pos or not pos.x or not pos.y or pos.x<0 or pos.x>1 or pos.y<0 or pos.y>1 then return end
+  for _,v in ipairs(placed) do if v.kind==kind and ((v.x-pos.x)^2+(v.y-pos.y)^2)<.000225 then return end end
+  placed[#placed+1]={kind=kind,x=pos.x,y=pos.y}
   count=count+1
   local p=landmarkPins[count]
   if not p then
@@ -157,6 +170,13 @@ local function landmarkRefresh()
     if db.mapTransport~=false and (atlas:find('boat',1,true) or atlas:find('zeppelin',1,true) or atlas:find('transport',1,true) or atlas:find('ferry',1,true)) then add(poi.name,poi.position,'transport',poi.description or 'Transport departure') end
    end
   end end
+ end
+ local info=C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+ local refs=landmarkReference[id] or (info and landmarkReference[names[info.name]])
+ for _,v in ipairs(refs or {}) do
+  if (v[4]=='flight' and db.mapFlights~=false) or (v[4]=='dungeon' and db.mapDungeons~=false) or (v[4]=='transport' and db.mapTransport~=false) then
+   add(v[1],{x=v[2],y=v[3]},v[4],v[5])
+  end
  end
 end
 local landmarkDriver=CreateFrame('Frame')
