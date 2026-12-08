@@ -477,11 +477,18 @@ local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
+local function journalSurface(parent,texture,r,g,b)
+ local t=parent:CreateTexture(nil,"BACKGROUND",nil,1)
+ t:SetPoint("TOPLEFT",4,-4); t:SetPoint("BOTTOMRIGHT",-4,4)
+ t:SetTexture(texture); t:SetVertexColor(r,g,b)
+ return t
+end
 local function make()
  frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
  frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
+ journalSurface(frame,"Interface\\FrameGeneral\\UI-Background-Marble",.48,.34,.23)
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
@@ -576,22 +583,27 @@ local function make()
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end)
- local function pane(name,x,y,w,h)
+ local function pane(name,x,y,w,h,paper)
   local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
   border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
   border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
-  border:SetBackdropColor(.07,.055,.035,.8); border:SetBackdropBorderColor(.55,.46,.29,1)
+  border:SetBackdropColor(paper and .82 or .13,paper and .69 or .085,paper and .46 or .05,1); border:SetBackdropBorderColor(.72,.53,.28,1)
+  if paper then
+   journalSurface(border,"Interface\\QuestFrame\\QuestBG",1,.96,.86)
+  else
+   journalSurface(border,"Interface\\FrameGeneral\\UI-Background-Marble",.42,.29,.19)
+  end
   local scroll=CreateFrame("ScrollFrame",name,border,"UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
   local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
   return scroll,child
  end
  local scroll,child=pane("ElostirionDiscoveryScroll",20,-215,350,370)
- local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-215,500,370)
+ local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-215,500,370,true)
  local heading=label(detailChild,"GameFontNormalLarge",8,-8,"Select a quest")
- heading:SetWidth(448); heading:SetJustifyH("LEFT")
+ heading:SetTextColor(.25,.09,.035); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
- category:SetWidth(448); category:SetJustifyH("LEFT")
+ category:SetTextColor(.34,.22,.10); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
  local links={}
  local function renderLocations(value)
@@ -613,8 +625,8 @@ local function make()
   end
   return y
  end
- body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
- if body.SetSpacing then body:SetSpacing(5) end
+ body:SetTextColor(.16,.09,.045); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ if body.SetSpacing then body:SetSpacing(7) end
  local rows,collapsed={},{}
  local selectedId
  local history,relatedButtons={},{}
@@ -632,7 +644,7 @@ local function make()
   category:SetText(q and (q.section..(xp and ("  |  "..xp.." "..xpLabel) or "")) or "")
   local parts={}
   local function section(title,value)
-   if value and value~="" then parts[#parts+1]="|cffffd36a"..title.."|r\n"..value end
+   if value and value~="" then parts[#parts+1]="|cff713715"..title.."|r\n"..value end
   end
   if q then
    section("Quest giver",q.detail)
@@ -668,7 +680,8 @@ local function make()
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
   b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.55,.42,.17,.45); b.selected:Hide()
+  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(.36,.21,.10,.75); b.chapter:Hide()
+  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.76,.53,.16,.55); b.selected:Hide()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
@@ -679,12 +692,12 @@ local function make()
    local matching={}
    for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) then matching[#matching+1]=q end end
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
-    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
+    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); b.title:SetTextColor(1,.79,.39); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
     if not collapsed[section] then
      for _,q in ipairs(matching) do
       i=i+1; local r=row(i)
-      r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
-      local h=math.max(26,r.title:GetStringHeight()+12); r:SetHeight(h)
+      r.chapter:Hide(); r.title:SetTextColor(.96,.89,.75); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
+      local h=math.max(28,r.title:GetStringHeight()+12); r:SetHeight(h)
       r:SetScript("OnClick",function() history={}; selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
       visible[#visible+1]={row=r,quest=q}; first=first or q
       if q.id==selectedId then chosen=q end
