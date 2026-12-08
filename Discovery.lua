@@ -12,7 +12,24 @@ local function mapMatches(map, current)
  end
  return false
 end
-local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
+local function zoneMaps()
+ local lib=LibQuestieDB
+ if not lib then return {},{} end
+ local db=lib.Support.Get("ZoneDB")
+ local function decode(v) return type(v)=="string" and assert(loadstring(v))() or v or {} end
+ local maps={}
+ for area,map in pairs(decode(db.private.areaIdToUiMapId)) do maps[area]=map end
+ for area,map in pairs(decode(db.private.areaIdToUiMapIdOverride)) do maps[area]=map end
+ local names={}
+ for key,area in pairs(db.zoneIDs or {}) do
+  if type(key)=="string" and type(area)=="number" then
+   local name=key:lower():gsub("_"," "):gsub("(%a)([%w']*)",function(a,b) return a:upper()..b end)
+   if not names[area] or name<names[area] then names[area]=name end
+  end
+ end
+ return maps,names
+end
+local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
  local ok,msg=lib.RequireContract(4)
@@ -22,9 +39,9 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
  local raceMask=lib.Enum.raceMaskById[race]
  local classMask=lib.Enum.classKeys[class]
  if not raceMask or not classMask then return {}, "Unknown character race or class" end
- local current=C_Map.GetBestMapForUnit("player")
- local zoneData=lib.Support.Get("ZoneDB").private.areaIdToUiMapId
- local maps=type(zoneData)=="string" and assert(loadstring(zoneData))() or zoneData
+ local allZones=selectedZone=="all"
+ local current=type(selectedZone)=="number" and selectedZone or C_Map.GetBestMapForUnit("player")
+ local maps,areaNames=zoneMaps()
  if not allZones and (not current or type(maps)~="table") then return {}, "Current zone unavailable; select All zones" end
  local function inZone(area)
   return maps and mapMatches(maps[area],current)
@@ -41,14 +58,15 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
     local p=points[1]
     if info and p and p[1] and p[2] and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
      places[#places+1]=string.format("%s (%.1f, %.1f)",info.name,p[1],p[2])
-    elseif info then places[#places+1]=info.name end
+    elseif info then places[#places+1]=info.name
+    elseif areaNames[area] then places[#places+1]=areaNames[area] end
    end
   end
   if #places==0 and db.zoneID then
    local area=db.zoneID(id)
    local map=area and maps and maps[area]
    local info=map and C_Map.GetMapInfo(map)
-   if info then places[1]=info.name end
+   if info then places[1]=info.name elseif area and areaNames[area] then places[1]=areaNames[area] end
   end
   table.sort(places)
   return places[1] or "Location unknown"
@@ -90,7 +108,7 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
    for _,sid in ipairs(entry[1] or {}) do
     if entry[2] then
      found=true
-     lines[#lines+1]=indent.."Started by: "..(entry[2].name(sid) or "Unknown starter")
+     lines[#lines+1]=indent..(entry[2]==ItemDB and "Requires item: " or "Started by: ")..(entry[2].name(sid) or "Unknown starter")
      if entry[2]==ItemDB then
       for _,line in ipairs(itemSources(sid,indent.."  ",{},0)) do lines[#lines+1]=line end
      else lines[#lines+1]=indent..locationOf(entry[2],sid) end
@@ -218,11 +236,53 @@ local function make()
   local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -111); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
  local solo=check(16,"Solo only (next release)"); solo:SetChecked(false); solo:Disable(); local locked=check(265,"Include locked quests"); locked:SetChecked(true)
- local allZones=check(16,"All zones",-140)
- local accepted=check(190,"Include accepted",-140)
- local completed=check(390,"Include completed",-140)
+ local accepted=check(16,"Include accepted",-140)
+ local completed=check(265,"Include completed",-140)
+ local selectedZone="current"
+ label(frame,"GameFontNormal",20,-180,"Zone")
+ local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
+ dropdown:SetPoint("TOPLEFT",65,-170)
+ UIDropDownMenu_SetWidth(dropdown,240)
+ UIDropDownMenu_SetText(dropdown,"Current zone (automatic)")
+ UIDropDownMenu_Initialize(dropdown,function(self,level)
+  local function add(name,value)
+   local info=UIDropDownMenu_CreateInfo()
+   info.text=name; info.checked=selectedZone==value
+   info.func=function() selectedZone=value; UIDropDownMenu_SetText(dropdown,name); CloseDropDownMenus(); refresh() end
+   UIDropDownMenu_AddButton(info,level)
+  end
+  if level==1 then
+   add("Current zone (automatic)","current"); add("All zones","all")
+   local maps=zoneMaps()
+   local groups={}
+   local seen={}
+   for _,map in pairs(maps) do
+    if map>0 and not seen[map] then
+     seen[map]=true
+     local info=C_Map.GetMapInfo(map)
+     if info and info.mapType==3 then
+      local parent=C_Map.GetMapInfo(info.parentMapID)
+      local group=parent and parent.name or "Other zones"
+      groups[group]=groups[group] or {}
+      groups[group][#groups[group]+1]={name=info.name,id=map}
+     end
+    end
+   end
+   local names={}
+   for name in pairs(groups) do names[#names+1]=name end
+   table.sort(names)
+   for _,name in ipairs(names) do
+    table.sort(groups[name],function(a,b) return a.name<b.name end)
+    local info=UIDropDownMenu_CreateInfo()
+    info.text=name; info.notCheckable=true; info.hasArrow=true; info.value=groups[name]
+    UIDropDownMenu_AddButton(info,level)
+   end
+  elseif level==2 and type(UIDROPDOWNMENU_MENU_VALUE)=="table" then
+   for _,zone in ipairs(UIDROPDOWNMENU_MENU_VALUE) do add(zone.name,zone.id) end
+  end
+ end)
  local scroll=CreateFrame("ScrollFrame","ElostirionDiscoveryScroll",frame,"UIPanelScrollFrameTemplate")
- scroll:SetPoint("TOPLEFT",20,-180); scroll:SetPoint("BOTTOMRIGHT",-35,35)
+ scroll:SetPoint("TOPLEFT",20,-215); scroll:SetPoint("BOTTOMRIGHT",-35,35)
  local child=CreateFrame("Frame",nil,scroll); child:SetSize(610,1); scroll:SetScrollChild(child)
  local rows,expanded,collapsed={},{},{}
  local function row(i)
@@ -235,7 +295,7 @@ local function make()
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   for _,b in ipairs(rows) do b:Hide() end
   local a,z=low:GetNumber(),high:GetNumber(); local y,i=0,0
-  local ok,records,message=pcall(readRecords,a,z,allZones:GetChecked(),accepted:GetChecked(),completed:GetChecked())
+  local ok,records,message=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   for _,section in ipairs(sections) do
    local matching={}
