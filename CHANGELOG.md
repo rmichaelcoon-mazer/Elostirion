@@ -1,3 +1,8 @@
+## 0.5.6.1
+- Interpret profession, reputation and required item conditions using available character APIs.
+- Describe parent and breadcrumb relationships in plain language.
+- Remove repetitive availability disclaimers; add a help tooltip.
+
 ## 0.5.6
 - Enable conservative Solo only filtering using dungeon areas, NPC ranks, item sources, objectives and unfinished prerequisites.
 - Exclude uncertain suitability when Solo only is enabled; show suitability notes in expanded details.
