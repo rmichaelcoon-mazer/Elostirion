@@ -1,3 +1,6 @@
+## 0.5.11
+- Navigate related quests outside active filters using detail-pane buttons and Back history.
+
 ## 0.5.10
 - Add clickable location buttons below quest details and a temporary gold map marker.
 
