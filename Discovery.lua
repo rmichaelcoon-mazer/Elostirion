@@ -103,6 +103,52 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   if #lines==0 then lines[1]=indent.."Item source unknown" end
   return lines
  end
+ local function objectiveDetails(id)
+  local objectives,locations={},{}
+  local function add(list,value) if type(value)=="string" and value~="" then list[#list+1]=value end end
+  local raw=field("objectivesText",id)
+  if type(raw)=="string" then add(objectives,raw) elseif type(raw)=="table" then for _,v in ipairs(raw) do add(objectives,v) end end
+  local obj=field("objectives",id) or {}
+  local function entity(db,sid)
+   local name=db.name(sid) or "Unknown target"
+   local places={}
+   for area,points in pairs(db.spawns and db.spawns(sid) or {}) do
+    local map=maps[area]; local info=map and C_Map.GetMapInfo(map)
+    local zone=info and info.name or areaNames[area]
+    if zone then
+     local coords={}
+     for _,p in ipairs(points) do
+      if type(p)=="table" and type(p[1])=="number" and type(p[2])=="number" and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
+       coords[#coords+1]=string.format("%.1f, %.1f",p[1],p[2]); if #coords>=3 then break end
+      end
+     end
+     places[#places+1]=zone..(#coords>0 and (" ("..table.concat(coords,"; ")..")") or "")
+    end
+   end
+   table.sort(places)
+   add(locations,name)
+   if #places==0 then add(locations,"  "..locationOf(db,sid)) else for _,p in ipairs(places) do add(locations,"  "..p) end end
+  end
+  local seen={}
+  local hasText=#objectives>0
+  for _,pair in ipairs({{1,NpcDB},{2,ObjectDB},{3,ItemDB}}) do
+   for _,entry in ipairs(obj[pair[1]] or {}) do
+    local sid=entry[1]
+    if type(sid)=="number" then
+     local name=pair[2].name(sid) or "Unknown target"
+     if not hasText then add(objectives,type(entry[2])=="string" and entry[2] or name) end
+     if pair[2]==ItemDB then
+      add(locations,name)
+      for _,line in ipairs(itemSources(sid,"  ",{},0)) do add(locations,line) end
+     else entity(pair[2],sid) end
+    end
+   end
+  end
+  for _,entry in ipairs(obj[5] or {}) do
+   for _,sid in ipairs(entry[1] or {}) do if not seen[sid] then seen[sid]=true; entity(NpcDB,sid) end end
+  end
+  return table.concat(objectives,"\n"),table.concat(locations,"\n")
+ end
  local function questTitle(id)
   local level=QuestDB.questLevel(id)
   return (level and level>0 and ("["..level.."] ") or "")..(QuestDB.name(id) or "Unknown quest")
@@ -373,13 +419,18 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
    else section,detail=availability(id) end
    local risk=questRisk(id,{},0)
    local soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or ""
-   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id)..(detail~="" and "\n\n"..detail or "")..(soloNote~="" and "\n\n"..soloNote or "")}
+   result[#result+1]={id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id),requirements=detail,soloNote=soloNote,loadObjectives=function() return objectiveDetails(id) end}
    end
   end
  end
  table.sort(result,function(x,y) if x.level==y.level then return x.title<y.title end return x.level<y.level end)
  return result,#result.." quests found"
 end
+local function questXPForDisplay(id)
+  if not C_QuestLog.IsOnQuest(id) then return nil end
+  local getter=C_QuestLog.GetQuestRewardXP or GetQuestLogRewardXP
+  if getter then local ok,xp=pcall(getter,id); if ok and type(xp)=="number" and xp>0 then return xp end end
+ end
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
@@ -506,8 +557,20 @@ local function make()
  local selectedId
  local function showDetail(q,reset)
   heading:SetText(q and ("["..q.level.."] "..q.title) or "Select a quest")
-  category:SetText(q and q.section or "")
-  body:SetText(q and q.detail or "Choose a quest from the list to see its details.")
+  local xp=q and questXPForDisplay(q.id)
+  category:SetText(q and (q.section..(xp and ("  |  "..xp.." XP") or "")) or "")
+  local parts={}
+  local function section(title,value)
+   if value and value~="" then parts[#parts+1]="|cffffd36a"..title.."|r\n"..value end
+  end
+  if q then
+   section("Quest giver",q.detail)
+   local ok,objectives,locations=pcall(q.loadObjectives)
+   if ok then section("Objectives",objectives); section("Objective locations",locations) end
+   section(q.locked and "Prerequisites" or "Availability details",q.requirements)
+   section("Group requirements",q.soloNote)
+  end
+  body:SetText(q and table.concat(parts,"\n\n") or "Choose a quest from the list to see its details.")
   category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
   body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
   detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55))
