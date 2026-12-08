@@ -32,30 +32,73 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
  local function field(key,id)
   if QuestDB[key] then return QuestDB[key](id) end
  end
- local function describe(id)
-  local names={}
+ local function locationOf(db,id)
+  local places={}
+  if db.spawns then
+   for area,points in pairs(db.spawns(id) or {}) do
+    local map=maps and maps[area]
+    local info=map and C_Map.GetMapInfo(map)
+    local p=points[1]
+    if info and p and p[1] and p[2] and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
+     places[#places+1]=string.format("%s (%.1f, %.1f)",info.name,p[1],p[2])
+    elseif info then places[#places+1]=info.name end
+   end
+  end
+  if #places==0 and db.zoneID then
+   local area=db.zoneID(id)
+   local map=area and maps and maps[area]
+   local info=map and C_Map.GetMapInfo(map)
+   if info then places[1]=info.name end
+  end
+  table.sort(places)
+  return places[1] or "Location unknown"
+ end
+ local function itemSources(id,indent,seen,depth)
+  if seen[id] or depth>3 then return {} end
+  seen[id]=true
+  local lines={}
+  for _,entry in ipairs({{"npcDrops",NpcDB,"Dropped by: "},{"objectDrops",ObjectDB,"Found in: "},{"vendors",NpcDB,"Sold by: "}}) do
+   local getter=ItemDB[entry[1]]
+   local ids=getter and getter(id) or {}
+   for i,sid in ipairs(ids) do
+    if i>5 then lines[#lines+1]=indent.."Additional sources: "..(#ids-5); break end
+    local rank=entry[2]==NpcDB and NpcDB.rank and NpcDB.rank(sid)
+    local tag=(rank==1 or rank==2 or rank==3) and " (elite/boss)" or ""
+    lines[#lines+1]=indent..entry[3]..(entry[2].name(sid) or "Unknown source")..tag
+    lines[#lines+1]=indent.."  "..locationOf(entry[2],sid)
+   end
+  end
+  for i,sid in ipairs(ItemDB.itemDrops and ItemDB.itemDrops(id) or {}) do
+   if i>5 then break end
+   lines[#lines+1]=indent.."Contained in: "..(ItemDB.name(sid) or "Unknown item")
+   for _,line in ipairs(itemSources(sid,indent.."  ",seen,depth+1)) do lines[#lines+1]=line end
+  end
+  for i,qid in ipairs(ItemDB.questRewards and ItemDB.questRewards(id) or {}) do
+   if i>5 then break end
+   lines[#lines+1]=indent.."Reward from: "..(QuestDB.name(qid) or "Unknown quest")
+  end
+  if #lines==0 then lines[1]=indent.."Item source unknown" end
+  return lines
+ end
+ local function describe(id,indent,withTitle)
+  indent=indent or ""
+  local lines={}
+  if withTitle then lines[#lines+1]=indent.."|cffffd36a"..(QuestDB.name(id) or "Unknown quest").."|r"; indent=indent.."  " end
   local start=QuestDB.startedBy(id) or {}
+  local found=false
   for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
    for _,sid in ipairs(entry[1] or {}) do
     if entry[2] then
-     local name=entry[2].name(sid) or tostring(sid)
-     local places={}
-     if entry[2].spawns then
-      for area,points in pairs(entry[2].spawns(sid) or {}) do
-       local map=maps and maps[area]
-       local info=map and C_Map.GetMapInfo(map)
-       local p=points[1]
-       if info and p and p[1] and p[2] and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
-        places[#places+1]=string.format("%s %.1f, %.1f",info.name,p[1],p[2])
-       end
-      end
-     end
-     table.sort(places)
-     names[#names+1]=name..(#places>0 and (" ("..places[1]..")") or "")
+     found=true
+     lines[#lines+1]=indent.."Started by: "..(entry[2].name(sid) or "Unknown starter")
+     if entry[2]==ItemDB then
+      for _,line in ipairs(itemSources(sid,indent.."  ",{},0)) do lines[#lines+1]=line end
+     else lines[#lines+1]=indent..locationOf(entry[2],sid) end
     end
    end
   end
-  return (QuestDB.name(id) or ("Quest "..id)).." - "..(#names>0 and table.concat(names,", ") or "Starter unknown")
+  if not found then lines[#lines+1]=indent.."Starter unknown" end
+  return table.concat(lines,"\n")
  end
  local function availability(id)
   local lines,unknown,blocked={},false,false
@@ -65,7 +108,7 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
   local function chain(q,depth,seen)
    if depth>5 or seen[q] then return end
    seen[q]=true
-   add(string.rep("  ",depth)..describe(q))
+   add(describe(q,string.rep("  ",depth),true))
    for _,key in ipairs({"preQuestGroup","preQuestSingle"}) do
     local list=field(key,q) or {}
     local satisfied=false
@@ -88,16 +131,16 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
   local any=false
   for _,p in ipairs(single) do if done(p) or (p==enabling and active(p)) then any=true end end
   if #single>0 and not any then
-   blocked=true; add("Complete one of:")
+   blocked=true; add(#single==1 and "Required quest:" or "Complete one of:")
    for _,p in ipairs(single) do if p>0 then chain(p,0,seen) else unknown=true end end
   end
   if enabling>0 and not done(enabling) and not active(enabling) then
    blocked=true; add("Accept or complete:"); chain(enabling,0,seen)
   end
   local untilId=field("availableUntilCompleted",id) or 0
-  if done(untilId) then return "Availability unknown", "May no longer be available after: "..describe(untilId) end
+  if done(untilId) then return "Availability unknown", "May no longer be available after: ".."\n"..describe(untilId,"",true) end
   for _,p in ipairs(field("exclusiveTo",id) or {}) do
-   if done(p) or active(p) then return "Availability unknown","Conflicting quest: "..describe(p) end
+   if done(p) or active(p) then return "Availability unknown","Conflicting quest: ".."\n"..describe(p,"",true) end
   end
   for _,key in ipairs({"requiredSkill","requiredMinRep","requiredMaxRep","requiredSourceItems","parentQuest","breadcrumbForQuestId"}) do
    local v=field(key,id)
@@ -137,7 +180,7 @@ local function readRecords(a,z,allZones,includeAccepted,includeCompleted)
    if accepted then section,detail="Accepted quests","Already in quest log"
    elseif completed then section,detail="Completed quests","Previously completed"
    else section,detail=availability(id) end
-   result[#result+1]={id=id,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n"..detail.."\nQuest ID: "..id}
+   result[#result+1]={id=id,section=section,locked=section=="Requires prerequisites",level=level,title=name or tostring(id),place=#names>0 and table.concat(names,", ") or "Starter unknown",detail=describe(id).."\n\n"..detail}
    end
   end
  end
@@ -185,7 +228,7 @@ local function make()
  local function row(i)
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(610); b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.title=label(b,"GameFontNormal",8,-5,""); b.sub=label(b,"GameFontHighlightSmall",24,-24,""); b.sub:SetWidth(570); b.sub:SetJustifyH("LEFT")
+  b.title=label(b,"GameFontNormal",8,-5,""); b.sub=label(b,"GameFontHighlight",24,-25,""); if b.sub.SetSpacing then b.sub:SetSpacing(3) end; b.sub:SetWidth(570); b.sub:SetJustifyH("LEFT")
   rows[i]=b; return b
  end
  refresh=function()
@@ -202,7 +245,7 @@ local function make()
    if not collapsed[section] then
     for _,q in ipairs(matching) do
      i=i+1; local r=row(i); local h=46
-     r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(q.place..(expanded[q.id] and ("\n"..q.detail) or "")); h=math.max(46,30+r.sub:GetStringHeight()); r:SetHeight(h); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
+     r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title); r.sub:SetText(expanded[q.id] and q.detail or q.place); h=math.max(49,39+r.sub:GetStringHeight()); r:SetHeight(h); r:SetScript("OnClick",function() expanded[q.id]=not expanded[q.id]; refresh() end); r:Show(); y=y+h
     end
    end
   end
