@@ -41,3 +41,6 @@ Initial repository baseline: inventory conveniences, equipment evaluation, map r
 ## 0.5.0
 - Standalone Quest Discovery interface preview with explicitly labeled sample data, level filters, expandable sections and quest chain details.
 - Open with /eloquests or right-click the minimap icon. QuestieDB integration is not yet implemented.
+
+## 0.5.1
+- Fix missing Discovery.lua in installation ZIP; validate and package Lua files listed in the TOC automatically.
