@@ -1,3 +1,8 @@
+## 0.5.5
+- Replace All zones checkbox with current, all, or specific zone dropdown grouped by parent map.
+- Resolve unmapped NPC locations using QuestieDB zone identifiers where available; apply map overrides.
+- Clarify item-started quest wording.
+
 ## 0.5.4.1
 - Improve expanded quest spacing, remove repeated titles and quest IDs, and clarify single prerequisites.
 - Show item starter acquisition sources from QuestieDB, including NPC drops, objects, vendors, containers and quest rewards where recorded.
