@@ -7,14 +7,13 @@ local function bar(parent,y,h,r,g,b)
  local text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); text:SetPoint('CENTER'); return f,text
 end
 local function create(plate)
- local f=CreateFrame('Frame',nil,plate,'BackdropTemplate'); f:SetSize(126,32); f:SetPoint('CENTER',plate,'CENTER',0,7); f:EnableMouse(false)
+ local f=CreateFrame('Frame',nil,plate,'BackdropTemplate'); f:SetSize(126,32); f:SetPoint('BOTTOM',plate,'CENTER',0,0); f:EnableMouse(false)
  f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=9,insets={left=2,right=2,top=2,bottom=2}}); f:SetBackdropColor(.08,.06,.04,.97); f:SetBackdropBorderColor(.72,.58,.34,1)
  f.name=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.name:SetPoint('TOP',0,-3); f.name:SetWidth(120); f.name:SetWordWrap(false)
  f.hp,f.hpText=bar(f,-15,14,.25,.65,.12)
- local t=CreateFrame('Frame',nil,f,'BackdropTemplate'); t:SetSize(48,32); t:SetPoint('RIGHT',f,'LEFT',-3,0); t:EnableMouse(false)
- t:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=8,insets={left=2,right=2,top=2,bottom=2}}); t:SetBackdropColor(.08,.06,.04,.97); t:SetBackdropBorderColor(.72,.58,.34,1)
- f.threat=t; f.threatText=t:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.threatText:SetPoint('TOP',0,-4); f.threatText:SetTextColor(1,.95,.85)
- f.aggro=t:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.aggro:SetPoint('BOTTOM',0,3); f.aggro:SetText('THREAT'); f.aggro:SetTextColor(.85,.8,.7)
+ f.threat=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.threat:SetPoint('RIGHT',f.hp,'LEFT',-8,0); f.threat:SetTextColor(1,.95,.85)
+ f.threatText=f.threat
+ f.level=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.level:SetPoint('LEFT',f.hp,'RIGHT',8,0)
  plates[plate]=f; return f
 end
 -- Hide only native visual regions, leaving the unit frame and cast bar intact.
@@ -31,7 +30,7 @@ local function hideNative(plate,f)
   if region and region~=f and region.GetAlpha and region.SetAlpha then wanted[region]=true end
  end
  add(u.healthBar); add(u.HealthBar); add(u.name); add(u.Name); add(u.nameText); add(u.NameText)
- add(u.healthBarBorder); add(u.HealthBarBorder)
+ add(u.healthBarBorder); add(u.HealthBarBorder); add(u.level); add(u.Level); add(u.levelText); add(u.LevelText)
  f.native=f.native or {}
  for region,alpha in pairs(f.native) do
   if not wanted[region] then pcall(region.SetAlpha,region,alpha); f.native[region]=nil end
@@ -55,11 +54,12 @@ local function update(plate,unit)
  if not secret(denied) and denied then f.hp:SetStatusBarColor(.5,.5,.5) else f.hp:SetStatusBarColor(.25,.65,.12) end
  local tank,status,pct=UnitDetailedThreatSituation('player',unit)
  f.threat:Hide(); f:SetBackdropBorderColor(.72,.58,.34,1)
- f.threat:SetBackdropBorderColor(.72,.58,.34,1); f.aggro:SetText('THREAT'); f.aggro:SetTextColor(.85,.8,.7); f.threatText:SetTextColor(1,.95,.85)
+ f.threatText:SetTextColor(1,.95,.85)
+ local level=UnitLevel(unit); if not secret(level) and level then f.level:SetText(level>0 and tostring(level) or '??') else f.level:SetText('') end
  if UnitAffectingCombat('player') then
   if secret(pct) or type(pct)=='number' then f.threatText:SetFormattedText('%.0f%%',pct); f.threat:Show()
   elseif not secret(tank) and tank then f.threatText:SetText('100%'); f.threat:Show() end
-  if not secret(tank) and tank then f.aggro:SetText('AGGRO'); f.aggro:SetTextColor(1,.8,.25); f.threatText:SetTextColor(1,.8,.25); f.threat:SetBackdropBorderColor(1,.7,.15,1); f:SetBackdropBorderColor(1,.7,.15,1) end
+  if not secret(tank) and tank then f.threatText:SetTextColor(1,.8,.25); f:SetBackdropBorderColor(1,.7,.15,1) end
  end
  hideNative(plate,f)
  f:Show()
