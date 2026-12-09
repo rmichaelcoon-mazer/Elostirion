@@ -126,7 +126,11 @@ def install(quest=False):
                 z.extractall(tmp)
             staged = tmp / dest.name
             if version(staged) != tag: raise ValueError("Package version mismatch")
-            for name in (() if quest else ("Core.lua","Inventory.lua","GearModels.lua","Map.lua","Threat.lua","Discovery.lua","Icon.tga")):
+            required = [] if quest else ["Icon.tga"] + [
+                line.strip() for line in (staged / "Elostirion.toc").read_text(encoding="utf-8-sig").splitlines()
+                if line.strip().lower().endswith(".lua") and not line.lstrip().startswith("#")
+            ]
+            for name in required:
                 if not (staged/name).is_file(): raise ValueError("Missing "+name)
             backup = dest.parent.parent / (dest.name+".previous")
             old = tmp / "old"
