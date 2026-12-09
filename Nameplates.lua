@@ -12,6 +12,7 @@ local function restore(p)
     end
     if p.auras then pcall(function() p.auras:SetEnabled(false); p.auras:Hide() end) end
     if p.cast then p.cast:Hide() end
+    p.threat:SetText(""); p.target:SetText("")
     p:Hide()
 end
 local function build(base)
@@ -41,6 +42,14 @@ local function build(base)
     p.percent=bar:CreateFontString(nil,"OVERLAY")
     p.percent:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE")
     p.percent:SetPoint("CENTER")
+    p.threat=p:CreateFontString(nil,"OVERLAY")
+    p.threat:SetFont(STANDARD_TEXT_FONT,12,"OUTLINE")
+    p.threat:SetPoint("RIGHT",p,"LEFT",-6,0)
+    p.threat:SetTextColor(1,.94,.82)
+    p.target=p:CreateFontString(nil,"OVERLAY")
+    p.target:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE")
+    p.target:SetPoint("TOP",p,"BOTTOM",0,-23)
+    p.target:SetTextColor(1,.85,.45)
     local cast=CreateFrame("StatusBar",nil,p)
     cast:SetPoint("TOPLEFT",p,"BOTTOMLEFT",0,-4)
     cast:SetPoint("TOPRIGHT",p,"BOTTOMRIGHT",0,-4)
@@ -97,6 +106,37 @@ local function paint(p,u)
         p.bar:SetStatusBarColor(.65,.29,.22)
     end
 end
+local function tankUnit()
+    if not IsInGroup() then return end
+    local raid=IsInRaid()
+    for i=1,(raid and GetNumGroupMembers() or GetNumSubgroupMembers()) do
+        local token=(raid and "raid" or "party")..i
+        local role=UnitGroupRolesAssigned(token)
+        if readable(role) and role=="TANK" then return token end
+    end
+    local role=UnitGroupRolesAssigned("player")
+    if readable(role) and role=="TANK" then return "player" end
+end
+local function paintCombat(p,u,tank)
+    p.threat:SetText("")
+    p.target:SetText("")
+    local denied=UnitIsTapDenied and UnitIsTapDenied(u)
+    if readable(denied) and denied then p.bar:SetStatusBarColor(.48,.48,.48) end
+    local fighting=UnitAffectingCombat("player")
+    if readable(fighting) and fighting then
+        local aggro,_,pct=UnitDetailedThreatSituation("player",u)
+        if not readable(pct) or type(pct)=="number" then
+            pcall(p.threat.SetFormattedText,p.threat,"%.0f%%",pct)
+        elseif readable(aggro) and aggro then p.threat:SetText("100%") end
+        if readable(aggro) and aggro then p.target:SetText("AGGRO"); return end
+    end
+    local attacking=UnitIsUnit(u.."target","player")
+    if readable(attacking) and attacking then p.target:SetText("YOU"); return end
+    if tank then
+        local same=UnitIsUnit(u,tank.."target")
+        if readable(same) and same then p.target:SetText("TANK") end
+    end
+end
 local function paintCast(p,u)
     local name,_,_,startMS,endMS=UnitCastingInfo(u)
     local channel=false
@@ -145,6 +185,7 @@ local function add(u)
     native:SetAlpha(0)
     p:Show()
     active[u]=p
+    pcall(paintCombat,p,u,tankUnit())
     if p.auras then pcall(function() p.auras:SetUnit(u); p.auras:SetEnabled(true); p.auras:Show() end) end
 end
 function ElostirionRefreshNameplates()
@@ -177,8 +218,13 @@ driver:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
     if elapsed<.15 then return end
     elapsed=0
+    local ok,tank=pcall(tankUnit)
+    if not ok then tank=nil end
     for u,p in pairs(active) do
         if not pcall(paint,p,u) then restore(p); active[u]=nil
-        elseif not pcall(paintCast,p,u) then p.cast:Hide() end
+        else
+            if not pcall(paintCast,p,u) then p.cast:Hide() end
+            if not pcall(paintCombat,p,u,tank) then p.threat:SetText(""); p.target:SetText("") end
+        end
     end
 end)
