@@ -1,3 +1,8 @@
+## 0.6.7
+- Enlarge native enemy plates; add tank target and personal aggro labels where readable.
+- Hide friendly nameplates while module enabled; add personal debuff icons with separate countdowns.
+- Preserve native health and cast bars.
+
 ## 0.6.6.3
 - Remove experimental periodic healing forecast and diagnostics. Retain native direct-heal prediction, aura countdowns and dispel indicators.
 
