@@ -1,3 +1,7 @@
+## 0.6.6
+- Experimental personal Rejuvenation and Regrowth forecast from readable spell descriptions and successful casts.
+- Letter-based dispel indicators and separate HoT countdowns.
+
 ## 0.6.5
 - Remember character-specific discovery locations, levels, filters, sorting, collapsed sections and window position.
 
