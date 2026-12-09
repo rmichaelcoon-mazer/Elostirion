@@ -1,3 +1,6 @@
+## 0.6.3.1
+- Restrict dungeon menu to Classic and Forever candidates and split into short alphabetical submenus.
+
 ## 0.6.3
 - Add dungeon selection and match quests by category, starters, finishers and objective sources, including Forever dungeon categories without map IDs.
 
