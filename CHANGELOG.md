@@ -1,3 +1,6 @@
+## 0.6.3
+- Add dungeon selection and match quests by category, starters, finishers and objective sources, including Forever dungeon categories without map IDs.
+
 ## 0.6.2
 - Rebuild threat plates as native nameplate enhancements, retaining native names, health bars, levels and cast bars. Add health and threat percentages and tapped-mob coloring.
 
