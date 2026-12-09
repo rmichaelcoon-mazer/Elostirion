@@ -29,7 +29,7 @@ local function create(plate,bar)
  local s={overlay=f,bar=bar,hidden={}}
  s.hp=text("CENTER","CENTER",0)
  s.threat=text("RIGHT","LEFT",-8)
- s.target=text("LEFT","RIGHT",8)
+ s.target=text("LEFT","RIGHT",42)
  s.target:SetTextColor(1,.85,.45)
  for _,t in ipairs({s.hp,s.threat,s.target}) do t:SetShadowColor(0,0,0,1); t:SetShadowOffset(1,-1) end
  states[plate]=s
@@ -62,31 +62,16 @@ local function update(plate,unit)
  end
  local attacking=UnitIsUnit(unit.."target","player")
  if readable(attacking) and attacking then s.target:SetText("YOU") end
- if not s.auras then
-  local ok=pcall(function()
-   local c=CreateFrame("AuraContainer",nil,f,"CustomAuraContainerTemplate")
-   s.auras=c; c:SetPoint("BOTTOM",u,"TOP",0,5); c:SetFrameLevel(f:GetFrameLevel()+2)
-   if c.SetMouseClickEnabled then c:SetMouseClickEnabled(false) end
-   if c.SetMouseMotionEnabled then c:SetMouseMotionEnabled(false) end
-   c:AddAuraGroup("eloEnemy","HARMFUL|PLAYER",{maxFrameCount=5,layout={elementWidth=20,elementHeight=30,elementSpacing=3,lineSpacing=1,groupSpacing=0},initializeFrame=function(btn)
-    btn:SetSize(20,20)
-    if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
-    if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
-    local icon=btn:CreateTexture(nil,"ARTWORK"); icon:SetAllPoints(); btn:SetIcon(icon)
-    if btn.SetDurationCooldown then
-     local cd=CreateFrame("Cooldown",nil,btn,"CooldownFrameTemplate"); cd:SetPoint("TOP",btn,"BOTTOM"); cd:SetSize(20,10); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(false) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end; btn:SetDurationCooldown(cd)
-    end
-   end})
-   s.auraReady=true
-  end)
- end
- if s.auraReady then pcall(function() s.auras:SetUnit(unit); s.auras:SetEnabled(true); s.auras:Show() end) end
+ if s.auras then s.auras:Hide() end
  for _,key in ipairs({"Text","LeftText","RightText"}) do
   local region=bar[key]
   if region and region.SetAlpha and region.GetAlpha then
    if s.hidden[region]==nil then s.hidden[region]=region:GetAlpha() end
    region:SetAlpha(0)
   end
+ end
+ for _,region in pairs({u.healthText,u.HealthText,u.HealthBarsContainer and u.HealthBarsContainer.healthText}) do
+  if region and region.SetAlpha and region.GetAlpha then if s.hidden[region]==nil then s.hidden[region]=region:GetAlpha() end; region:SetAlpha(0) end
  end
  local h,m=UnitHealth(unit),UnitHealthMax(unit)
  if not secret(h) and not secret(m) and m>0 then s.hp:SetFormattedText("%.0f%%",100*h/m)
