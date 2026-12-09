@@ -13,36 +13,49 @@ local hotForecast,hotPending,hotInfo={},{},{}
 local hotDebug=false
 local function hotLog(...) if hotDebug then print('Elo HoT:',...) end end
 local function readable(v) if secret(v) then return '[restricted]' end; return tostring(v) end
-local function cacheHotInfo()
- if InCombatLockdown and InCombatLockdown() then return end
- if not C_Spell or not C_Spell.GetSpellDescription then return end
- for _,id in ipairs({774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858}) do
-  local ok,desc=pcall(C_Spell.GetSpellDescription,id)
-  if ok and not secret(desc) and type(desc)=="string" then
-   local amount,duration=desc:match("([%d,]+) health over ([%d]+) sec")
-   if not amount then amount,duration=desc:match("([%d,]+) over ([%d]+) sec") end
-   if amount and duration then
-    amount=tonumber((amount:gsub(",",""))); duration=tonumber(duration)
-    if amount and duration and amount>0 and duration>0 then hotInfo[id]={amount=amount,duration=duration,kind=id==774 or id==1058 or id==1430 or id==2090 or id==2091 or id==3627 or id==8910 or id==9839 or id==9840 or id==9841 or id==25299} end
-   end
-  end
+local function loadHot(id)
+ if secret(id) or type(id)~="number" or not C_Spell then return end
+ local info=C_Spell.GetSpellInfo(id)
+ if not info or secret(info.name) then return end
+ local name=info.name
+ if name~="Rejuvenation" and name~="Regrowth" then return end
+ if C_Spell.RequestLoadSpellData then C_Spell.RequestLoadSpellData(id) end
+ local desc=C_Spell.GetSpellDescription(id)
+ if secret(desc) or type(desc)~="string" then return end
+ local amount,duration
+ for n,d in desc:gmatch("([%d,]+)[%a%s]-over%s+(%d+)%s+sec") do amount=tonumber((n:gsub(",",""))); duration=tonumber(d) end
+ if amount and duration and amount>0 and duration>0 then
+  hotInfo[id]={amount=amount,duration=duration,kind=name}; return hotInfo[id]
  end
 end
+local function cacheHotInfo()
+ for _,id in ipairs({774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858}) do pcall(loadHot,id) end
+end
+local latestCast
 local function hotEvent(event,unit,target,cast,id)
  if secret(unit) or unit~="player" then return end
- hotLog(event,readable(target),readable(cast),readable(id))
  if event=="UNIT_SPELLCAST_SENT" then
-  if secret(target) or secret(cast) or secret(id) or not cast or not hotInfo[id] or type(target)~="string" or target=="" then return end
-  hotPending[cast]={target=target,id=id,time=GetTime()}; hotLog("cast tracked",id)
+  local name=not secret(target) and type(target)=="string" and target~="" and target or nil
+  if not name then
+   local friendly=UnitIsFriend("player","mouseover")
+   if not secret(friendly) and friendly then local n=UnitName("mouseover"); if not secret(n) then name=n end end
+  end
+  latestCast={target=name,time=GetTime(),id=not secret(id) and id or nil}
+  if not secret(cast) and type(cast)=="string" then hotPending[cast]=latestCast end
+  hotLog("sent",name or "target unavailable",readable(id))
  else
-  -- SUCCEEDED arguments are unit, castGUID, spellID.
-  if secret(target) or secret(cast) or not target then return end
-  local p=hotPending[target]; hotPending[target]=nil
-  if not p or p.id~=cast or GetTime()-p.time>15 then return end
-  local info=hotInfo[p.id]; if not info then return end
-  hotLog("forecast recorded",p.target,info.amount,info.duration)
-  hotForecast[p.target]=hotForecast[p.target] or {}
-  hotForecast[p.target][info.kind and "rejuv" or "regrowth"]={amount=info.amount,duration=info.duration,expires=GetTime()+info.duration}
+  if secret(cast) or type(cast)~="number" then return end
+  local p=not secret(target) and type(target)=="string" and hotPending[target] or nil
+  if not p then p=latestCast end
+  latestCast=nil
+  if not secret(target) and type(target)=="string" then hotPending[target]=nil end
+  if not p or not p.target or (p.id and p.id~=cast) or GetTime()-p.time>10 then return end
+  local ok,info=pcall(loadHot,cast); info=ok and info or hotInfo[cast]
+  if not info then hotLog("no readable spell estimate",cast); return end
+  local name=p.target:match("^([^%-]+)") or p.target
+  hotForecast[name]=hotForecast[name] or {}
+  hotForecast[name][info.kind]={amount=info.amount,duration=info.duration,expires=GetTime()+info.duration}
+  hotLog("forecast recorded",name,info.amount,info.duration)
  end
 end
 local mods = {'','shift-','ctrl-','alt-'}
@@ -372,7 +385,7 @@ local function update(b)
   local w=b.hp:GetWidth(); b.incoming:ClearAllPoints(); b.incoming:SetPoint('LEFT',b.hp,'LEFT',w*hp/max,0); b.incoming:SetHeight(b.hp:GetHeight()); b.incoming:SetWidth(math.max(.01,w*math.min(inc,max-hp)/max)); b.incoming:Show()
  end
  if b.forecast and not secret(name) and type(name)=="string" and not secret(dead) and not dead then
-  local effects=hotForecast[name]; local amount=0
+  local effects=hotForecast[name:match('^([^%-]+)') or name]; local amount=0
   if effects then for kind,e in pairs(effects) do
    local left=e.expires-GetTime()
    if left<=0 then effects[kind]=nil else amount=amount+e.amount*left/e.duration end
@@ -520,5 +533,5 @@ local function init()
  makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='hotdebug' then hotDebug=not hotDebug; say('HoT diagnostics '..(hotDebug and 'on' or 'off')); if hotDebug then cacheHotInfo(); for _,id in ipairs({774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858}) do local ok,d=pcall(function() return C_Spell.GetSpellDescription(id) end); if ok and not secret(d) and type(d)=='string' and d~='' then print(id,hotInfo[id] and 'parsed' or 'not parsed',d) end end end; return end; if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
  local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /elo opens settings.')
 end
-local hotEvents=CreateFrame('Frame'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SENT'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED'); hotEvents:RegisterEvent('PLAYER_LOGIN'); hotEvents:RegisterEvent('SPELLS_CHANGED'); hotEvents:RegisterEvent('PLAYER_REGEN_ENABLED'); hotEvents:SetScript('OnEvent',function(_,event,...) if event=='UNIT_SPELLCAST_SENT' or event=='UNIT_SPELLCAST_SUCCEEDED' then hotEvent(event,...) else cacheHotInfo() end end)
+local hotEvents=CreateFrame('Frame'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SENT'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED'); hotEvents:RegisterEvent('PLAYER_LOGIN'); hotEvents:RegisterEvent('SPELLS_CHANGED'); hotEvents:RegisterEvent('SPELL_DATA_LOAD_RESULT'); hotEvents:RegisterEvent('PLAYER_REGEN_ENABLED'); hotEvents:SetScript('OnEvent',function(_,event,...) if event=='UNIT_SPELLCAST_SENT' or event=='UNIT_SPELLCAST_SUCCEEDED' then hotEvent(event,...) elseif event~='SPELL_DATA_LOAD_RESULT' then cacheHotInfo() end end)
 E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init(); ElostirionApplySparkles() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
