@@ -1,3 +1,6 @@
+## 0.6.4
+- Replace detail navigation buttons with clickable coordinate and quest text; retain Back navigation.
+
 ## 0.6.3.1
 - Restrict dungeon menu to Classic and Forever candidates and split into short alphabetical submenus.
 
