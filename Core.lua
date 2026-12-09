@@ -189,11 +189,20 @@ configureAuras=function(b,u,types)
   end
   c:SetUnit(u)
   if not b.auraReady then
-   c:AddAuraGroup('eloDispel','HARMFUL',{maxFrameCount=4,layout={elementWidth=14,elementHeight=14,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeDispelTypes=types},initializeFrame=function(btn)
-    btn:SetSize(14,14); if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end; if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
-    if not btn.eloIcon then btn.eloIcon=btn:CreateTexture(nil,'ARTWORK'); btn.eloIcon:SetAllPoints() end; btn:SetIcon(btn.eloIcon)
-   end}); b.auraReady=true
-  else c:SetAuraGroupCandidateFilters('eloDispel',{includeDispelTypes=types}) end
+   for _,kind in ipairs({'Poison','Curse','Disease','Magic'}) do
+    if types[kind] then
+     c:AddAuraGroup('eloDispel'..kind,'HARMFUL',{maxFrameCount=1,layout={elementWidth=18,elementHeight=18,elementSpacing=2,lineSpacing=1,groupSpacing=2},candidateFilters={includeDispelTypes={[kind]=true}},initializeFrame=function(btn)
+      btn:SetSize(18,18); if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end; if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
+      if not btn.eloIcon then btn.eloIcon=btn:CreateTexture(nil,'ARTWORK'); btn.eloIcon:SetAllPoints(); btn.eloIcon:SetAlpha(0) end; btn:SetIcon(btn.eloIcon)
+      if not btn.eloDispelLabel then
+       local bg=btn:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.12,.12,.12,1)
+       local t=btn:CreateFontString(nil,'OVERLAY','GameFontNormal'); t:SetPoint('CENTER'); t:SetText(kind:sub(1,1)); t:SetTextColor(1,.9,.65); btn.eloDispelLabel=t
+      end
+     end})
+    end
+   end
+   b.auraReady=true
+  end
   c:SetEnabled(true); c:Show()
  end)
  if not ok then if b.auras then b.auras:Hide() end; if not b.auraFailed then b.auraFailed=true; say('Dispel display: '..tostring(err)) end end
