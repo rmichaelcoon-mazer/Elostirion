@@ -1,3 +1,8 @@
+## 0.7.0
+- Rebuild enemy plates with independent health, identity, threat, cast and native aura updates.
+- Preserve native aura artwork and sweep; suppress countdown numbers using the native aura lifecycle.
+- Restore native plates if required aura holder or health display cannot be preserved.
+
 ## 0.6.7.3
 - Hide native nameplate aura countdown numbers where accessible; retain radial sweep.
 
