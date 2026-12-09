@@ -1,3 +1,6 @@
+## 0.6.7.3
+- Hide native nameplate aura countdown numbers where accessible; retain radial sweep.
+
 ## 0.6.7.1
 - Remove custom enemy aura layer pending native aura layout verification; move targeting text beyond native level badge.
 
