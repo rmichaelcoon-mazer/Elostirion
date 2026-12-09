@@ -219,7 +219,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  local function describe(id,indent,withTitle)
   indent=indent or ""
   local lines={}
-  if withTitle then lines[#lines+1]=indent.."|cffffd36a"..questTitle(id).."|r"; indent=indent.."  " end
+  if withTitle then lines[#lines+1]=indent.."|Heloquest:"..id.."|h"..questTitle(id).."|h"; indent=indent.."  " end
   local start=QuestDB.startedBy(id) or {}
   local found=false
   for _,entry in ipairs({{start[1],NpcDB},{start[2],ObjectDB},{start[3],ItemDB}}) do
@@ -256,7 +256,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
    seen[q]=true
    local indent=string.rep("  ",depth)
    if active(q) then
-    add(indent.."|cffffd36a"..questTitle(q).."|r")
+    add(indent.."|Heloquest:"..q.."|h"..questTitle(q).."|h")
     add(indent.."  |cff85b8efAlready in your quest log|r")
     if C_QuestLog.IsComplete and C_QuestLog.IsComplete(q) then
      add(indent.."  Ready to turn in.")
@@ -669,22 +669,46 @@ local function make()
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
  ink(category,12); category:SetTextColor(.79,.72,.61); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
- local links={}
- local function renderLocations(value)
-  for _,b in ipairs(links) do b:Hide() end
+ local lines={}
+ body:Hide()
+ local function renderLines(value,onQuest)
+  for _,row in ipairs(lines) do row:Hide() end
   local maps=zoneMaps(); local byName={}
   for _,map in pairs(maps) do local info=C_Map.GetMapInfo(map); if info then byName[info.name]=map end end
-  local n=0; local y=0
+  local y,n=0,0
+  local function add(value,action,indent)
+   n=n+1; local row=lines[n]
+   if not row then
+    row=CreateFrame("Button",nil,detailChild)
+    row.text=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    ink(row.text,14); row.text:SetJustifyH("LEFT"); row.text:SetJustifyV("TOP"); row.text:SetWordWrap(true)
+    row.text:SetPoint("TOPLEFT"); row.text:SetPoint("TOPRIGHT")
+    lines[n]=row
+   end
+   row:ClearAllPoints(); row:SetPoint("TOPLEFT",body,"TOPLEFT",indent or 0,-y)
+   row:SetWidth(448-(indent or 0)); row.text:SetText(value)
+   row.text:SetTextColor(.94,.88,.78)
+   row:SetHeight(math.max(16,row.text:GetStringHeight()))
+   row:EnableMouse(action~=nil); row:SetScript("OnClick",action)
+   row:SetScript("OnEnter",action and function(self) self.text:SetTextColor(1,1,1) end or nil)
+   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(.62,.79,.94) end or nil)
+   if action then row.text:SetTextColor(.62,.79,.94) end
+   row:Show(); y=y+row:GetHeight()+7
+  end
   for line in (value.."\n"):gmatch("(.-)\n") do
-   local zone,coords=line:match("^%s*(.-)%s+%(([%d%.%,%;%s]+)%)$")
-   local map=zone and byName[zone]
-   if map then
-    for x,ycoord in coords:gmatch("(%d+%.?%d*),%s*(%d+%.?%d*)") do
-     n=n+1; local b=links[n]
-     if not b then b=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); b:SetSize(210,22); links[n]=b end
-     local mx,my=tonumber(x),tonumber(ycoord)
-     b:SetText(zone.." ("..x..", "..ycoord..")"); b:SetScript("OnClick",function() showQuestLocation(map,mx,my) end); b:ClearAllPoints(); b:SetPoint("TOPLEFT",body,"BOTTOMLEFT",0,-12-y); b:Show(); y=y+25
-    end
+   local indent,id,caption=line:match("^(%s*)|Heloquest:(%d+)|h(.-)|h$")
+   if id then
+    local target=tonumber(id); add(caption,function() onQuest(target) end,#indent*4)
+   else
+    local zone,coords=line:match("^%s*(.-)%s+%(([%d%.%,%;%s]+)%)$")
+    local map=zone and byName[zone]
+    if map then
+     for x,ycoord in coords:gmatch("(%d+%.?%d*),%s*(%d+%.?%d*)") do
+      local mx,my=tonumber(x),tonumber(ycoord)
+      add(zone.." ("..x..", "..ycoord..")",function() showQuestLocation(map,mx,my) end,8)
+     end
+    elseif line=="" then y=y+8
+    else add(line,nil,0) end
    end
   end
   return y
@@ -732,26 +756,22 @@ local function make()
    section(q.locked and "Prerequisites" or "Availability details",q.requirements)
    section("Group requirements",q.soloNote)
   end
-  body:SetText(q and table.concat(parts,"\n\n") or "Choose a quest from the list to see its details.")
+  if q and q.related and #q.related>0 then
+   local related={}
+   for _,rel in ipairs(q.related) do
+    local prefix=({preQuestGroup="Required: ",preQuestSingle="Prerequisite: ",availableStartingWith="Starts with: ",parentQuest="Parent: ",breadcrumbForQuestId="Leads to: ",nextQuestInChain="Next: "})[rel.kind] or ""
+    related[#related+1]="|Heloquest:"..rel.id.."|h"..prefix..rel.title.."|h"
+   end
+   section("Related quests",table.concat(related,"\n"))
+  end
   category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
   body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
-  local linkHeight=renderLocations(body:GetText() or "")
-  local extra=0
-  if q and q.related and #q.related>0 then
-   for i,rel in ipairs(q.related) do
-    local b=relatedButtons[i]
-    if not b then b=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); b:SetSize(420,24); relatedButtons[i]=b end
-    local prefix=({preQuestGroup="Required: ",preQuestSingle="Prerequisite: ",availableStartingWith="Starts with: ",parentQuest="Parent: ",breadcrumbForQuestId="Leads to: ",nextQuestInChain="Next: "})[rel.kind] or ""
-    b:SetText(prefix..rel.title); b:ClearAllPoints(); b:SetPoint("TOPLEFT",body,"BOTTOMLEFT",0,-12-linkHeight-extra)
-    b:SetScript("OnClick",function()
-     if not lookup then return end
-     local ok,target=pcall(lookup,rel.id)
-     if ok and target then history[#history+1]={quest=currentDetail,scroll=detailScroll:GetVerticalScroll()}; showDetail(target,true) end
-    end)
-    b:Show(); extra=extra+27
-   end
-  end
-  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+body:GetStringHeight()+55+linkHeight+extra))
+  local height=renderLines(q and table.concat(parts,"\n\n") or "Choose a quest from the list to see its details.",function(id)
+   if not lookup then return end
+   local ok,target=pcall(lookup,id)
+   if ok and target then history[#history+1]={quest=currentDetail,scroll=detailScroll:GetVerticalScroll()}; showDetail(target,true) end
+  end)
+  detailChild:SetHeight(math.max(350,heading:GetStringHeight()+category:GetStringHeight()+55+height))
   if reset then detailScroll:SetVerticalScroll(0) end
  end
  back:SetScript("OnClick",function() local prev=table.remove(history); if prev then showDetail(prev.quest,true); detailScroll:SetVerticalScroll(prev.scroll) end end)
