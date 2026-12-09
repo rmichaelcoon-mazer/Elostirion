@@ -33,17 +33,23 @@ local function dungeonAreas()
  local lib=LibQuestieDB
  if not lib then return {} end
  local db=lib.Support.Get("ZoneDB")
- local maps,names=zoneMaps()
  local result={}
- for _,area in pairs(db.instanceIdToAreaId or {}) do
-  if type(area)=="number" then
-   local info=maps[area] and C_Map.GetMapInfo(maps[area])
-   result[area]=info and info.name or names[area]
-  end
- end
- -- Forever category IDs can exist without a UI map or instance mapping.
- for key,area in pairs(db.zoneIDs or {}) do
-  if key=="RUINS_OF_LORDAERON" or key=="THE_HALL_OF_THANES" then result[area]=names[area] end
+ -- Explicit Classic/Forever five-player locations, not the shared instance catalog.
+ local entries={
+  {"Ragefire Chasm","RAGEFIRE_CHASM"},{"Wailing Caverns","WAILING_CAVERNS"},
+  {"The Deadmines","THE_DEADMINES"},{"Shadowfang Keep","SHADOWFANG_KEEP"},
+  {"Blackfathom Deeps","BLACKFATHOM_DEEPS"},{"The Stockade","THE_STOCKADE"},
+  {"Gnomeregan","GNOMEREGAN"},{"Razorfen Kraul","RAZORFEN_KRAUL"},
+  {"Scarlet Monastery","SCARLET_MONASTERY"},{"Razorfen Downs","RAZORFEN_DOWNS"},
+  {"Uldaman","ULDAMAN"},{"Zul'Farrak","ZUL_FARRAK","ZULFARRAK"},
+  {"Maraudon","MARAUDON"},{"Sunken Temple","THE_TEMPLE_OF_ATAL_HAKKAR","SUNKEN_TEMPLE","TEMPLE_OF_ATAL_HAKKAR"},
+  {"Blackrock Depths","BLACKROCK_DEPTHS"},{"Blackrock Spire","BLACKROCK_SPIRE"},
+  {"Dire Maul","DIRE_MAUL"},{"Scholomance","SCHOLOMANCE"},{"Stratholme","STRATHOLME"},
+  {"Ruins of Lordaeron","RUINS_OF_LORDAERON"},{"The Hall of Thanes","THE_HALL_OF_THANES"},
+  {"City of Dalaran","CITY_OF_DALARAN"}
+ }
+ for _,entry in ipairs(entries) do
+  for i=2,#entry do local area=db.zoneIDs[entry[i]]; if area then result[area]=entry[1]; break end end
  end
  return result
 end
@@ -606,8 +612,10 @@ local function make()
      end
     end
    end
-   groups["Dungeons"]={}
-   for area,name in pairs(dungeonAreas()) do groups["Dungeons"][#groups["Dungeons"]+1]={name=name,id=area,dungeon=true} end
+   for area,name in pairs(dungeonAreas()) do
+    local group=name:sub(1,1):upper()<="M" and "Dungeons (A-M)" or "Dungeons (N-Z)"
+    groups[group]=groups[group] or {}; groups[group][#groups[group]+1]={name=name,id=area,dungeon=true}
+   end
    local names={}
    for name in pairs(groups) do names[#names+1]=name end
    table.sort(names)
