@@ -8,6 +8,38 @@ local tankHeader, tankResize, tankPreview, tankDrag
 local lastError
 local configureAuras, configureHots, previewEffects
 local function secret(v) return issecretvalue and issecretvalue(v) end
+-- Forecast only explicitly identified, successful personal casts. Never inspect secret values.
+local hotForecast,hotPending,hotInfo={},{},{}
+local function cacheHotInfo()
+ if InCombatLockdown and InCombatLockdown() then return end
+ if not C_Spell or not C_Spell.GetSpellDescription then return end
+ for _,id in ipairs({774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858}) do
+  local ok,desc=pcall(C_Spell.GetSpellDescription,id)
+  if ok and not secret(desc) and type(desc)=="string" then
+   local amount,duration=desc:match("([%d,]+) health over ([%d]+) sec")
+   if not amount then amount,duration=desc:match("([%d,]+) over ([%d]+) sec") end
+   if amount and duration then
+    amount=tonumber((amount:gsub(",",""))); duration=tonumber(duration)
+    if amount and duration and amount>0 and duration>0 then hotInfo[id]={amount=amount,duration=duration,kind=id==774 or id==1058 or id==1430 or id==2090 or id==2091 or id==3627 or id==8910 or id==9839 or id==9840 or id==9841 or id==25299} end
+   end
+  end
+ end
+end
+local function hotEvent(event,unit,target,cast,id)
+ if secret(unit) or unit~="player" then return end
+ if event=="UNIT_SPELLCAST_SENT" then
+  if secret(target) or secret(cast) or secret(id) or not cast or not hotInfo[id] or type(target)~="string" or target=="" then return end
+  hotPending[cast]={target=target,id=id,time=GetTime()}
+ else
+  -- SUCCEEDED arguments are unit, castGUID, spellID.
+  if secret(target) or secret(cast) or not target then return end
+  local p=hotPending[target]; hotPending[target]=nil
+  if not p or p.id~=cast or GetTime()-p.time>15 then return end
+  local info=hotInfo[p.id]; if not info then return end
+  hotForecast[p.target]=hotForecast[p.target] or {}
+  hotForecast[p.target][info.kind and "rejuv" or "regrowth"]={amount=info.amount,duration=info.duration,expires=GetTime()+info.duration}
+ end
+end
 local mods = {'','shift-','ctrl-','alt-'}
 local buttons = {'Left','Middle','Right'}
 local function combat() return InCombatLockdown and InCombatLockdown() end
@@ -71,6 +103,11 @@ local function unitButton(parent,name,fake)
    local ready=pcall(function() calc:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MissingHealth); calc:SetIncomingHealOverflowPercent(1) end)
    if ready then b.calc=calc; b.pred=bar(b,.35,.85,1); b.pred:EnableMouse(false); b.pred:SetFrameLevel(b.hp:GetFrameLevel()+1); b.pred:Hide() end
   end
+ end
+ if not fake then
+  b.forecast=bar(b.hp,.85,.70,.38); b.forecast:EnableMouse(false); b.forecast:SetFrameLevel(b.hp:GetFrameLevel()+2); b.forecast:Hide()
+  local stripe=b.forecast:CreateTexture(nil,"OVERLAY"); stripe:SetColorTexture(.25,.18,.08,.85); stripe:SetPoint("LEFT",b.forecast:GetStatusBarTexture(),"LEFT"); stripe:SetPoint("RIGHT",b.forecast:GetStatusBarTexture(),"RIGHT"); stripe:SetHeight(2); stripe:SetPoint("TOP",b.forecast:GetStatusBarTexture(),"TOP",0,-2)
+  b.hp:SetClipsChildren(true)
  end
  b.classIcon=b:CreateTexture(nil,'ARTWORK'); b.classIcon:SetTexture('Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES'); b.classIcon:Hide()
  b.trim=frame(nil,b); b.trim:SetAllPoints(); b.trim:SetFrameLevel(b:GetFrameLevel()+4); b.trim:EnableMouse(false); b.trim:Hide()
@@ -178,14 +215,14 @@ configureHots=function(b,u)
   end
   c:SetUnit(u)
   if not b.hotReady then
-   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=4,layout={elementWidth=16,elementHeight=16,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=hotIDs},initializeFrame=function(btn)
+   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=4,layout={elementWidth=16,elementHeight=26,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=hotIDs},initializeFrame=function(btn)
     btn:SetSize(16,16)
     if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
     if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
     if not btn.eloHotIcon then btn.eloHotIcon=btn:CreateTexture(nil,'ARTWORK'); btn.eloHotIcon:SetAllPoints() end
     btn:SetIcon(btn.eloHotIcon)
     if btn.SetDurationCooldown and not btn.eloHotCD then
-     local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetAllPoints(); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
+     local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetPoint('TOP',btn,'BOTTOM',0,0); cd:SetSize(16,10); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(false) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
      btn:SetDurationCooldown(cd); btn.eloHotCD=cd
     end
    end}); b.hotReady=true
@@ -292,6 +329,7 @@ local function roster()
  pending=false
 end
 local function update(b)
+ if b.forecast then b.forecast:Hide() end
  local u=b.unit; if not u or not UnitExists(u) then b.hp:SetValue(0); b.power:SetValue(0); roleIcon(b,nil); b.nameText:SetText('No target'); b.value:SetText(''); b.incoming:Hide(); if b.pred then b.pred:Hide() end; return end
  local hp,max=UnitHealth(u),UnitHealthMax(u)
  b.hp:SetMinMaxValues(0,max); b.hp:SetValue(hp)
@@ -318,6 +356,17 @@ local function update(b)
  local inc=(not b.pred or not b.pred:IsShown()) and UnitGetIncomingHeals and UnitGetIncomingHeals(u)
  if not secret(hp) and not secret(max) and not secret(inc) and inc and inc>0 and max>0 and hp<max then
   local w=b.hp:GetWidth(); b.incoming:ClearAllPoints(); b.incoming:SetPoint('LEFT',b.hp,'LEFT',w*hp/max,0); b.incoming:SetHeight(b.hp:GetHeight()); b.incoming:SetWidth(math.max(.01,w*math.min(inc,max-hp)/max)); b.incoming:Show()
+ end
+ if b.forecast and not secret(name) and type(name)=="string" and not secret(dead) and not dead then
+  local effects=hotForecast[name]; local amount=0
+  if effects then for kind,e in pairs(effects) do
+   local left=e.expires-GetTime()
+   if left<=0 then effects[kind]=nil else amount=amount+e.amount*left/e.duration end
+  end end
+  if amount>0 then
+   local anchor=b.pred and b.pred:IsShown() and b.pred:GetStatusBarTexture() or b.incoming:IsShown() and b.incoming or b.hp:GetStatusBarTexture()
+   b.forecast:ClearAllPoints(); b.forecast:SetPoint("TOPLEFT",anchor,"TOPRIGHT"); b.forecast:SetSize(b.hp:GetWidth(),b.hp:GetHeight()); b.forecast:SetMinMaxValues(0,max); b.forecast:SetValue(amount); b.forecast:Show()
+  end
  end
  local inRange=UnitInRange and UnitInRange(u); b:SetAlpha((not secret(connected) and connected==false or not secret(inRange) and inRange==false) and .5 or 1)
 end
@@ -421,7 +470,7 @@ local function makeSettings()
  local scaleLabel=font(threat,'GameFontNormal'); scaleLabel:SetPoint('TOPLEFT',20,-95)
  local slider=CreateFrame('Slider','ElostirionThreatScale',threat,'OptionsSliderTemplate'); slider:SetPoint('TOPLEFT',20,-125); slider:SetSize(280,18); slider:SetMinMaxValues(.6,1.5); slider:SetValueStep(.05); slider:SetObeyStepOnDrag(true); slider:SetValue(db.threatScale or 1)
  scaleLabel:SetText(string.format('Scale: %.2f',slider:GetValue())); slider:SetScript('OnValueChanged',function(_,v) db.threatScale=v; scaleLabel:SetText(string.format('Scale: %.2f',v)); ElostirionThreatRefresh() end)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.5.2 | Settings saved per character')
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.6.6 | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
@@ -457,4 +506,5 @@ local function init()
  makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
  local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /elo opens settings.')
 end
+local hotEvents=CreateFrame('Frame'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SENT'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED'); hotEvents:RegisterEvent('PLAYER_LOGIN'); hotEvents:RegisterEvent('SPELLS_CHANGED'); hotEvents:RegisterEvent('PLAYER_REGEN_ENABLED'); hotEvents:SetScript('OnEvent',function(_,event,...) if event=='UNIT_SPELLCAST_SENT' or event=='UNIT_SPELLCAST_SUCCEEDED' then hotEvent(event,...) else cacheHotInfo() end end)
 E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init(); ElostirionApplySparkles() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
