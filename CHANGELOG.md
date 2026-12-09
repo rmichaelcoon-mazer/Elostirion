@@ -1,3 +1,6 @@
+## 0.7.0.1
+- Remove restricted native aura measurement and reparenting. Fall back to native nameplate layout with threat and health labels.
+
 ## 0.7.0
 - Rebuild enemy plates with independent health, identity, threat, cast and native aura updates.
 - Preserve native aura artwork and sweep; suppress countdown numbers using the native aura lifecycle.
