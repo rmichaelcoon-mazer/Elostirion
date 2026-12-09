@@ -386,7 +386,7 @@ local function makeSettings()
  local nav=frame(nil,settings); nav:SetPoint('TOPLEFT',12,-35); nav:SetSize(165,485); backdrop(nav)
  local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules')
  local pages,tabs={},{}
- local labels={'Inventory','Map','Threat','Group Frames'}
+ local labels={'Inventory','Map','Group Frames'}
  local scroll=CreateFrame('ScrollFrame','ElostirionOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
  local content=CreateFrame('Frame',nil,scroll); content:SetSize(545,480); scroll:SetScrollChild(content)
  local function selectTab(index)
@@ -404,7 +404,7 @@ local function makeSettings()
   local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(.65,.5,.3,.6); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
  end
  checkbox(nav,'Hide minimap icon',5,-410,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
- local page=pages[4]
+ local page=pages[3]
  checkbox(page,'Dark Warcraft appearance',14,-122,'darkWarcraft',roster)
  checkbox(page,'Enable group frames',14,-40,'enabled',roster); checkbox(page,'Lock frame positions',265,-40,'locked',roster)
  checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
@@ -425,18 +425,13 @@ local function makeSettings()
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
  ElostirionInventoryOptions(pages[1],db)
- local threat=pages[3]
- checkbox(threat,'Enable enemy nameplates',14,-40,'threatEnabled',function() ElostirionThreatRefresh() end)
- local scaleLabel=font(threat,'GameFontNormal'); scaleLabel:SetPoint('TOPLEFT',20,-95)
- local slider=CreateFrame('Slider','ElostirionThreatScale',threat,'OptionsSliderTemplate'); slider:SetPoint('TOPLEFT',20,-125); slider:SetSize(280,18); slider:SetMinMaxValues(.6,1.5); slider:SetValueStep(.05); slider:SetObeyStepOnDrag(true); slider:SetValue(db.threatScale or 1)
- scaleLabel:SetText(string.format('Scale: %.2f',slider:GetValue())); slider:SetScript('OnValueChanged',function(_,v) db.threatScale=v; scaleLabel:SetText(string.format('Scale: %.2f',v)); ElostirionThreatRefresh() end)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.6.6.3 | Settings saved per character')
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.7.1 | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
 end
 local function init()
- ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={threatEnabled=false,threatScale=1,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  panel=frame('ElostirionGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Elostirion'); groupHeader=h; movable(panel,'groupPos',h)
  resizeHandle=CreateFrame('Button',nil,panel); resizeHandle:SetSize(14,14); resizeHandle:SetPoint('BOTTOMRIGHT',-1,1); resizeHandle:SetFrameLevel(panel:GetFrameLevel()+10); resizeHandle:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); resizeHandle:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); resizeHandle:EnableMouse(true)
  resizeHandle:SetScript('OnMouseDown',function(_,button)
