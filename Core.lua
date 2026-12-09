@@ -386,7 +386,7 @@ local function makeSettings()
  local nav=frame(nil,settings); nav:SetPoint('TOPLEFT',12,-35); nav:SetSize(165,485); backdrop(nav)
  local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules')
  local pages,tabs={},{}
- local labels={'Inventory','Map','Group Frames'}
+ local labels={'Inventory','Map','Group Frames','Nameplates'}
  local scroll=CreateFrame('ScrollFrame','ElostirionOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
  local content=CreateFrame('Frame',nil,scroll); content:SetSize(545,480); scroll:SetScrollChild(content)
  local function selectTab(index)
@@ -425,13 +425,14 @@ local function makeSettings()
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
  ElostirionInventoryOptions(pages[1],db)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v0.7.1 | Settings saved per character')
+ checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if ElostirionRefreshNameplates then ElostirionRefreshNameplates() end end)
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Elostirion','Version') or '?')..' | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
 end
 local function init()
- ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  panel=frame('ElostirionGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Elostirion'); groupHeader=h; movable(panel,'groupPos',h)
  resizeHandle=CreateFrame('Button',nil,panel); resizeHandle:SetSize(14,14); resizeHandle:SetPoint('BOTTOMRIGHT',-1,1); resizeHandle:SetFrameLevel(panel:GetFrameLevel()+10); resizeHandle:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); resizeHandle:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); resizeHandle:EnableMouse(true)
  resizeHandle:SetScript('OnMouseDown',function(_,button)
