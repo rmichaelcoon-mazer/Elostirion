@@ -1,3 +1,6 @@
+## 0.6.2
+- Rebuild threat plates as native nameplate enhancements, retaining native names, health bars, levels and cast bars. Add health and threat percentages and tapped-mob coloring.
+
 ## 0.6.1.1
 - Correct level shortcut button positions in compact toolbar.
 
