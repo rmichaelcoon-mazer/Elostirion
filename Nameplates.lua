@@ -10,6 +10,8 @@ local function restore(p)
         p.native:SetAlpha(1)
         p.native=nil
     end
+    if p.auras then pcall(function() p.auras:SetEnabled(false); p.auras:Hide() end) end
+    if p.cast then p.cast:Hide() end
     p:Hide()
 end
 local function build(base)
@@ -39,6 +41,38 @@ local function build(base)
     p.percent=bar:CreateFontString(nil,"OVERLAY")
     p.percent:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE")
     p.percent:SetPoint("CENTER")
+    local cast=CreateFrame("StatusBar",nil,p)
+    cast:SetPoint("TOPLEFT",p,"BOTTOMLEFT",0,-4)
+    cast:SetPoint("TOPRIGHT",p,"BOTTOMRIGHT",0,-4)
+    cast:SetHeight(14)
+    cast:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    cast:SetStatusBarColor(.75,.59,.29)
+    local cbg=cast:CreateTexture(nil,"BACKGROUND")
+    cbg:SetAllPoints(); cbg:SetColorTexture(.09,.08,.07,.95)
+    cast.label=cast:CreateFontString(nil,"OVERLAY")
+    cast.label:SetFont(STANDARD_TEXT_FONT,10,"OUTLINE")
+    cast.label:SetPoint("CENTER")
+    cast:Hide()
+    p.cast=cast
+    pcall(function()
+        local a=CreateFrame("AuraContainer",nil,p,"CustomAuraContainerTemplate")
+        a:SetPoint("BOTTOM",p.name,"TOP",0,4)
+        a:AddAuraGroup("eloEnemy","HARMFUL|PLAYER",{
+            maxFrameCount=5,
+            layout={elementWidth=22,elementHeight=22,elementSpacing=3,lineSpacing=1,groupSpacing=0},
+            initializeFrame=function(btn)
+                btn:SetSize(22,22)
+                local icon=btn:CreateTexture(nil,"ARTWORK")
+                icon:SetAllPoints(); btn:SetIcon(icon)
+                local cd=CreateFrame("Cooldown",nil,btn,"CooldownFrameTemplate")
+                cd:SetAllPoints(); cd:SetDrawEdge(false)
+                cd:SetHideCountdownNumbers(true)
+                btn:SetDurationCooldown(cd)
+            end
+        })
+        a:Hide()
+        p.auras=a
+    end)
     p:Hide()
     return p
 end
@@ -62,6 +96,26 @@ local function paint(p,u)
     else
         p.bar:SetStatusBarColor(.65,.29,.22)
     end
+end
+local function paintCast(p,u)
+    local name,_,_,startMS,endMS=UnitCastingInfo(u)
+    local channel=false
+    if not name then
+        name,_,_,startMS,endMS=UnitChannelInfo(u)
+        channel=true
+    end
+    if not name then p.cast:Hide(); return end
+    p.cast.label:SetText(name)
+    if readable(startMS) and readable(endMS) and startMS and endMS and endMS>startMS then
+        p.cast:SetMinMaxValues(0,endMS-startMS)
+        local elapsed=GetTime()*1000-startMS
+        p.cast:SetValue(channel and endMS-startMS-elapsed or elapsed)
+    elseif p.cast.SetTimerDuration then
+        local duration=channel and UnitChannelDuration or UnitCastingDuration
+        if not duration then p.cast:Hide(); return end
+        p.cast:SetTimerDuration(duration(u))
+    else p.cast:Hide(); return end
+    p.cast:Show()
 end
 local function enabled()
     return ElostirionDB and ElostirionDB.nameplatesEnabled==true
@@ -91,6 +145,7 @@ local function add(u)
     native:SetAlpha(0)
     p:Show()
     active[u]=p
+    if p.auras then pcall(function() p.auras:SetUnit(u); p.auras:SetEnabled(true); p.auras:Show() end) end
 end
 function ElostirionRefreshNameplates()
     for token,p in pairs(active) do restore(p); active[token]=nil end
@@ -123,6 +178,7 @@ driver:SetScript("OnUpdate",function(_,dt)
     if elapsed<.15 then return end
     elapsed=0
     for u,p in pairs(active) do
-        if not pcall(paint,p,u) then restore(p); active[u]=nil end
+        if not pcall(paint,p,u) then restore(p); active[u]=nil
+        elseif not pcall(paintCast,p,u) then p.cast:Hide() end
     end
 end)
