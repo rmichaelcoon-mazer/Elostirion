@@ -1,8 +1,5 @@
 -- Elostirion enemy plates: independent presentation, native aura renderer.
 local active, pool = {}, setmetatable({}, {__mode="k"})
-local owned = setmetatable({}, {__mode="k"})
-local hidden = setmetatable({}, {__mode="k"})
-local hooked = setmetatable({}, {__mode="k"})
 local cooldowns = setmetatable({}, {__mode="k"})
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function enabled() return ElostirionDB and ElostirionDB.threatEnabled end
@@ -54,40 +51,11 @@ local function scanAuras(frame,depth)
  if frame.GetChildren then for _,child in ipairs({frame:GetChildren()}) do scanAuras(child,depth+1) end end
 end
 local function restore(f)
- if f.loan then
-  local l=f.loan; owned[l.frame]=nil
-  pcall(function()
-   l.frame:SetParent(l.parent); l.frame:ClearAllPoints()
-   for _,p in ipairs(l.points) do l.frame:SetPoint(unpack(p)) end
-   for row,pts in pairs(l.rows) do row:ClearAllPoints(); for _,p in ipairs(pts) do row:SetPoint(unpack(p)) end end
-  end); f.loan=nil
- end
  if f.native then
-  hidden[f.native]=nil
-  pcall(f.native.SetAlpha,f.native,f.alpha or 1); f.native=nil
+  for region,alpha in pairs(f.savedRegions or {}) do pcall(region.SetAlpha,region,alpha) end
+  f.savedRegions={}; f.native=nil
  end
  f.cast:Hide(); f:Hide(); f.unit=nil
-end
-local function points(frame)
- local out={}; for i=1,frame:GetNumPoints() do out[i]={frame:GetPoint(i)} end; return out
-end
-local function borrow(f,u)
- if not f.loan then
-  local a=u.AurasFrame or u.BuffFrame or u.DebuffFrame or u.BuffsFrame or u.aurasFrame
-  if not a or (a.IsForbidden and a:IsForbidden()) then return end
-  f.loan={frame=a,parent=a:GetParent(),points=points(a),rows={}}; owned[a]=f
- end
- local l=f.loan; local a=l.frame
- if a:GetParent()~=f then a:SetParent(f) end
- a:ClearAllPoints(); a:SetPoint("BOTTOM",f.auraAnchor,"TOP")
- local previous
- for _,row in ipairs({a:GetChildren()}) do
-  if row.GetChildren and row:GetNumChildren()>0 and row:IsShown() then
-   if not l.rows[row] then l.rows[row]=points(row) end
-   row:ClearAllPoints(); row:SetPoint("BOTTOM",previous or f.auraAnchor,"TOP",0,previous and 3 or 0); previous=row
-  end
- end
- scanAuras(a,0)
 end
 local function tankUnit()
  if not IsInGroup() then return end
@@ -147,23 +115,32 @@ local function update(p,unit)
  if not enabled() or not u or (u.IsForbidden and u:IsForbidden()) or secret(hostile) or not hostile or secret(player) or player then if f then restore(f) end; return end
  f=f or create(p)
  if f.unit~=unit or f.native~=u then
-  restore(f); f.unit=unit; f.native=u; f.alpha=u:GetAlpha()
+  restore(f); f.unit=unit; f.native=u; f.savedRegions={}
  end
  local scale=ElostirionDB.threatScale or 1
  f:SetSize(150,18); f:SetScale(scale); f.hp:SetSize(150,18); f.cast:SetHeight(13); f.name:SetWidth(190)
  f:SetFrameLevel(u:GetFrameLevel()+5)
  if not safe(f,"health",function() updateHealth(f,unit) end) then restore(f); return end
- safe(f,"name",function() updateIdentity(f,unit) end)
+
  safe(f,"threat",function() updateThreat(f,unit) end)
- safe(f,"cast",function() updateCast(f,unit) end)
- -- Do not suppress native plates unless their aura holder can be preserved.
- local ok=safe(f,"auras",function() borrow(f,u) end)
- if not ok or not f.loan then restore(f); return end
- hidden[u]=true
- if not hooked[u] then
-  hooksecurefunc(u,"SetAlpha",function(self,a) if hidden[self] and not secret(a) and a~=0 then self:SetAlpha(0) end end); hooked[u]=true
+
+ -- Keep the native plate intact. Only augment its health bar; never measure or reparent native auras.
+ local bar=(u.HealthBarsContainer and u.HealthBarsContainer.healthBar) or u.healthBar or u.HealthBar
+ if not bar then restore(f); return end
+ f:ClearAllPoints(); f:SetAllPoints(bar); f:SetScale(1)
+ f.hp:Hide(); f.name:Hide(); f.level:Hide(); f.cast:Hide()
+ f.percent:SetParent(f); f.percent:ClearAllPoints(); f.percent:SetPoint("CENTER",f)
+ f.threat:ClearAllPoints(); f.threat:SetPoint("RIGHT",f,"LEFT",-6,0)
+ f.target:ClearAllPoints(); f.target:SetPoint("LEFT",f,"RIGHT",42,0)
+ f.savedRegions=f.savedRegions or {}
+ for _,key in ipairs({"Text","LeftText","RightText"}) do
+  local region=bar[key]
+  if region and region.SetAlpha and region.GetAlpha then
+   if f.savedRegions[region]==nil then local alpha=region:GetAlpha(); if not secret(alpha) then f.savedRegions[region]=alpha end end
+   if f.savedRegions[region]~=nil then region:SetAlpha(0) end
+  end
  end
- u:SetAlpha(0); f:Show()
+ f:Show()
 end
 local originalFriends
 local function friendly()
