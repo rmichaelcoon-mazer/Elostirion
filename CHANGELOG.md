@@ -1,3 +1,6 @@
+## 0.6.6.3
+- Remove experimental periodic healing forecast and diagnostics. Retain native direct-heal prediction, aura countdowns and dispel indicators.
+
 ## 0.6.6.2
 - Request spell data and resolve personal HoT casts using readable cast targets or mouseover.
 
