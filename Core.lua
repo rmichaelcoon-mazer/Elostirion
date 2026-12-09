@@ -10,6 +10,9 @@ local configureAuras, configureHots, previewEffects
 local function secret(v) return issecretvalue and issecretvalue(v) end
 -- Forecast only explicitly identified, successful personal casts. Never inspect secret values.
 local hotForecast,hotPending,hotInfo={},{},{}
+local hotDebug=false
+local function hotLog(...) if hotDebug then print('Elo HoT:',...) end end
+local function readable(v) if secret(v) then return '[restricted]' end; return tostring(v) end
 local function cacheHotInfo()
  if InCombatLockdown and InCombatLockdown() then return end
  if not C_Spell or not C_Spell.GetSpellDescription then return end
@@ -27,15 +30,17 @@ local function cacheHotInfo()
 end
 local function hotEvent(event,unit,target,cast,id)
  if secret(unit) or unit~="player" then return end
+ hotLog(event,readable(target),readable(cast),readable(id))
  if event=="UNIT_SPELLCAST_SENT" then
   if secret(target) or secret(cast) or secret(id) or not cast or not hotInfo[id] or type(target)~="string" or target=="" then return end
-  hotPending[cast]={target=target,id=id,time=GetTime()}
+  hotPending[cast]={target=target,id=id,time=GetTime()}; hotLog("cast tracked",id)
  else
   -- SUCCEEDED arguments are unit, castGUID, spellID.
   if secret(target) or secret(cast) or not target then return end
   local p=hotPending[target]; hotPending[target]=nil
   if not p or p.id~=cast or GetTime()-p.time>15 then return end
   local info=hotInfo[p.id]; if not info then return end
+  hotLog("forecast recorded",p.target,info.amount,info.duration)
   hotForecast[p.target]=hotForecast[p.target] or {}
   hotForecast[p.target][info.kind and "rejuv" or "regrowth"]={amount=info.amount,duration=info.duration,expires=GetTime()+info.duration}
  end
@@ -512,7 +517,7 @@ local function init()
  tankResize:SetScript('OnMouseUp',function() tankDrag=nil end)
  tankResize:SetScript('OnUpdate',function() if not tankDrag then return end; if combat() or db.locked or not IsMouseButtonDown('LeftButton') then tankDrag=nil; return end; local x,y=GetCursorPosition(); local r=tankDrag; local scale=tp:GetEffectiveScale(); local w=math.max(65,math.min(400,math.floor(r.w+(x-r.x)/scale+.5))); local h=math.max(24,math.min(90,math.floor(r.h-(y-r.y)/scale+.5))); if w~=db.tankWidth or h~=db.tankHeight then db.tankWidth=w; db.tankHeight=h; roster() end end)
 
- makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
+ makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='hotdebug' then hotDebug=not hotDebug; say('HoT diagnostics '..(hotDebug and 'on' or 'off')); if hotDebug then cacheHotInfo(); for _,id in ipairs({774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858}) do local ok,d=pcall(function() return C_Spell.GetSpellDescription(id) end); if ok and not secret(d) and type(d)=='string' and d~='' then print(id,hotInfo[id] and 'parsed' or 'not parsed',d) end end end; return end; if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
  local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /elo opens settings.')
 end
 local hotEvents=CreateFrame('Frame'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SENT'); hotEvents:RegisterEvent('UNIT_SPELLCAST_SUCCEEDED'); hotEvents:RegisterEvent('PLAYER_LOGIN'); hotEvents:RegisterEvent('SPELLS_CHANGED'); hotEvents:RegisterEvent('PLAYER_REGEN_ENABLED'); hotEvents:SetScript('OnEvent',function(_,event,...) if event=='UNIT_SPELLCAST_SENT' or event=='UNIT_SPELLCAST_SUCCEEDED' then hotEvent(event,...) else cacheHotInfo() end end)
