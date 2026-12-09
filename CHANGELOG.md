@@ -1,3 +1,6 @@
+## 0.6.6.2
+- Request spell data and resolve personal HoT casts using readable cast targets or mouseover.
+
 ## 0.6.6
 - Experimental personal Rejuvenation and Regrowth forecast from readable spell descriptions and successful casts.
 - Letter-based dispel indicators and separate HoT countdowns.
