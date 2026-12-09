@@ -29,6 +29,24 @@ local function zoneMaps()
  end
  return maps,names
 end
+local function dungeonAreas()
+ local lib=LibQuestieDB
+ if not lib then return {} end
+ local db=lib.Support.Get("ZoneDB")
+ local maps,names=zoneMaps()
+ local result={}
+ for _,area in pairs(db.instanceIdToAreaId or {}) do
+  if type(area)=="number" then
+   local info=maps[area] and C_Map.GetMapInfo(maps[area])
+   result[area]=info and info.name or names[area]
+  end
+ end
+ -- Forever category IDs can exist without a UI map or instance mapping.
+ for key,area in pairs(db.zoneIDs or {}) do
+  if key=="RUINS_OF_LORDAERON" or key=="THE_HALL_OF_THANES" then result[area]=names[area] end
+ end
+ return result
+end
 local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
@@ -46,6 +64,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  if not allZones and not multi and (not current or type(maps)~="table") then return {}, "Current zone unavailable; select All zones" end
  local function inZone(area)
   if multi then
+   if selectedZone.dungeon then return false end
    for map in pairs(selectedZone) do if mapMatches(maps[area],map) then return true end end
    return false
   end
@@ -53,6 +72,44 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
  end
  local function field(key,id)
   if QuestDB[key] then return QuestDB[key](id) end
+ end
+ local dungeon=type(selectedZone)=="table" and selectedZone.dungeon
+ local function dungeonMatch(id)
+  if not dungeon then return false end
+  local function areaMatch(area)
+   return area==dungeon or (maps[dungeon] and mapMatches(maps[area],maps[dungeon]))
+  end
+  local function entity(db,sid)
+   if db.zoneID and areaMatch(db.zoneID(sid)) then return true end
+   for area in pairs(db.spawns and db.spawns(sid) or {}) do if areaMatch(area) then return true end end
+   return false
+  end
+  local function item(sid,seen,depth)
+   if seen[sid] or depth>5 then return false end
+   seen[sid]=true
+   for _,pair in ipairs({{"npcDrops",NpcDB},{"objectDrops",ObjectDB},{"vendors",NpcDB}}) do
+    for _,source in ipairs(ItemDB[pair[1]] and ItemDB[pair[1]](sid) or {}) do if entity(pair[2],source) then return true end end
+   end
+   for _,source in ipairs(ItemDB.itemDrops and ItemDB.itemDrops(sid) or {}) do if item(source,seen,depth+1) then return true end end
+   return false
+  end
+  if areaMatch(field("zoneOrSort",id)) then return true end
+  for _,key in ipairs({"startedBy","finishedBy","objectives"}) do
+   local data=field(key,id) or {}
+   for _,pair in ipairs({{1,NpcDB},{2,ObjectDB},{3,ItemDB}}) do
+    if key~="finishedBy" or pair[1]~=3 then
+     for _,entry in ipairs(data[pair[1]] or {}) do
+      local sid=key=="objectives" and entry[1] or entry
+      if type(sid)=="number" then
+       if pair[2]==ItemDB then if item(sid,{},0) then return true end
+       elseif entity(pair[2],sid) then return true end
+      end
+     end
+    end
+   end
+   if key=="objectives" then for _,entry in ipairs(data[5] or {}) do for _,sid in ipairs(entry[1] or {}) do if entity(NpcDB,sid) then return true end end end end
+  end
+  return false
  end
  local function locationOf(db,id)
   local places={}
@@ -431,7 +488,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
      end
     end
    end
-   if allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))) then
+   if (dungeon and dungeonMatch(id)) or (not dungeon and (allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))))) then
    result[#result+1]=record(id)
    end
   end
@@ -549,6 +606,8 @@ local function make()
      end
     end
    end
+   groups["Dungeons"]={}
+   for area,name in pairs(dungeonAreas()) do groups["Dungeons"][#groups["Dungeons"]+1]={name=name,id=area,dungeon=true} end
    local names={}
    for name in pairs(groups) do names[#names+1]=name end
    table.sort(names)
@@ -563,8 +622,11 @@ local function make()
     local map,name=zone.id,zone.name
     local info=UIDropDownMenu_CreateInfo()
     info.text=name; info.isNotRadio=true; info.keepShownOnClick=true
-    info.checked=function() return selectedMaps[map]==true end
+    info.checked=function() return zone.dungeon and type(selectedZone)=="table" and selectedZone.dungeon==map or (not zone.dungeon and selectedMaps[map]==true) end
     info.func=function()
+     if zone.dungeon then
+      selectedMaps={}; selectedZone={dungeon=map}; solo:SetChecked(false); UIDropDownMenu_SetText(dropdown,name); CloseDropDownMenus(); refresh(); return
+     end
      selectedMaps[map]=not selectedMaps[map] or nil
      selectedZone=next(selectedMaps) and selectedMaps or "current"
      UIDropDownMenu_SetText(dropdown,zoneSummary())
@@ -740,6 +802,8 @@ local function make()
   else showDetail(chosen,previous~=selectedId) end
  end
  refresh=function()
+  local dungeon=type(selectedZone)=="table" and selectedZone.dungeon
+  if dungeon then solo:SetChecked(false); solo:Disable() else solo:Enable() end
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   local a,z=low:GetNumber(),high:GetNumber()
   local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
