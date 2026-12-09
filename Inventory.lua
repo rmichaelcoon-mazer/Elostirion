@@ -37,7 +37,8 @@ function ElostirionInventoryOptions(page,db)
  merchantOption('Show owned item counts','ownedCounts',-395,true)
  merchantOption('Show low durability warnings','durabilityWarnings',-430,true)
  merchantOption('Show known recipe indicators','knownRecipes',-465,true)
- page:SetHeight(math.max(page:GetHeight(),510))
+ merchantOption('Show quest item drop rates','questDropRates',-500,true)
+ page:SetHeight(math.max(page:GetHeight(),545))
  page:HookScript('OnShow',function() q:SetChecked(db.questGear~=false); refresh() end); refresh()
 end
 local slots={INVTYPE_HEAD=1,INVTYPE_NECK=2,INVTYPE_SHOULDER=3,INVTYPE_CHEST=5,INVTYPE_ROBE=5,INVTYPE_WAIST=6,INVTYPE_LEGS=7,INVTYPE_FEET=8,INVTYPE_WRIST=9,INVTYPE_HAND=10,INVTYPE_CLOAK=15}
@@ -323,4 +324,102 @@ events:SetScript('OnEvent',function(_,event)
  elseif event=='BANKFRAME_CLOSED' then bankOpen=false
  elseif bankOpen and (event=='BAG_UPDATE_DELAYED' or event=='PLAYERBANKSLOTS_CHANGED') then snapshotBank() end
  if event=='PLAYER_LOGIN' or event=='UPDATE_INVENTORY_DURABILITY' or event=='PLAYER_EQUIPMENT_CHANGED' then durability() end
+end)
+
+-- Quest item drop estimates from the installed Forever QuestieDB support data.
+local dropTables
+local function decodeDrops(raw)
+ if type(raw)=="table" then return raw end
+ if type(raw)~="string" then return {} end
+ local fn=loadstring(raw)
+ if not fn then return {} end
+ local ok,value=pcall(fn)
+ return ok and type(value)=="table" and value or {}
+end
+local function getDropTables()
+ if dropTables then return dropTables end
+ local lib=LibQuestieDB
+ if not lib and GetLibQuestieDB then lib=GetLibQuestieDB(6,"Elostirion") end
+ if not lib or not lib.Support then return end
+ local data=lib.Support.Get("QuestieClassicItemDrops")
+ if not data then return end
+ local corrections=lib.Support.Get("QuestieItemDropCorrections") or {}
+ local keys=lib.Support.Get("DropDB") or {}
+ dropTables={wow=decodeDrops(data.wowheadData),private=decodeDrops(data.cmangosData),manual=corrections.Era or {},keys=keys.correctionKeys or {}}
+ return dropTables
+end
+local function dropRate(item,npc)
+ local d=getDropTables()
+ if not d then return end
+ local function value(t) return t[item] and t[item][npc] end
+ local function valid(v) return type(v)=="number" and v>=0 and v<=100 end
+ local m,w,p=value(d.manual),value(d.wow),value(d.private)
+ if valid(m) then return m end
+ if m==d.keys.WOWHEAD and m~=nil and valid(w) then return w end
+ if m==d.keys.PSERVER and m~=nil and valid(p) then return p end
+ if valid(p) then return p end
+ if valid(w) then return w end
+end
+local function questDropTooltip(tip,unit)
+ local db=ElostirionDB
+ if not db or not db.inventoryEnabled or db.questDropRates==false or not QuestDB or not ItemDB then return end
+ if not unit and tip.GetUnit then local _,token=tip:GetUnit(); unit=token end
+ if not unit then return end
+ local guid=UnitGUID(unit)
+ if not guid or (issecretvalue and issecretvalue(guid)) then return end
+ local kind,_,_,_,_,npc=strsplit("-",guid)
+ if kind~="Creature" and kind~="Vehicle" then return end
+ npc=tonumber(npc); if not npc then return end
+ local lines,seen={},{}
+ for i=1,C_QuestLog.GetNumQuestLogEntries() do
+  local info=C_QuestLog.GetInfo(i)
+  if info and not info.isHeader and info.questID and not C_QuestLog.IsComplete(info.questID) then
+   local q=info.questID
+   local objectives=QuestDB.objectives(q) or {}
+   local live=C_QuestLog.GetQuestObjectives(q) or {}
+   for _,entry in ipairs(objectives[3] or {}) do
+    local item=entry[1]
+    local name=ItemDB.name(item)
+    if name and not seen[item] then
+     local source=false
+     for _,id in ipairs(ItemDB.npcDrops(item) or {}) do if id==npc then source=true; break end end
+     if source then
+      for _,obj in ipairs(live) do
+       if obj.type=="item" and not obj.finished and type(obj.text)=="string" and obj.text:find(name,1,true) then
+        local progress=""
+        if type(obj.numFulfilled)=="number" and type(obj.numRequired)=="number" then progress=string.format(" (%d/%d)",obj.numFulfilled,obj.numRequired) end
+        local rate=dropRate(item,npc)
+        local rateText=rate and ("~"..string.format("%.2f",rate):gsub("0+$",""):gsub("%.$","").."%") or ""
+        lines[#lines+1]={name..progress,rateText}; seen[item]=true; break
+       end
+      end
+     end
+    end
+   end
+  end
+ end
+ if #lines==0 then return end
+ local tipName=tip:GetName()
+ if tipName then
+  for i=1,tip:NumLines() do
+   local line=_G[tipName.."TextLeft"..i]
+   local txt=line and line:GetText()
+   if txt and not (issecretvalue and issecretvalue(txt)) and txt=="Quest item drops" then return end
+  end
+ end
+ tip:AddLine(" ")
+ tip:AddLine("Quest item drops",1,.82,.35)
+ for _,line in ipairs(lines) do tip:AddDoubleLine(line[1],line[2],1,1,1,1,.82,.35) end
+ tip:Show()
+end
+local dropEvent=CreateFrame("Frame")
+dropEvent:RegisterEvent("PLAYER_LOGIN")
+dropEvent:SetScript("OnEvent",function()
+ if TooltipDataProcessor and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit,function(tip)
+   if tip==GameTooltip then pcall(questDropTooltip,tip) end
+  end)
+ elseif GameTooltip.SetUnit then
+  hooksecurefunc(GameTooltip,"SetUnit",function(tip,unit) pcall(questDropTooltip,tip,unit) end)
+ end
 end)
