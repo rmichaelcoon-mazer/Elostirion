@@ -1,77 +1,85 @@
--- Independent visual overlays; never change secure unit attributes.
-local plates=setmetatable({}, {__mode='k'})
-local function bar(parent,y,h,r,g,b)
- local f=CreateFrame('StatusBar',nil,parent); f:SetPoint('TOPLEFT',parent,'TOPLEFT',3,y); f:SetPoint('TOPRIGHT',parent,'TOPRIGHT',-3,y); f:SetHeight(h)
- f:SetStatusBarTexture('Interface\\TargetingFrame\\UI-StatusBar'); f:SetStatusBarColor(r,g,b); f:SetMinMaxValues(0,100)
- local bg=f:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.08,.07,.05,.95)
- local text=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); text:SetPoint('CENTER'); return f,text
-end
-local function create(plate)
- local f=CreateFrame('Frame',nil,plate,'BackdropTemplate'); f:SetSize(126,32); f:SetPoint('BOTTOM',plate,'CENTER',0,0); f:EnableMouse(false)
- f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=9,insets={left=2,right=2,top=2,bottom=2}}); f:SetBackdropColor(.08,.06,.04,.97); f:SetBackdropBorderColor(.72,.58,.34,1)
- f.name=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.name:SetPoint('TOP',0,-3); f.name:SetWidth(120); f.name:SetWordWrap(false)
- f.hp,f.hpText=bar(f,-15,14,.25,.65,.12)
- f.threat=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.threat:SetPoint('RIGHT',f.hp,'LEFT',-8,0); f.threat:SetTextColor(1,.95,.85)
- f.threatText=f.threat
- f.level=f:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall'); f.level:SetPoint('LEFT',f.hp,'RIGHT',8,0)
- plates[plate]=f; return f
-end
--- Hide only native visual regions, leaving the unit frame and cast bar intact.
-local function restoreNative(f)
- if not f or not f.native then return end
- for region,alpha in pairs(f.native) do pcall(region.SetAlpha,region,alpha) end
- f.native=nil
-end
-local function hideNative(plate,f)
- local u=plate.UnitFrame or plate.unitFrame
- if not u then return end
- local wanted={}
- local function add(region)
-  if region and region~=f and region.GetAlpha and region.SetAlpha then wanted[region]=true end
- end
- add(u.healthBar); add(u.HealthBar); add(u.name); add(u.Name); add(u.nameText); add(u.NameText)
- add(u.healthBarBorder); add(u.HealthBarBorder); add(u.level); add(u.Level); add(u.levelText); add(u.LevelText)
- f.native=f.native or {}
- for region,alpha in pairs(f.native) do
-  if not wanted[region] then pcall(region.SetAlpha,region,alpha); f.native[region]=nil end
- end
- for region in pairs(wanted) do
-  if f.native[region]==nil then f.native[region]=region:GetAlpha() end
-  region:SetAlpha(0)
- end
-end
-local function deactivate(f)
- if f then restoreNative(f); f:Hide() end
-end
+-- Extend Blizzard's existing nameplate; do not draw a second health bar.
+local states=setmetatable({}, {__mode="k"})
 local function secret(v) return issecretvalue and issecretvalue(v) end
-local function update(plate,unit)
- local db=ElostirionDB; local f=plates[plate]
- if not db or not db.threatEnabled or not unit or not UnitExists(unit) or UnitIsPlayer(unit) or not UnitCanAttack('player',unit) then deactivate(f); return end
- f=f or create(plate); f:SetScale(db.threatScale or 1); f.name:SetText(UnitName(unit)); f.hp:SetMinMaxValues(0,UnitHealthMax(unit)); f.hp:SetValue(UnitHealth(unit))
- if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then f.hpText:SetFormattedText('%.0f%%',UnitHealthPercent(unit,true,CurveConstants.ScaleTo100)) else local h,m=UnitHealth(unit),UnitHealthMax(unit); if not secret(h) and not secret(m) and m>0 then f.hpText:SetFormattedText('%.0f%%',100*h/m) else f.hpText:SetText('') end end
- -- Tap ownership overrides the normal health color; reset on every refresh for reused plates.
- local denied=UnitIsTapDenied and UnitIsTapDenied(unit)
- if not secret(denied) and denied then f.hp:SetStatusBarColor(.5,.5,.5) else f.hp:SetStatusBarColor(.25,.65,.12) end
- local tank,status,pct=UnitDetailedThreatSituation('player',unit)
- f.threat:Hide(); f:SetBackdropBorderColor(.72,.58,.34,1)
- f.threatText:SetTextColor(1,.95,.85)
- local level=UnitLevel(unit); if not secret(level) and level then f.level:SetText(level>0 and tostring(level) or '??') else f.level:SetText('') end
- if UnitAffectingCombat('player') then
-  if secret(pct) or type(pct)=='number' then f.threatText:SetFormattedText('%.0f%%',pct); f.threat:Show()
-  elseif not secret(tank) and tank then f.threatText:SetText('100%'); f.threat:Show() end
-  if not secret(tank) and tank then f.threatText:SetTextColor(1,.8,.25); f:SetBackdropBorderColor(1,.7,.15,1) end
+local function reset(s)
+ if not s then return end
+ s.overlay:Hide()
+ if s.hidden then for region,alpha in pairs(s.hidden) do pcall(region.SetAlpha,region,alpha) end end
+ s.hidden={}
+ if s.color then pcall(s.bar.SetStatusBarColor,s.bar,unpack(s.color)); s.color=nil end
+end
+local function create(plate,bar)
+ local f=CreateFrame("Frame",nil,plate)
+ f:EnableMouse(false)
+ local function text(point,relative,x)
+  local t=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+  t:SetPoint(point,f,relative,x,0); return t
  end
- hideNative(plate,f)
+ local s={overlay=f,bar=bar,hidden={}}
+ s.hp=text("CENTER","CENTER",0)
+ s.threat=text("RIGHT","LEFT",-8)
+ states[plate]=s
+ return s
+end
+local function update(plate,unit)
+ local s=states[plate]
+ local db=ElostirionDB
+ if not db or not db.threatEnabled or not unit or not UnitExists(unit) or UnitIsPlayer(unit) or not UnitCanAttack("player",unit) then reset(s); return end
+ local u=plate.UnitFrame or plate.unitFrame
+ if not u or (u.IsForbidden and u:IsForbidden()) then reset(s); return end
+ local bar=(u.HealthBarsContainer and u.HealthBarsContainer.healthBar) or u.healthBar or u.HealthBar
+ if not bar or not bar:IsShown() then reset(s); return end
+ if s and s.bar~=bar then reset(s); s.overlay:Hide(); s=nil end
+ s=s or create(plate,bar)
+ local f=s.overlay
+ f:ClearAllPoints(); f:SetAllPoints(bar); f:SetFrameLevel(bar:GetFrameLevel()+5)
+ local scale=db.threatScale or 1
+ s.hp:SetScale(scale); s.threat:SetScale(scale)
+ for _,key in ipairs({"Text","LeftText","RightText"}) do
+  local region=bar[key]
+  if region and region.SetAlpha and region.GetAlpha then
+   if s.hidden[region]==nil then s.hidden[region]=region:GetAlpha() end
+   region:SetAlpha(0)
+  end
+ end
+ local h,m=UnitHealth(unit),UnitHealthMax(unit)
+ if not secret(h) and not secret(m) and m>0 then s.hp:SetFormattedText("%.0f%%",100*h/m)
+ elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then s.hp:SetFormattedText("%.0f%%",UnitHealthPercent(unit,true,CurveConstants.ScaleTo100))
+ else s.hp:SetText("") end
+ local denied=UnitIsTapDenied and UnitIsTapDenied(unit)
+ if not secret(denied) and denied then
+  if not s.color then local r,g,b,a=bar:GetStatusBarColor(); if not secret(r) and not secret(g) and not secret(b) and not secret(a) then s.color={r,g,b,a} end end
+  if s.color then bar:SetStatusBarColor(.5,.5,.5) end
+ elseif s.color then bar:SetStatusBarColor(unpack(s.color)); s.color=nil end
+ s.threat:Hide()
+ if UnitAffectingCombat("player") then
+  local tank,status,pct=UnitDetailedThreatSituation("player",unit)
+  if secret(pct) or type(pct)=="number" then s.threat:SetFormattedText("%.0f%%",pct); s.threat:Show()
+  elseif not secret(tank) and tank then s.threat:SetText("100%"); s.threat:Show() end
+  if not secret(tank) and tank then s.threat:SetTextColor(1,.8,.25) else s.threat:SetTextColor(1,.95,.85) end
+ end
  f:Show()
 end
 local units={}
 function ElostirionThreatRefresh()
- for unit,plate in pairs(units) do local ok=pcall(update,plate,unit); if not ok then deactivate(plates[plate]) end end
+ for unit,plate in pairs(units) do
+  local ok=pcall(update,plate,unit)
+  if not ok then reset(states[plate]) end
+ end
 end
-local e=CreateFrame('Frame'); e:RegisterEvent('NAME_PLATE_UNIT_ADDED'); e:RegisterEvent('NAME_PLATE_UNIT_REMOVED'); e:RegisterEvent('PLAYER_ENTERING_WORLD')
-e:SetScript('OnEvent',function(_,event,unit)
- if event=='NAME_PLATE_UNIT_ADDED' then local plate=C_NamePlate.GetNamePlateForUnit(unit); if plate then units[unit]=plate; ElostirionThreatRefresh() end
- elseif event=='NAME_PLATE_UNIT_REMOVED' then local plate=units[unit]; if plate then deactivate(plates[plate]) end; units[unit]=nil
- else for _,plate in pairs(units) do deactivate(plates[plate]) end; wipe(units); for i=1,40 do local u='nameplate'..i; local p=C_NamePlate.GetNamePlateForUnit(u); if p then units[u]=p end end; ElostirionThreatRefresh() end
+local e=CreateFrame("Frame")
+e:RegisterEvent("NAME_PLATE_UNIT_ADDED"); e:RegisterEvent("NAME_PLATE_UNIT_REMOVED"); e:RegisterEvent("PLAYER_ENTERING_WORLD")
+e:SetScript("OnEvent",function(_,event,unit)
+ if event=="NAME_PLATE_UNIT_ADDED" then
+  local plate=C_NamePlate.GetNamePlateForUnit(unit)
+  if plate then units[unit]=plate; ElostirionThreatRefresh() end
+ elseif event=="NAME_PLATE_UNIT_REMOVED" then
+  local plate=units[unit]; if plate then reset(states[plate]) end; units[unit]=nil
+ else
+  for _,plate in pairs(units) do reset(states[plate]) end
+  wipe(units)
+  for i=1,40 do local u="nameplate"..i; local p=C_NamePlate.GetNamePlateForUnit(u); if p then units[u]=p end end
+  ElostirionThreatRefresh()
+ end
 end)
 C_Timer.NewTicker(.15,ElostirionThreatRefresh)
