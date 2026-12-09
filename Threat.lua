@@ -73,6 +73,22 @@ local function update(plate,unit)
  for _,region in pairs({u.healthText,u.HealthText,u.HealthBarsContainer and u.HealthBarsContainer.healthText}) do
   if region and region.SetAlpha and region.GetAlpha then if s.hidden[region]==nil then s.hidden[region]=region:GetAlpha() end; region:SetAlpha(0) end
  end
+ -- Keep native aura artwork; reposition only the native countdown text.
+ local function adjustAura(frame,depth)
+  if not frame or depth>4 or (frame.IsForbidden and frame:IsForbidden()) then return end
+  if frame.GetObjectType and frame:GetObjectType()=="Cooldown" then
+   if frame.SetDrawSwipe then frame:SetDrawSwipe(false) end
+   local regions={frame:GetRegions()}
+   for _,region in ipairs(regions) do
+    if region:GetObjectType()=="FontString" then
+     region:ClearAllPoints(); region:SetPoint("TOP",frame,"BOTTOM",0,-1)
+    end
+   end
+   return
+  end
+  if frame.GetChildren then for _,child in ipairs({frame:GetChildren()}) do adjustAura(child,depth+1) end end
+ end
+ for _,container in pairs({u.BuffFrame,u.buffFrame,u.Auras,u.AuraFrame,u.auraFrame,u.DebuffFrame}) do pcall(adjustAura,container,0) end
  local h,m=UnitHealth(unit),UnitHealthMax(unit)
  if not secret(h) and not secret(m) and m>0 then s.hp:SetFormattedText("%.0f%%",100*h/m)
  elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then s.hp:SetFormattedText("%.0f%%",UnitHealthPercent(unit,true,CurveConstants.ScaleTo100))
