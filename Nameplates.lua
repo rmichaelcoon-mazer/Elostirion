@@ -53,6 +53,8 @@ local function paint(p,u)
     p.percent:SetText("")
     if readable(maximum) and readable(current) and maximum>0 then
         p.percent:SetFormattedText("%.0f%%",100*current/maximum)
+    elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
+        pcall(function() p.percent:SetFormattedText("%.0f%%",UnitHealthPercent(u,true,CurveConstants.ScaleTo100)) end)
     end
     local reaction=UnitReaction(u,"player")
     if readable(reaction) and reaction and reaction==4 then
@@ -61,7 +63,11 @@ local function paint(p,u)
         p.bar:SetStatusBarColor(.65,.29,.22)
     end
 end
+local function enabled()
+    return ElostirionDB and ElostirionDB.nameplatesEnabled==true
+end
 local function add(u)
+    if not enabled() then return end
     local base=C_NamePlate.GetNamePlateForUnit(u)
     if not base or not base.UnitFrame then return end
     local enemy=UnitCanAttack("player",u)
@@ -86,6 +92,19 @@ local function add(u)
     p:Show()
     active[u]=p
 end
+function ElostirionRefreshNameplates()
+    for token,p in pairs(active) do restore(p); active[token]=nil end
+    if enabled() then
+        if GetCVar and SetCVar then
+            if ElostirionDB.previousFriendlyPlates==nil then ElostirionDB.previousFriendlyPlates=GetCVar("nameplateShowFriends") end
+            SetCVar("nameplateShowFriends","0")
+        end
+        for i=1,40 do pcall(add,"nameplate"..i) end
+    elseif ElostirionDB and ElostirionDB.previousFriendlyPlates~=nil then
+        SetCVar("nameplateShowFriends",ElostirionDB.previousFriendlyPlates)
+        ElostirionDB.previousFriendlyPlates=nil
+    end
+end
 driver:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 driver:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -95,8 +114,7 @@ driver:SetScript("OnEvent",function(_,event,u)
     elseif event=="NAME_PLATE_UNIT_REMOVED" then
         if active[u] then restore(active[u]); active[u]=nil end
     else
-        for token,p in pairs(active) do restore(p); active[token]=nil end
-        for i=1,40 do pcall(add,"nameplate"..i) end
+        ElostirionRefreshNameplates()
     end
 end)
 local elapsed=0
