@@ -1,3 +1,6 @@
+## 0.6.7.1
+- Remove custom enemy aura layer pending native aura layout verification; move targeting text beyond native level badge.
+
 ## 0.6.7
 - Enlarge native enemy plates; add tank target and personal aggro labels where readable.
 - Hide friendly nameplates while module enabled; add personal debuff icons with separate countdowns.
