@@ -1,3 +1,7 @@
+## 0.7.1
+- Remove the enemy nameplate module and its settings; leave nameplates to dedicated addons.
+- Preserve healing frames, inventory, map and Quest Discovery.
+
 ## 0.7.0.1
 - Remove restricted native aura measurement and reparenting. Fall back to native nameplate layout with threat and health labels.
 
