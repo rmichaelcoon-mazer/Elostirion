@@ -541,13 +541,16 @@ local function label(parent,style,x,y,value)
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
 local function make()
+ ElostirionDB=ElostirionDB or {}; ElostirionDB.discovery=ElostirionDB.discovery or {}
+ local prefs=ElostirionDB.discovery
+ local save
  frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
  frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
  local surface=frame:CreateTexture(nil,"BACKGROUND",nil,1); surface:SetPoint("TOPLEFT",5,-26); surface:SetPoint("BOTTOMRIGHT",-5,5); surface:SetColorTexture(.12,.085,.06,1)
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
- frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",frame.StopMovingOrSizing)
+ frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
  local status=label(frame,"GameFontHighlightSmall",720,-108,"")
@@ -575,6 +578,12 @@ local function make()
  local completed=check(590,"Include completed",-68)
  local selectedZone="current"
  local selectedMaps={}
+ if prefs.zone=="all" then selectedZone="all"
+ elseif prefs.zone=="dungeon" and dungeonAreas()[prefs.dungeon] then selectedZone={dungeon=prefs.dungeon}
+ elseif prefs.zone=="maps" and type(prefs.maps)=="table" then
+  for map,enabled in pairs(prefs.maps) do if type(map)=="number" and enabled and C_Map.GetMapInfo(map) then selectedMaps[map]=true end end
+  if next(selectedMaps) then selectedZone=selectedMaps end
+ end
  local function zoneSummary()
   local names={}
   for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end
@@ -587,7 +596,7 @@ local function make()
  local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
  dropdown:SetPoint("TOPLEFT",55,-33)
  UIDropDownMenu_SetWidth(dropdown,240)
- UIDropDownMenu_SetText(dropdown,"Current zone (automatic)")
+ UIDropDownMenu_SetText(dropdown,selectedZone=="all" and "All zones" or (type(selectedZone)=="table" and selectedZone.dungeon and dungeonAreas()[selectedZone.dungeon]) or zoneSummary())
  UIDropDownMenu_Initialize(dropdown,function(self,level)
   local function add(name,value)
    local info=UIDropDownMenu_CreateInfo()
@@ -717,7 +726,8 @@ local function make()
  if body.SetSpacing then body:SetSpacing(7) end
  local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
  label(frame,"GameFontNormal",20,-108,"Search")
- local sortMode,ascending="Level",true
+ local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
+ local ascending=prefs.ascending~=false
  local sortMenu=CreateFrame("Frame","ElostirionDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
  local render
  UIDropDownMenu_Initialize(sortMenu,function(self,level)
@@ -726,11 +736,11 @@ local function make()
   end
  end)
  label(frame,"GameFontNormal",355,-108,"Sort")
- local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText("Asc")
+ local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText(ascending and "Asc" or "Desc")
  direction:SetScript("OnClick",function() ascending=not ascending; direction:SetText(ascending and "Asc" or "Desc"); if render then render() end end)
  local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-103); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
  search:SetScript("OnTextChanged",function() if render then render() end end); search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end); search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
- local rows,collapsed={},{} 
+ local rows,collapsed={},type(prefs.collapsed)=="table" and prefs.collapsed or {} 
  local selectedId
  local history,relatedButtons={},{}
  local currentDetail,lookup
@@ -785,6 +795,7 @@ local function make()
   rows[i]=b; return b
  end
  render=function()
+  if save then save() end
   local y,i=0,0
   local visible,first,chosen={}
   local query=search:GetText():lower(); local count=0; local xpCache={}
@@ -839,7 +850,28 @@ local function make()
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   if ok then render() else render(); status:SetText("Database error"); print("Elostirion: "..tostring(records)) end
  end
- local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2))
+ local l=UnitLevel("player")
+ low:SetNumber(type(prefs.low)=="number" and math.max(1,math.min(60,prefs.low)) or math.max(1,l-5))
+ high:SetNumber(type(prefs.high)=="number" and math.max(1,math.min(60,prefs.high)) or math.min(60,l+2))
+ solo:SetChecked(prefs.solo==true); locked:SetChecked(prefs.locked~=false)
+ accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true)
+ if type(prefs.x)=="number" and type(prefs.y)=="number" then
+  frame:ClearAllPoints(); frame:SetPoint("CENTER",UIParent,"CENTER",prefs.x,prefs.y)
+ end
+ save=function()
+  prefs.low=low:GetNumber(); prefs.high=high:GetNumber()
+  prefs.solo=solo:GetChecked() and true or false; prefs.locked=locked:GetChecked() and true or false
+  prefs.accepted=accepted:GetChecked() and true or false; prefs.completed=completed:GetChecked() and true or false
+  prefs.sort=sortMode; prefs.ascending=ascending; prefs.collapsed=collapsed
+  prefs.dungeon=nil; prefs.maps=nil
+  if type(selectedZone)=="table" then
+   if selectedZone.dungeon then prefs.zone="dungeon"; prefs.dungeon=selectedZone.dungeon
+   else prefs.zone="maps"; prefs.maps={}; for map in pairs(selectedMaps) do prefs.maps[map]=true end end
+  else prefs.zone=selectedZone end
+  local x,y=frame:GetCenter(); local ux,uy=UIParent:GetCenter()
+  if x and y and ux and uy then prefs.x=x-ux; prefs.y=y-uy end
+ end
+ frame:SetScript("OnHide",function() save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
  pcall(frame.RegisterEvent,frame,"SKILL_LINES_CHANGED")
  pcall(frame.RegisterEvent,frame,"TRADE_SKILL_LIST_UPDATE")
