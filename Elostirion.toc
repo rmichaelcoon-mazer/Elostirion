@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Elostirion
 ## Notes: Native-style group frames and map reference - development preview
-## Version: 0.9.8
+## Version: 0.9.9
 ## OptionalDeps: QuestieDB
 ## SavedVariables: ElostirionAbilityDB
 ## SavedVariablesPerCharacter: ElostirionDB
