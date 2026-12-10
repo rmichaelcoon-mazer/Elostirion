@@ -383,7 +383,9 @@ local function makeSettings()
  if settings.SetTitle then settings:SetTitle('Elostirion') elseif settings.TitleText then settings.TitleText:SetText('Elostirion') end
  if settings.Inset then settings.Inset:Hide() end
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
- local nav=frame(nil,settings); nav:SetPoint('TOPLEFT',12,-35); nav:SetSize(165,485); backdrop(nav)
+ ElostirionUI.surface(settings)
+ local nav=ElostirionUI.panel(settings,12,-35,165,485,false)
+ ElostirionUI.panel(settings,182,-35,585,490,true)
  local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules')
  local pages,tabs={},{}
  local labels={'Inventory','Map','Group Frames','Nameplates'}
@@ -392,16 +394,16 @@ local function makeSettings()
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
   scroll:SetVerticalScroll(0)
-  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(1,i==index and 1 or .82,i==index and 1 or 0) end
+  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(unpack(ElostirionUI.colors[i==index and 'body' or 'heading'])) end
  end
  for i,label in ipairs(labels) do
   local index=i
   local tab=CreateFrame('Button',nil,nav); tab:SetSize(153,28); tab:SetPoint('TOPLEFT',6,-32-(i-1)*30); tabs[i]=tab
-  tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(.65,.48,.12,.45); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
-  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); tab:SetScript('OnClick',function() selectTab(index) end)
+  tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(unpack(ElostirionUI.colors.selected)); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
+  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); ElostirionUI.ink(tab.label,14); tab:SetScript('OnClick',function() selectTab(index) end)
   local page=CreateFrame('Frame',nil,content); page:SetAllPoints(); pages[i]=page; page:Hide()
-  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label)
-  local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(.65,.5,.3,.6); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
+  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label); ElostirionUI.ink(title,19,'heading')
+  local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(unpack(ElostirionUI.colors.rule)); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
  end
  checkbox(nav,'Hide minimap icon',5,-410,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
  local page=pages[3]
