@@ -361,7 +361,7 @@ function ElostirionApplySparkles()
  end
 end
 local function checkbox(parent,label,x,y,key,callback)
- local b=ElostirionUI.control('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
+ local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
 end
 local minimapButton
 local function toggleSettings()
@@ -418,12 +418,12 @@ local function makeSettings()
  checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
  local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',20,-105); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.')
  for i,label in ipairs(buttons) do local t=font(page,'GameFontNormal'); t:SetPoint('TOPLEFT',98+(i-1)*140,-156); t:SetText(label) end
- for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=ElostirionUI.control('Frame','ElostirionBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d
+ for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','ElostirionBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d
  UIDropDownMenu_Initialize(d,function() local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}; for _,s in ipairs(spells()) do options[#options+1]=s end; for _,v in ipairs(options) do local choice=v; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=(db.bindings[k] or 'Unassigned')==choice; info.func=function() if combat() then say('Bindings cannot change in combat.'); return end; db.bindings[k]=choice; UIDropDownMenu_SetText(d,choice); roster() end; UIDropDownMenu_AddButton(info) end end)
  end end
- local reset=ElostirionUI.control('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
+ local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
  local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
- local pd=ElostirionUI.control('Frame','ElostirionPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
+ local pd=CreateFrame('Frame','ElostirionPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
  UIDropDownMenu_Initialize(pd,function()
   for _,n in ipairs({0,5,10,15,20,25,40}) do
    local size=n; local label=size==0 and 'Preview off' or (size==5 and 'Party (5)' or 'Raid ('..size..')')
@@ -443,7 +443,7 @@ local function makeSettings()
  ElostirionInventoryOptions(pages[1],db)
  checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if ElostirionRefreshNameplates then ElostirionRefreshNameplates() end end)
  local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Elostirion','Version') or '?')..' | Settings saved per character')
- local close=ElostirionUI.control('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
+ local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
  selectTab(1)
 end
