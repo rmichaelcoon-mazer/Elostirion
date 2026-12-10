@@ -1,5 +1,5 @@
-ElostirionUI={}
-local U=ElostirionUI
+EvergreenUI={}
+local U=EvergreenUI
 U.colors={window={.12,.085,.06,1},nav={.10,.075,.05,1},paper={.19,.135,.09,1},border={.58,.42,.24,1},body={.94,.88,.78},muted={.79,.72,.61},heading={1,.82,.48},section={1,.79,.39},link={.62,.79,.94},selected={.65,.45,.18,.55},chapter={.29,.19,.105,1},rule={.65,.43,.21,.8}}
 function U.ink(font,size,role)
  font:SetFont(STANDARD_TEXT_FONT,size,""); font:SetShadowOffset(0,0)
