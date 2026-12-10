@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Elostirion
 ## Notes: Native-style group frames and map reference - development preview
-## Version: 0.7.9
+## Version: 0.8.0
 ## OptionalDeps: QuestieDB
 ## SavedVariablesPerCharacter: ElostirionDB
 ## IconTexture: Interface\AddOns\Elostirion\Icon
@@ -13,3 +13,5 @@ Map.lua
 Discovery.lua
 
 Nameplates.lua
+
+Reference.lua
