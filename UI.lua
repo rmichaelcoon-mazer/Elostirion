@@ -22,3 +22,50 @@ function U.pane(parent,name,x,y,w,h,paper)
  local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
  return scroll,child
 end
+
+-- Skin only controls created by Elostirion; retain native input and menu behavior.
+local function flat(parent,layer,color)
+ local t=parent:CreateTexture(nil,layer); t:SetColorTexture(unpack(color)); return t
+end
+local function plate(frame,anchor,x,y)
+ local edge=flat(frame,"BACKGROUND",U.colors.border)
+ edge:SetPoint("TOPLEFT",anchor or frame,"TOPLEFT",x or 0,y or 0)
+ edge:SetPoint("BOTTOMRIGHT",anchor or frame,"BOTTOMRIGHT",-(x or 0),-(y or 0))
+ local bg=flat(frame,"BORDER",U.colors.nav); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+ return bg
+end
+local function hideTexture(t) if t and t.SetAlpha then t:SetAlpha(0) end end
+function U.control(kind,name,parent,template)
+ local f=CreateFrame(kind,name,parent,template)
+ if template=="UIDropDownMenuTemplate" then
+  local left=f.Left or _G[name.."Left"]; local middle=f.Middle or _G[name.."Middle"]; local right=f.Right or _G[name.."Right"]
+  local button=f.Button or _G[name.."Button"]; local label=f.Text or _G[name.."Text"]
+  hideTexture(left); hideTexture(middle); hideTexture(right)
+  if left and right then
+   local edge=flat(f,"BACKGROUND",U.colors.border); edge:SetPoint("TOPLEFT",left,"TOPLEFT",16,-7); edge:SetPoint("BOTTOMRIGHT",right,"BOTTOMRIGHT",-16,8)
+   local bg=flat(f,"BORDER",U.colors.nav); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+  end
+  if label then U.ink(label,12,"body") end
+  if button then
+   hideTexture(button:GetNormalTexture()); hideTexture(button:GetPushedTexture()); hideTexture(button:GetDisabledTexture()); hideTexture(button:GetHighlightTexture())
+   local arrow=button:CreateFontString(nil,"OVERLAY","GameFontNormal"); arrow:SetPoint("CENTER",0,1); arrow:SetText("v"); U.ink(arrow,12,"heading")
+  end
+ elseif template=="UIPanelButtonTemplate" then
+  hideTexture(f:GetNormalTexture()); hideTexture(f:GetPushedTexture()); hideTexture(f:GetDisabledTexture()); hideTexture(f:GetHighlightTexture())
+  local bg=plate(f)
+  local label=f:GetFontString(); if label then U.ink(label,12,"body") end
+  f:HookScript("OnEnter",function() bg:SetColorTexture(unpack(U.colors.chapter)) end)
+  f:HookScript("OnLeave",function() bg:SetColorTexture(unpack(U.colors.nav)) end)
+  f:HookScript("OnMouseDown",function() bg:SetColorTexture(unpack(U.colors.selected)) end)
+  f:HookScript("OnMouseUp",function() bg:SetColorTexture(unpack(U.colors.chapter)) end)
+ elseif template=="InputBoxTemplate" then
+  for _,region in ipairs({f:GetRegions()}) do if region:GetObjectType()=="Texture" then hideTexture(region) end end
+  plate(f); f:SetTextInsets(5,5,0,0); f:SetTextColor(unpack(U.colors.body))
+ elseif template=="UICheckButtonTemplate" then
+  hideTexture(f:GetNormalTexture()); hideTexture(f:GetPushedTexture()); hideTexture(f:GetHighlightTexture())
+  plate(f,nil,6,-6)
+  local check=f:GetCheckedTexture(); if check then check:SetVertexColor(1,.82,.48) end
+  if f.text then U.ink(f.text,12,"body") end
+ end
+ return f
+end
