@@ -283,7 +283,7 @@ local function make()
    local section=abilities and v.group or v.map
    if section~=last then
     local row=rowAt(); last=section
-    row.name:SetText(abilities and ({"Available at last visit","Upcoming levels","Learned at last visit","Check with trainer"})[v.group] or v.zone); row.name:SetTextColor(1,.82,.3)
+    row.name:SetText(abilities and ({"Available at last visit","Upcoming levels","Already Learned","Check with trainer"})[v.group] or v.zone); row.name:SetTextColor(1,.82,.3)
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
