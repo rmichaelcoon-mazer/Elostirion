@@ -562,19 +562,19 @@ local function make()
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
  label(frame,"GameFontNormal",365,-43,"Levels")
  local function edit(x)
-  local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-37); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
+  local e=ElostirionUI.control("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-37); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
   e:SetScript("OnEnterPressed",function(self) self:ClearFocus(); refresh() end)
   e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
   e:SetScript("OnEditFocusLost",function() if refresh then refresh() end end); return e
  end
  local low,high=edit(420),edit(485); label(frame,"GameFontHighlight",468,-43,"to")
  local function button(x,w,name,fn)
-  local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-37); b:SetText(name); b:SetScript("OnClick",fn)
+  local b=ElostirionUI.control("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-37); b:SetText(name); b:SetScript("OnClick",fn)
  end
  button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
  local function check(x,name,y)
-  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -68); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
+  local b=ElostirionUI.control("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -68); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
  end
  local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
  local accepted=check(390,"Include accepted",-68)
@@ -598,7 +598,7 @@ local function make()
   return #names.." zones selected"
  end
  label(frame,"GameFontNormal",20,-43,"Zone")
- local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
+ local dropdown=ElostirionUI.control("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
  dropdown:SetPoint("TOPLEFT",55,-33)
  UIDropDownMenu_SetWidth(dropdown,240)
  UIDropDownMenu_SetText(dropdown,selectedZone=="all" and "All zones" or (type(selectedZone)=="table" and selectedZone.dungeon and dungeonAreas()[selectedZone.dungeon]) or zoneSummary())
@@ -720,11 +720,11 @@ local function make()
  end
  ink(body,14); body:SetTextColor(unpack(ElostirionUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
- local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
+ local search=ElostirionUI.control("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
  label(frame,"GameFontNormal",20,-108,"Search")
  local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
  local ascending=prefs.ascending~=false
- local sortMenu=CreateFrame("Frame","ElostirionDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
+ local sortMenu=ElostirionUI.control("Frame","ElostirionDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
  local render
  UIDropDownMenu_Initialize(sortMenu,function(self,level)
   for _,mode in ipairs({"Level","Name","XP"}) do
@@ -732,15 +732,15 @@ local function make()
   end
  end)
  label(frame,"GameFontNormal",355,-108,"Sort")
- local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText(ascending and "Asc" or "Desc")
+ local direction=ElostirionUI.control("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText(ascending and "Asc" or "Desc")
  direction:SetScript("OnClick",function() ascending=not ascending; direction:SetText(ascending and "Asc" or "Desc"); if render then render() end end)
- local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-103); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
+ local clear=ElostirionUI.control("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-103); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
  search:SetScript("OnTextChanged",function() if render then render() end end); search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end); search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
  local rows,collapsed={},type(prefs.collapsed)=="table" and prefs.collapsed or {} 
  local selectedId
  local history,relatedButtons={},{}
  local currentDetail,lookup
- local back=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); back:SetSize(75,22); back:SetPoint("TOPRIGHT",-8,-4); back:SetText("Back"); back:Hide()
+ local back=ElostirionUI.control("Button",nil,detailChild,"UIPanelButtonTemplate"); back:SetSize(75,22); back:SetPoint("TOPRIGHT",-8,-4); back:SetText("Back"); back:Hide()
  heading:SetWidth(355)
  local showDetail
  showDetail=function(q,reset)
