@@ -877,7 +877,7 @@ local function make()
   if x and y and ux and uy then prefs.x=x-ux; prefs.y=y-uy end
  end
  openClassQuests=function()
-  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); low:SetNumber(1); high:SetNumber(60); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
+  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
  end
  frame:SetScript("OnHide",function() save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
