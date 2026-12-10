@@ -1,7 +1,7 @@
-# Elostirion
+# Evergreen
 
-Lightweight quality-of-life enhancements for WoW Forever.
+An adventurer's companion for WoW Forever.
 
-Initial source baseline: v0.4.2.
+Open settings with `/evergreen` or `/eg`, or use the minimap button.
 
-Open addon settings with `/elo`.
+Install using EvergreenUpdater.exe from the latest release. Close WoW before installing. The updater preserves the old Elostirion folder outside AddOns during the transition. Character settings start fresh.
