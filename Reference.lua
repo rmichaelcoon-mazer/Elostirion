@@ -111,18 +111,18 @@ local function make()
     buttons[n]=b
    end
    b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+25
-   b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
+   b.label:SetFont(STANDARD_TEXT_FONT,header and 12 or 14,""); b.label:SetWordWrap(false); b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
    b.bg:SetShown(choice~=nil and choice==selected)
    b:SetScript("OnClick",action or function() selected=choice; refresh() end)
    b:EnableMouse(not header or action~=nil); b:Show()
   end
   local known=learned()
   entry("Class",nil,nil,true); entry(class,class)
-  entry("Learned professions",nil,nil,true)
+  y=y+6; entry("Professions",nil,nil,true)
   local count=0
   for _,name in ipairs(professions) do if known[name] then entry(name,name); count=count+1 end end
   if count==0 then entry("None detected",nil,nil,true) end
-  entry(otherExpanded and "- Other professions" or "+ Other professions",nil,function() otherExpanded=not otherExpanded; buildNav() end,true)
+  y=y+6; entry(otherExpanded and "- Other professions" or "+ Other professions",nil,function() otherExpanded=not otherExpanded; buildNav() end,true)
   if otherExpanded then for _,name in ipairs(professions) do if not known[name] then entry(name,name) end end end
   nav:SetHeight(math.max(429,y+5))
  end
