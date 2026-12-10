@@ -152,7 +152,7 @@ local function make()
  frame:SetSize(740,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- local surface=frame:CreateTexture(nil,"BACKGROUND",nil,1); surface:SetPoint("TOPLEFT",5,-26); surface:SetPoint("BOTTOMRIGHT",-5,5); surface:SetColorTexture(.12,.085,.06,1)
+ ElostirionUI.surface(frame)
  tinsert(UISpecialFrames,"ElostirionReference")
  if frame.SetTitle then frame:SetTitle("Elostirion | Character Reference") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
@@ -161,26 +161,17 @@ local function make()
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
- local function pane(x,y,w,h,paper)
-  local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
-  border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
-  border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
-  border:SetBackdropColor(paper and .19 or .10,paper and .135 or .075,paper and .09 or .05,1); border:SetBackdropBorderColor(.58,.42,.24,1)
-  local scroll=CreateFrame("ScrollFrame",nil,border,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
-  local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
-  return scroll,child
- end
+ local function pane(x,y,w,h,paper) return ElostirionUI.pane(frame,nil,x,y,w,h,paper) end
  local navScroll,nav=pane(15,-65,190,445,false)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
  status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
  local function column(parent,x,y,w,value)
-  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); t:SetFont(STANDARD_TEXT_FONT,14,""); t:SetShadowOffset(0,0); return t
+  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); ElostirionUI.ink(t,14); return t
  end
  local overview=column(frame,220,-88,490,"")
- overview:SetTextColor(.94,.88,.78)
+ overview:SetTextColor(unpack(ElostirionUI.colors.body))
  local nextRank=column(frame,220,-109,490,"")
- nextRank:SetTextColor(.79,.72,.61)
+ nextRank:SetTextColor(unpack(ElostirionUI.colors.muted))
  local col1=column(frame,228,-139,190,"Trainer"); local col2=column(frame,420,-139,165,"Title"); local col3=column(frame,590,-139,110,"Coordinates")
  local scroll,content=pane(215,-159,510,351,true)
  local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
@@ -210,7 +201,7 @@ local function make()
    local b=buttons[n]
    if not b then
     b=CreateFrame("Button",nil,nav); b:SetSize(150,24)
-    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.65,.48,.12,.4)
+    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(unpack(ElostirionUI.colors.selected))
     b.label=column(b,7,-3,140,"")
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     buttons[n]=b
@@ -273,7 +264,7 @@ local function make()
     row.name=column(row,5,-4,185,"")
     row.detail=column(row,192,-4,165,"")
     row.coords=column(row,362,-4,110,"")
-    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(.35,.25,.12,.5)
+    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(unpack(ElostirionUI.colors.chapter))
     rows[index]=row
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); row:SetHeight(26); y=y+27
@@ -287,15 +278,15 @@ local function make()
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
-   row.name:SetText(v.name); row.name:SetTextColor(.94,.88,.78)
+   row.name:SetText(v.name); row.name:SetTextColor(unpack(ElostirionUI.colors.body))
    if abilities then
     row.detail:SetText(v.rank); row.coords:SetText(v.level>0 and tostring(v.level) or "-"); row.band:Hide(); row:EnableMouse(false); row:SetScript("OnClick",nil)
     local h=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8); row:SetHeight(h); y=y+h-26
    else
    local rank=v.title:match("Junior") or v.title:match("Senior") or v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
    row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
-   row.detail:SetTextColor(.79,.72,.61)
-   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(.62,.79,.94)
+   row.detail:SetTextColor(unpack(ElostirionUI.colors.muted))
+   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(unpack(ElostirionUI.colors.link))
    local height=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8,row.coords:GetStringHeight()+8)
    row:SetHeight(height); y=y+height-26
    row.band:Hide(); row:EnableMouse(true)
