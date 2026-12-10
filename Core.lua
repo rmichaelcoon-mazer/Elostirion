@@ -33,8 +33,7 @@ end
 local function classTint(b, class)
  if b.dark then
   b.hp:SetStatusBarColor(.22,.65,.12)
-  local coords=CLASS_ICON_TCOORDS and class and CLASS_ICON_TCOORDS[class]
-  if coords then b.classIcon:SetTexCoord(unpack(coords)); b.classIcon:Show() else b.classIcon:Hide() end
+  b.classIcon:Hide()
   return
  end
  local c=class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -47,7 +46,7 @@ local function roleIcon(b,role)
  if role=='TANK' or role=='T' then b.role:SetAtlas('roleicon-tiny-tank'); b.role:Show()
  elseif role=='HEALER' or role=='H' then b.role:SetAtlas('roleicon-tiny-healer'); b.role:Show()
  else b.role:Hide() end
- if b.dark then return end
+ if b==tank or b==tankPreview then return end
  b.nameText:ClearAllPoints(); b.nameText:SetPoint('LEFT',b.role:IsShown() and 19 or 4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0)
 end
 local function unitButton(parent,name,fake)
@@ -79,20 +78,19 @@ local function unitButton(parent,name,fake)
 end
 local function styleRow(b,dark,raid,width,height)
  b.dark=dark
- local icon=math.min(height-6,raid and 24 or 36)
- local left=dark and icon+7 or 1
+ local left=dark and 5 or 1
  local right=dark and 70 or 1
  -- Reserve a separate effect lane inside the row footprint.
- b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,dark and -math.floor(height*.38) or -1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,dark and 10 or 9)
+ b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,dark and -5 or -1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,dark and 10 or 9)
  b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,2); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,2); b.power:SetHeight(dark and 5 or 7)
  local tex=dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8'
  b.hp:SetStatusBarTexture(tex); b.power:SetStatusBarTexture(tex)
- b.trim:SetShown(dark); b.classIcon:SetShown(dark); b.classIcon:ClearAllPoints(); b.classIcon:SetPoint('LEFT',3,0); b.classIcon:SetSize(icon,icon)
+ b.trim:SetShown(dark); b.classIcon:Hide()
  b.labels:ClearAllPoints(); b.labels:SetAllPoints(b.hp)
  b.nameText:ClearAllPoints(); b.value:ClearAllPoints(); b.role:ClearAllPoints()
  if dark then
-  b.nameText:SetPoint('BOTTOMLEFT',b.hp,'TOPLEFT',1,2); b.nameText:SetPoint('RIGHT',b.hp,'RIGHT',-15,0)
-  b.value:SetPoint('CENTER',b.hp,'CENTER'); b.role:SetPoint('BOTTOMRIGHT',b.hp,'TOPRIGHT',0,1)
+  b.nameText:SetPoint('LEFT',4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0)
+  b.value:SetPoint('RIGHT',-5,0); b.role:SetPoint('LEFT',3,0)
  else
   b.nameText:SetPoint('LEFT',4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0); b.value:SetPoint('RIGHT',-5,0); b.role:SetPoint('LEFT',3,0)
  end
