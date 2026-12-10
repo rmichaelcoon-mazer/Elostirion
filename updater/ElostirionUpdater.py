@@ -1,4 +1,4 @@
-import json, os, re, shutil, tempfile, threading, urllib.request, zipfile
+import ctypes, json, os, re, shutil, tempfile, threading, urllib.request, zipfile
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -27,10 +27,49 @@ busy = False
 def request(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"ElostirionUpdater","Accept":"application/vnd.github+json"}), timeout=40)
 
+def valid_folder(p):
+    return (p.is_dir() and p.name.lower() == "addons"
+            and p.parent.name.lower() == "interface"
+            and p.parent.parent.name.lower() == "_forever_")
+
+def discover():
+    roots = []
+    for key in ("ProgramFiles(x86)", "ProgramFiles", "ProgramW6432"):
+        if os.environ.get(key): roots.append(Path(os.environ[key]))
+    roots.extend([Path(r"C:\Program Files (x86)"), Path(r"C:\Program Files")])
+    drives = []
+    if os.name == "nt":
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+        for i in range(26):
+            if mask & (1 << i):
+                d = Path(chr(65+i)+":\\")
+                if ctypes.windll.kernel32.GetDriveTypeW(str(d)) == 3: drives.append(d)
+    found = set()
+    for base in roots + drives + [d / n for d in drives for n in ("Games","Program Files","Program Files (x86)","Battle.net")]:
+        for game in (base, base / "World of Warcraft"):
+            p = game / "_forever_" / "Interface" / "AddOns"
+            if valid_folder(p): found.add(str(p.resolve()))
+    if found: return sorted(found)
+    skip = {"windows","windowsapps","system volume information","$recycle.bin","winsxs","appdata","programdata"}
+    for drive in drives:
+        for base, dirs, _ in os.walk(drive, followlinks=False):
+            dirs[:] = [d for d in dirs if d.lower() not in skip and not os.path.islink(os.path.join(base,d)) and not getattr(os.path,"isjunction",lambda p:False)(os.path.join(base,d))]
+            if Path(base).name.lower() == "_forever_":
+                p = Path(base) / "Interface" / "AddOns"
+                if valid_folder(p): found.add(str(p.resolve()))
+                dirs[:] = []
+    return sorted(found)
+
+def save_folder(p):
+    if not valid_folder(Path(p)): raise ValueError("Select the existing _forever_/Interface/AddOns folder.")
+    folder.set(str(p))
+    SETTINGS.write_text(json.dumps({"folder":str(p)}))
+    refresh()
+
 def target():
     p = Path(folder.get())
-    if not folder.get() or p.name.lower() != "addons" or p.parent.name.lower() != "interface" or not p.is_dir():
-        raise ValueError("Select the existing Interface/AddOns folder.")
+    if not folder.get() or not valid_folder(p):
+        raise ValueError("Select the existing _forever_/Interface/AddOns folder.")
     return p / "Elostirion"
 
 def version(p):
@@ -53,11 +92,9 @@ def quest_version():
 def choose():
     p = filedialog.askdirectory(title="Select Interface/AddOns")
     if p:
-        folder.set(p)
         try:
-            target()
-            SETTINGS.write_text(json.dumps({"folder":p}))
-            refresh()
+            save_folder(p)
+            status.set("WoW Forever folder selected.")
         except Exception as e: messagebox.showerror("Folder", str(e))
 
 def run(work, done):
@@ -78,6 +115,34 @@ def run(work, done):
         except Exception as e: root.after(0, lambda msg=str(e): finish(None,msg))
         else: root.after(0, lambda: finish(result,None))
     threading.Thread(target=worker,daemon=True).start()
+
+def find_folder():
+    status.set("Searching for WoW Forever...")
+    def done(paths):
+        if len(paths) == 1:
+            save_folder(paths[0])
+            status.set("WoW Forever found.")
+        elif paths:
+            win = tk.Toplevel(root)
+            win.title("Choose WoW Forever installation")
+            win.geometry("650x230")
+            win.transient(root)
+            win.grab_set()
+            box = tk.Listbox(win, exportselection=False)
+            box.pack(fill="both",expand=True,padx=12,pady=12)
+            for p in paths: box.insert("end",p)
+            box.selection_set(0)
+            def accept():
+                if box.curselection():
+                    save_folder(paths[box.curselection()[0]])
+                    win.destroy()
+                    status.set("WoW Forever folder selected.")
+            ttk.Button(win,text="Use selected installation",command=accept).pack(pady=8)
+            win.wait_window()
+        else:
+            status.set("WoW Forever not found. Use Browse to select its AddOns folder.")
+        check()
+    run(discover,done)
 
 def check():
     status.set("Checking GitHub...")
@@ -170,15 +235,16 @@ ttk.Label(frame,text="Elostirion",font=("Segoe UI",20,"bold")).pack(anchor="w")
 row=ttk.Frame(frame); row.pack(fill="x",pady=8)
 ttk.Entry(row,textvariable=folder,state="readonly").pack(side="left",fill="x",expand=True)
 browse=ttk.Button(row,text="Browse",command=choose); browse.pack(side="left",padx=5)
+find=ttk.Button(row,text="Find WoW Forever",command=find_folder); find.pack(side="left")
 ttk.Label(frame,textvariable=installed).pack(anchor="w")
 ttk.Label(frame,textvariable=available).pack(anchor="w")
 ttk.Label(frame,textvariable=quest_status).pack(anchor="w")
 notes=tk.Text(frame,height=6,wrap="word"); notes.pack(fill="both",expand=True,pady=8)
 row=ttk.Frame(frame); row.pack(fill="x")
-buttons=[browse]
+buttons=[browse,find]
 for label,cmd in [("Check for updates",check),("Install Elostirion",install),("Install QuestieDB",lambda:install(True)),("Restore previous",rollback)]:
     b=ttk.Button(row,text=label,command=cmd); b.pack(side="left",padx=3); buttons.append(b)
 ttk.Label(frame,textvariable=status,wraplength=510).pack(anchor="w",pady=8)
 refresh()
-root.after(200,check)
+root.after(200,check if folder.get() and valid_folder(Path(folder.get())) else find_folder)
 root.mainloop()
