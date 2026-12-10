@@ -10,7 +10,7 @@ local function capture()
  if capturing or not trainerOpen or not C_Trainer or not Enum.TrainerType or C_Trainer.GetTrainerType()~=Enum.TrainerType.General then return end
  -- Confirm the NPC is a class trainer, not a riding or weapon trainer.
  local guid=UnitGUID("npc") or UnitGUID("target")
- local id=guid and tonumber(select(6,strsplit("-",guid)))
+ local id=guid and tonumber((select(6,strsplit("-",guid))))
  local title=id and NpcDB and NpcDB.subName(id)
  if type(title)~="string" or not title:lower():find(UnitClass("player"):lower(),1,true) or not title:lower():find("trainer",1,true) then return end
  if not GetTrainerServiceTypeFilter or not SetTrainerServiceTypeFilter or not GetNumTrainerServices then return end
