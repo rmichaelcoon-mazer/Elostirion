@@ -49,28 +49,36 @@ local function make()
  db.reference=db.reference or {}
  local prefs=db.reference
  frame=CreateFrame("Frame","ElostirionReference",UIParent,"ButtonFrameTemplate")
- frame:SetSize(740,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(740,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
+ if frame.Inset then frame.Inset:Hide() end
+ local surface=frame:CreateTexture(nil,"BACKGROUND",nil,1); surface:SetPoint("TOPLEFT",5,-26); surface:SetPoint("BOTTOMRIGHT",-5,5); surface:SetColorTexture(.12,.085,.06,1)
+ tinsert(UISpecialFrames,"ElostirionReference")
  if frame.SetTitle then frame:SetTitle("Elostirion | Character Reference") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
- frame:SetScript("OnDragStart",function(self) self:StartMoving() end)
+ frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end)
  frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); local p,_,r,x,y=self:GetPoint(); prefs.position={p,r,x,y} end)
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
- local navScroll=CreateFrame("ScrollFrame",nil,frame,"UIPanelScrollFrameTemplate")
- navScroll:SetPoint("TOPLEFT",15,-65); navScroll:SetSize(170,445)
- local nav=CreateFrame("Frame",nil,navScroll); nav:SetSize(155,445); navScroll:SetScrollChild(nav)
- local navbg=nav:CreateTexture(nil,"BACKGROUND"); navbg:SetAllPoints(); navbg:SetColorTexture(.08,.06,.04,.75)
- local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
- status:SetPoint("TOPLEFT",200,-67); status:SetWidth(505); status:SetJustifyH("LEFT")
- local function column(parent,x,y,w,value)
-  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); return t
+ local function pane(x,y,w,h,paper)
+  local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
+  border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
+  border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
+  border:SetBackdropColor(paper and .19 or .10,paper and .135 or .075,paper and .09 or .05,1); border:SetBackdropBorderColor(.58,.42,.24,1)
+  local scroll=CreateFrame("ScrollFrame",nil,border,"UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
+  local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
+  return scroll,child
  end
- column(frame,205,-92,205,"Trainer"); column(frame,415,-92,185,"Title"); column(frame,610,-92,90,"Coordinates")
- local scroll=CreateFrame("ScrollFrame",nil,frame,"UIPanelScrollFrameTemplate")
- scroll:SetPoint("TOPLEFT",200,-112); scroll:SetPoint("BOTTOMRIGHT",-35,20)
- local content=CreateFrame("Frame",nil,scroll); content:SetSize(505,1); scroll:SetScrollChild(content)
+ local navScroll,nav=pane(15,-65,190,445,false)
+ local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+ status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
+ local function column(parent,x,y,w,value)
+  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); t:SetFont(STANDARD_TEXT_FONT,14,""); t:SetShadowOffset(0,0); return t
+ end
+ column(frame,228,-92,190,"Trainer"); column(frame,420,-92,165,"Title"); column(frame,590,-92,110,"Coordinates")
+ local scroll,content=pane(215,-112,510,398,true)
  local rows,buttons={},{}
  local class=UnitClass("player")
  selected=class
@@ -96,13 +104,13 @@ local function make()
    n=n+1
    local b=buttons[n]
    if not b then
-    b=CreateFrame("Button",nil,nav); b:SetSize(150,21)
+    b=CreateFrame("Button",nil,nav); b:SetSize(150,24)
     b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.65,.48,.12,.4)
     b.label=column(b,7,-3,140,"")
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     buttons[n]=b
    end
-   b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+22
+   b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+25
    b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
    b.bg:SetShown(choice~=nil and choice==selected)
    b:SetScript("OnClick",action or function() selected=choice; refresh() end)
@@ -116,7 +124,7 @@ local function make()
   if count==0 then entry("None detected",nil,nil,true) end
   entry(otherExpanded and "- Other professions" or "+ Other professions",nil,function() otherExpanded=not otherExpanded; buildNav() end,true)
   if otherExpanded then for _,name in ipairs(professions) do if not known[name] then entry(name,name) end end end
-  nav:SetHeight(math.max(445,y+5))
+  nav:SetHeight(math.max(429,y+5))
  end
  refresh=function()
   buildNav()
@@ -129,15 +137,15 @@ local function make()
    index=index+1
    local row=rows[index]
    if not row then
-    row=CreateFrame("Button",nil,content); row:SetSize(505,23)
+    row=CreateFrame("Button",nil,content); row:SetSize(474,26)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
-    row.name=column(row,5,-4,205,"")
-    row.detail=column(row,215,-4,185,"")
-    row.coords=column(row,410,-4,90,"")
+    row.name=column(row,5,-4,185,"")
+    row.detail=column(row,192,-4,165,"")
+    row.coords=column(row,362,-4,110,"")
     row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(.35,.25,.12,.5)
     rows[index]=row
    end
-   row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); y=y+24
+   row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); y=y+27
    row:Show(); return row
   end
   for _,v in ipairs(data) do
@@ -147,10 +155,10 @@ local function make()
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
-   row.name:SetText(v.name); row.name:SetTextColor(1,1,1)
+   row.name:SetText(v.name); row.name:SetTextColor(.94,.88,.78)
    row.detail:SetText(v.title:lower()==(selected.." Trainer"):lower() and "" or v.title)
-   row.detail:SetTextColor(.85,.85,.85)
-   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(1,.82,.3)
+   row.detail:SetTextColor(.79,.72,.61)
+   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(.62,.79,.94)
    row.band:Hide(); row:EnableMouse(true)
    local location=v
    row:SetScript("OnClick",function() if ElostirionShowReferenceLocation then ElostirionShowReferenceLocation(location.map,location.x,location.y) end end)
