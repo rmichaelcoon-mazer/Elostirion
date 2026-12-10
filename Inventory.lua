@@ -8,7 +8,7 @@ local function scales()
 end
 function ElostirionInventoryOptions(page,db)
  local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',20,-90); label:SetText('Specialization')
- local d=CreateFrame('Frame','ElostirionInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280)
+ local d=ElostirionUI.control('Frame','ElostirionInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280)
  local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-245); hint:SetWidth(470); hint:SetJustifyH('LEFT')
  local function refresh()
   local list=scales(); local selected
@@ -19,8 +19,8 @@ function ElostirionInventoryOptions(page,db)
  UIDropDownMenu_Initialize(d,function()
   for _,s in ipairs(scales()) do local choice=s; local info=UIDropDownMenu_CreateInfo(); info.text=choice.name; info.checked=db.inventoryScale==choice.key; info.func=function() db.inventoryScale=choice.key; refresh() end; UIDropDownMenu_AddButton(info) end
  end)
- local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-205); q.text:SetText('Show quest reward comparisons'); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
- local mode=CreateFrame('Frame','ElostirionGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280)
+ local q=ElostirionUI.control('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-205); q.text:SetText('Show quest reward comparisons'); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
+ local mode=ElostirionUI.control('Frame','ElostirionGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280)
  local modes={solo='Solo Leveling',dungeon='Dungeon',raid='Raid'}
  local function syncMode() UIDropDownMenu_SetText(mode,modes[db.gearMode] or modes.solo) end
  UIDropDownMenu_Initialize(mode,function()
@@ -28,7 +28,7 @@ function ElostirionInventoryOptions(page,db)
  end)
  page:HookScript('OnShow',syncMode); syncMode()
  local function merchantOption(label,key,y,default)
-  local c=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label)
+  local c=ElostirionUI.control('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
   c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and ElostirionRefreshRecipeMarks then ElostirionRefreshRecipeMarks() end end); page:HookScript('OnShow',sync); sync()
  end
