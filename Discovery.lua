@@ -551,7 +551,7 @@ local function make()
  frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- local surface=frame:CreateTexture(nil,"BACKGROUND",nil,1); surface:SetPoint("TOPLEFT",5,-26); surface:SetPoint("BOTTOMRIGHT",-5,5); surface:SetColorTexture(.12,.085,.06,1)
+ ElostirionUI.surface(frame)
  if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"ElostirionDiscovery")
@@ -662,26 +662,17 @@ local function make()
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
  local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-137); rule:SetPoint("TOPRIGHT",-20,-137); rule:SetHeight(1)
- local function pane(name,x,y,w,h,paper)
-  local border=CreateFrame("Frame",nil,frame,"BackdropTemplate")
-  border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
-  border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
-  border:SetBackdropColor(paper and .19 or .10,paper and .135 or .075,paper and .09 or .05,1); border:SetBackdropBorderColor(.58,.42,.24,1)
-  local scroll=CreateFrame("ScrollFrame",name,border,"UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT",8,-8); scroll:SetPoint("BOTTOMRIGHT",-28,8)
-  local child=CreateFrame("Frame",nil,scroll); child:SetSize(w-36,1); scroll:SetScrollChild(child)
-  return scroll,child
- end
+ local function pane(name,x,y,w,h,paper) return ElostirionUI.pane(frame,name,x,y,w,h,paper) end
  local scroll,child=pane("ElostirionDiscoveryScroll",20,-147,350,438)
  local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-147,500,438,true)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
-  font:SetFont(STANDARD_TEXT_FONT,size,""); font:SetShadowOffset(0,0)
+  ElostirionUI.ink(font,size)
  end
  ink(heading,19)
  heading:SetTextColor(1,.82,.48); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
- ink(category,12); category:SetTextColor(.79,.72,.61); category:SetWidth(448); category:SetJustifyH("LEFT")
+ ink(category,12); category:SetTextColor(unpack(ElostirionUI.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
  local lines={}
  body:Hide()
@@ -701,12 +692,12 @@ local function make()
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",body,"TOPLEFT",indent or 0,-y)
    row:SetWidth(448-(indent or 0)); row.text:SetText(value)
-   row.text:SetTextColor(.94,.88,.78)
+   row.text:SetTextColor(unpack(ElostirionUI.colors.body))
    row:SetHeight(math.max(16,row.text:GetStringHeight()))
    row:EnableMouse(action~=nil); row:SetScript("OnClick",action)
    row:SetScript("OnEnter",action and function(self) self.text:SetTextColor(1,1,1) end or nil)
-   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(.62,.79,.94) end or nil)
-   if action then row.text:SetTextColor(.62,.79,.94) end
+   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(unpack(ElostirionUI.colors.link)) end or nil)
+   if action then row.text:SetTextColor(unpack(ElostirionUI.colors.link)) end
    row:Show(); y=y+row:GetHeight()+7
   end
   for line in (value.."\n"):gmatch("(.-)\n") do
@@ -727,7 +718,7 @@ local function make()
   end
   return y
  end
- ink(body,14); body:SetTextColor(.94,.88,.78); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ ink(body,14); body:SetTextColor(unpack(ElostirionUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
  local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
  label(frame,"GameFontNormal",20,-108,"Search")
@@ -794,8 +785,8 @@ local function make()
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
   b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(.29,.19,.105,1); b.chapter:Hide()
-  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(.65,.45,.18,.55); b.selected:Hide()
+  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(unpack(ElostirionUI.colors.chapter)); b.chapter:Hide()
+  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(unpack(ElostirionUI.colors.selected)); b.selected:Hide()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
