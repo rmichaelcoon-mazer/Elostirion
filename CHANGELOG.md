@@ -1,3 +1,8 @@
+## 1.0.0
+- Rename Elostirion to Evergreen, including saved variables and updater.
+- Enable quest sparkles by default; group frames and nameplates opt-in.
+- Preserve existing functionality and move the legacy installation outside AddOns during upgrade.
+
 ## 0.7.1
 - Remove the enemy nameplate module and its settings; leave nameplates to dedicated addons.
 - Preserve healing frames, inventory, map and Quest Discovery.
