@@ -77,11 +77,11 @@ local function unitButton(parent,name,fake)
  return b
 end
 local function styleRow(b,dark,raid,width,height)
- b.dark=dark
+ b.dark=dark; b.raid=raid; b.partyEffects=dark and not raid
  local left=dark and 5 or 1
- local right=dark and 70 or 1
+ local right=dark and (raid and 86 or 5) or 1
  -- Reserve a separate effect lane inside the row footprint.
- b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,dark and -5 or -1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,dark and 10 or 9)
+ b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,b.partyEffects and -34 or (dark and -5 or -1)); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,dark and 10 or 9)
  b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,2); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,2); b.power:SetHeight(dark and 5 or 7)
  local tex=dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8'
  b.hp:SetStatusBarTexture(tex); b.power:SetStatusBarTexture(tex)
@@ -94,7 +94,7 @@ local function styleRow(b,dark,raid,width,height)
  else
   b.nameText:SetPoint('LEFT',4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0); b.value:SetPoint('RIGHT',-5,0); b.role:SetPoint('LEFT',3,0)
  end
- for _,a in ipairs({b.auras or false,b.hots or false}) do if a then a:ClearAllPoints(); if a==b.auras then a:SetPoint('TOPRIGHT',b,'TOPRIGHT',-2,-2) else a:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,dark and 2 or 9) end end end
+ for _,a in ipairs({b.auras or false,b.hots or false}) do if a then a:ClearAllPoints(); if a==b.auras then a:SetPoint('TOPRIGHT',b,'TOPRIGHT',-2,-2) elseif b.partyEffects then a:SetPoint('BOTTOMLEFT',b,'TOPLEFT',5,-31) else a:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,dark and 2 or 9) end end end
 end
 local function spells()
  local out,seen={},{}; local book=BOOKTYPE_SPELL or 'spell'
@@ -171,22 +171,29 @@ end
 -- Native aura filtering and duration binding avoid arithmetic on secret values.
 local hotRanks={139,6074,6075,6076,6077,6078,10927,10928,10929,25315,774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858,740,8918,9862,9863,33763,48438,61295}
 local hotIDs={}; for _,id in ipairs(hotRanks) do hotIDs[id]=true end
+local partyIDs={}; for id in pairs(hotIDs) do partyIDs[id]=true end
+for _,id in ipairs({1126,5232,6756,5234,8907,9884,9885,21849,21850,467,782,1075,8914,9756,9910,1243,1244,1245,2791,10937,10938,21562,21564,1459,1460,1461,10156,10157,23028}) do partyIDs[id]=true end
 configureHots=function(b,u)
  if not u then if b.hots then b.hots:Hide() end; return end
  local ok,err=pcall(function()
-  local c=b.hots
+  local mode=b.partyEffects and 'party' or (b.dark and 'raid' or 'compact')
+  local size=mode=='party' and 28 or (mode=='raid' and 20 or 16)
+  b.hotContainers=b.hotContainers or {}
+  if b.hots then b.hots:Hide() end
+  local c=b.hotContainers[mode]
   if not c then
-   c=CreateFrame('AuraContainer',nil,b,'CustomAuraContainerTemplate'); b.hots=c; c:Hide()
+   c=CreateFrame('AuraContainer',nil,b,'CustomAuraContainerTemplate'); b.hotContainers[mode]=c; c:Hide()
    c:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,b.dark and 2 or 9); c:SetFrameLevel(b:GetFrameLevel()+12)
    if c.SetMouseClickEnabled then c:SetMouseClickEnabled(false) end
    if c.SetMouseMotionEnabled then c:SetMouseMotionEnabled(false) end
-   if c.SetFlowLayoutAnchorPoint then c:SetFlowLayoutAnchorPoint('BOTTOMRIGHT') end
-   if c.SetFlowLayoutGrowthDirection and AnchorUtil and AnchorUtil.FlowDirection then c:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Left,AnchorUtil.FlowDirection.Up) end
+   if c.SetFlowLayoutAnchorPoint then c:SetFlowLayoutAnchorPoint(mode=='party' and 'BOTTOMLEFT' or 'BOTTOMRIGHT') end
+   if c.SetFlowLayoutGrowthDirection and AnchorUtil and AnchorUtil.FlowDirection then c:SetFlowLayoutGrowthDirection(mode=='party' and AnchorUtil.FlowDirection.Right or AnchorUtil.FlowDirection.Left,AnchorUtil.FlowDirection.Up) end
   end
+  b.hots=c; c:ClearAllPoints(); if b.partyEffects then c:SetPoint('BOTTOMLEFT',b,'TOPLEFT',5,-31) else c:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,b.dark and 2 or 9) end
   c:SetUnit(u)
-  if not b.hotReady then
-   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=4,layout={elementWidth=16,elementHeight=16,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=hotIDs},initializeFrame=function(btn)
-    btn:SetSize(16,16)
+  if not c.eloReady then
+   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=mode=='party' and 4 or 4,layout={elementWidth=size,elementHeight=size,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=mode=='party' and partyIDs or hotIDs},initializeFrame=function(btn)
+    btn:SetSize(size,size)
     if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
     if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
     if not btn.eloHotIcon then btn.eloHotIcon=btn:CreateTexture(nil,'ARTWORK'); btn.eloHotIcon:SetAllPoints() end
@@ -195,7 +202,7 @@ configureHots=function(b,u)
      local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetAllPoints(btn); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(true) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
      btn:SetDurationCooldown(cd); btn.eloHotCD=cd
     end
-   end}); b.hotReady=true
+   end}); c.eloReady=true
   end
   c:SetEnabled(true); c:Show()
  end)
@@ -210,7 +217,7 @@ previewEffects=function(b,i,h)
    local cd=CreateFrame('Cooldown',nil,f,'CooldownFrameTemplate'); cd:SetAllPoints(); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end; f.cd=cd; b.previewHots[j]=f
   end
  end
- for j,f in ipairs(b.previewHots) do f:ClearAllPoints(); f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*17,b.dark and 2 or 9); if i%3==2 and j==1 or i%5==3 then f:Show(); f.cd:SetCooldown(GetTime()-j*3,15) else f:Hide() end end
+ for j,f in ipairs(b.previewHots) do local size=b.partyEffects and 28 or (b.dark and 20 or 16); f:SetSize(size,size); f:ClearAllPoints(); if b.partyEffects then f:SetPoint('TOPLEFT',b,'TOPLEFT',5+(j-1)*(size+1),-3) else f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*(size+1),b.dark and 2 or 9) end; if i%3==2 and j==1 or i%5==3 then f:Show(); f.cd:SetCooldown(GetTime()-j*3,15) else f:Hide() end end
  b.incoming:Hide(); if i%3==2 and h<1 then local w=b.hp:GetWidth(); b.incoming:ClearAllPoints(); b.incoming:SetPoint('LEFT',b.hp,'LEFT',w*h,0); b.incoming:SetHeight(b.hp:GetHeight()); b.incoming:SetWidth(w*math.min(.22,1-h)); b.incoming:Show() end
  for j,t in ipairs(b.icons) do t:Hide(); if i%5==3 and j<=2 then t:ClearAllPoints(); t:SetPoint('TOPRIGHT',b,'TOPRIGHT',-3-(j-1)*16,-2); t:SetTexture(j==1 and 'Interface\\Icons\\Spell_Shadow_CurseOfTounges' or 'Interface\\Icons\\Spell_Nature_NullifyDisease'); t:Show() end end
 end
@@ -257,7 +264,7 @@ end
 
 local function roster()
  if combat() then pending=true; return end
- local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and db.darkRaidHeight or db.darkHeight end
+ local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(64,db.darkHeight); if not raid then width=math.max(210,width) end end
  if activeLayout~=mode then local p=db[raid and 'raidPos' or 'groupPos']; panel:ClearAllPoints(); panel:SetPoint(p[1],UIParent,p[2],p[3],p[4]); activeLayout=mode end
  local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); if panel.SetBackdropColor then panel:SetBackdropColor(.08,.07,.05,db.locked and 0 or .95); panel:SetBackdropBorderColor(1,1,1,db.locked and 0 or 1) end
  local units={}; if IsInRaid and IsInRaid() then for i=1,GetNumGroupMembers() do units[#units+1]='raid'..i end else units[1]='player'; for i=1,4 do if UnitExists('party'..i) then units[#units+1]='party'..i end end end
