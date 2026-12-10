@@ -19,7 +19,7 @@ local roles={
  {9,1,"Affliction","caster",{SpellCritRating=.5}}, {9,2,"Demonology","caster",{Stamina=.4}}, {9,3,"Destruction","caster",{SpellCritRating=1.2}},
  {1,1,"Arms","melee",{ArmorPenetration=.8}}, {1,2,"Fury","melee",{CritRating=1.3}}, {1,3,"Protection","tank",{}}
 }
-ElostirionWeights={}
+EvergreenWeights={}
 for _,r in ipairs(roles) do
  local profiles={}
  for _,mode in ipairs({"solo","dungeon","raid"}) do
@@ -50,5 +50,5 @@ for _,r in ipairs(roles) do
   w.Hp5=mode=="solo" and .5 or .1
   profiles[mode]=w
  end
- ElostirionWeights[r[1]..":"..r[2]]={class=r[1],id=r[2],name=r[3],profiles=profiles,weights=profiles.solo}
+ EvergreenWeights[r[1]..":"..r[2]]={class=r[1],id=r[2],name=r[3],profiles=profiles,weights=profiles.solo}
 end
