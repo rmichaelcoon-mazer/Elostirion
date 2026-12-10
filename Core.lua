@@ -2,6 +2,7 @@ local E = CreateFrame('Frame')
 local db, panel, settings, tank, pending
 local rows, selectors, previews = {}, {}, {}
 local previewMode=false
+local previewRaidSize=40
 local activeLayout, groupHeader, resizeHandle, resizing
 local function layoutKey() return (previewMode=="raid" or (not previewMode and IsInRaid and IsInRaid())) and "raid" or "party" end
 local tankHeader, tankResize, tankPreview, tankDrag
@@ -274,11 +275,11 @@ local function roster()
  for i,b in ipairs(previews) do
   local col=math.floor((i-1)/5); local row=(i-1)%5
   b:ClearAllPoints(); b:SetPoint('TOPLEFT',panel,'TOPLEFT',5+col*(width+7),-top-row*(height+1)); b:SetSize(width,height); styleRow(b,dark,raid,width,height)
-  if previewMode and i<=(raid and 40 or 5) then
+  if previewMode and i<=(raid and previewRaidSize or 5) then
    local cast={{'Boromir','WARRIOR','RAGE','T'},{'Elrond','PRIEST','MANA','H'},{'Legolas','HUNTER','MANA',''},{'Mithrandir','MAGE','MANA',''},{'Gimli','WARRIOR','RAGE',''},{'Glorfindel','PALADIN','MANA','T'},{'Aiwendil','DRUID','MANA','H'},{'Beorn','DRUID','ENERGY',''},{'Beren','ROGUE','ENERGY',''},{'Alatar','MAGE','MANA',''},{'Hurin','WARRIOR','RAGE','T'},{'Melian','PRIEST','MANA','H'},{'Mablung','HUNTER','MANA',''},{'Pallando','MAGE','MANA',''},{'Turin','WARRIOR','RAGE',''},{'Ecthelion','WARRIOR','RAGE','T'},{'Galadriel','PRIEST','MANA','H'},{'Beleg','HUNTER','MANA',''},{'Luthien','MAGE','MANA',''},{'Frodo','ROGUE','ENERGY',''},{'Fingolfin','WARRIOR','RAGE','T'},{'Idril','PRIEST','MANA','H'},{'Haldir','HUNTER','MANA',''},{'Curunir','MAGE','MANA',''},{'Samwise','ROGUE','ENERGY',''},{'Elendil','PALADIN','MANA','T'},{'Arwen','PRIEST','MANA','H'},{'Faramir','HUNTER','MANA',''},{'Finrod','PALADIN','MANA',''},{'Peregrin','ROGUE','ENERGY',''},{'Thorin','WARRIOR','RAGE','T'},{'Este','PRIEST','MANA','H'},{'Bard','HUNTER','MANA',''},{'Feanor','MAGE','MANA',''},{'Meriadoc','ROGUE','ENERGY',''},{'Aragorn','PALADIN','MANA','T'},{'Yavanna','DRUID','MANA','H'},{'Orophin','HUNTER','MANA',''},{'Sauron','WARLOCK','MANA',''},{'Snaga','ROGUE','ENERGY',''}}; local p=cast[i]; local health={1,.62,.84,.37,.93,.76,.45,.98}; local j=(i-1)%8+1; classTint(b,p[2]); local color=PowerBarColor and PowerBarColor[p[3]]; powerTint(b,color); roleIcon(b,p[4]); b.nameText:SetText(p[1]); b.value:SetText(math.floor(health[j]*100)..'%'); b.hp:SetValue(health[j]); b.power:SetValue(({.8,.4,.65,.9,.55})[(i-1)%5+1]); b:Show(); previewEffects(b,i,health[j])
   else b:Hide() end
  end
- local count=previewMode and (raid and 40 or 5) or #units
+ local count=previewMode and (raid and previewRaidSize or 5) or #units
  local cols=math.max(1,math.ceil(count/5)); local nr=math.max(1,math.min(5,count)); panel:SetSize(cols*width+(cols-1)*7+10,nr*height+(nr-1)+top+5); resizeHandle:SetShown(not db.locked)
  local tp=tank:GetParent(); local th=db.locked and 4 or 24
  tankHeader:SetShown(not db.locked); tankResize:SetShown(not db.locked)
@@ -421,8 +422,16 @@ local function makeSettings()
  UIDropDownMenu_Initialize(d,function() local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}; for _,s in ipairs(spells()) do options[#options+1]=s end; for _,v in ipairs(options) do local choice=v; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=(db.bindings[k] or 'Unassigned')==choice; info.func=function() if combat() then say('Bindings cannot change in combat.'); return end; db.bindings[k]=choice; UIDropDownMenu_SetText(d,choice); roster() end; UIDropDownMenu_AddButton(info) end end)
  end end
  local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
- local testButtons={}
- for i,mode in ipairs({'off','party','raid'}) do local test=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); test:SetSize(110,25); test:SetPoint('BOTTOMLEFT',20+(i-1)*115,57); test:SetText(({off='Preview off',party='Test party',raid='Test raid'})[mode]); testButtons[mode]=test; test:SetScript('OnClick',function() if combat() then say('Test mode cannot change in combat.'); return end; previewMode=mode~='off' and mode or false; roster() end) end
+ local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
+ local pd=CreateFrame('Frame','ElostirionPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
+ UIDropDownMenu_Initialize(pd,function()
+  for _,n in ipairs({0,5,10,15,20,25,40}) do
+   local size=n; local label=size==0 and 'Preview off' or (size==5 and 'Party (5)' or 'Raid ('..size..')')
+   local info=UIDropDownMenu_CreateInfo(); info.text=label; info.checked=(size==0 and not previewMode) or (size==5 and previewMode=='party') or (size>5 and previewMode=='raid' and previewRaidSize==size)
+   info.func=function() if combat() then say('Test mode cannot change in combat.'); return end; previewMode=size==0 and false or (size==5 and 'party' or 'raid'); if size==0 then previewMode=false end; if size>5 then previewRaidSize=size end; UIDropDownMenu_SetText(pd,label); roster() end
+   UIDropDownMenu_AddButton(info)
+  end
+ end)
  local mapPage=pages[2]
  checkbox(mapPage,'Enable map reference',14,-40,'mapEnabled')
  local sparkle=checkbox(mapPage,'Enable quest object sparkles',14,-175,'questSparkles',function()
