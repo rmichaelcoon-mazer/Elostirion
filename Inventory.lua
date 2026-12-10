@@ -464,3 +464,33 @@ recipeEvents:SetScript("OnEvent",function(_,event)
 end)
 
 ElostirionRefreshRecipeMarks=queueRecipeRefresh
+
+-- Temporary explicit merchant diagnostic; does not alter merchant items.
+SLASH_ELORECIPESCAN1="/elorecipe"
+SlashCmdList.ELORECIPESCAN=function()
+ local ok,err=pcall(function()
+  local db=ElostirionDB or {}
+  print("Elo recipe: inventory="..tostring(db.inventoryEnabled).." enabled="..tostring(db.knownRecipes))
+  if not MerchantFrame or not MerchantFrame:IsShown() then print("Open a merchant first."); return end
+  print("Merchant: tab="..tostring(MerchantFrame.selectedTab).." page="..tostring(MerchantFrame.page).." count="..tostring(GetMerchantNumItems()))
+  for i=1,math.min(2,GetMerchantNumItems()) do
+   local row=_G["MerchantItem"..i]
+   local button=_G["MerchantItem"..i.."ItemButton"]
+   print("Slot "..i..": row="..tostring(row~=nil).." button="..tostring(button~=nil).." visible="..tostring(button and button:IsVisible()))
+   recipeScan:SetOwner(UIParent,"ANCHOR_NONE")
+   recipeScan:ClearLines()
+   recipeScan:SetMerchantItem(((MerchantFrame.page or 1)-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i)
+   print("Scan lines: "..recipeScan:NumLines())
+   for j=1,recipeScan:NumLines() do
+    local line=_G["ElostirionRecipeScanTextLeft"..j]
+    print(j..": "..tostring(line and line:GetText()))
+   end
+   recipeScan:Hide()
+   print("Marker: "..tostring(recipeMarks[i] and recipeMarks[i]:IsShown()))
+  end
+  local success,why=pcall(refreshRecipeMarks)
+  print("Refresh: "..tostring(success).." "..tostring(why or ""))
+ end)
+ recipeScan:Hide()
+ if not ok then print("Elo recipe error: "..tostring(err)) end
+end
