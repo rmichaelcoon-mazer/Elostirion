@@ -223,14 +223,12 @@ previewEffects=function(b,i,h)
  for j,t in ipairs(b.icons) do t:Hide(); if i%5==3 and j<=2 then t:ClearAllPoints(); t:SetPoint('TOPRIGHT',b,'TOPRIGHT',-3-(j-1)*16,-2); t:SetTexture(j==1 and 'Interface\\Icons\\Spell_Shadow_CurseOfTounges' or 'Interface\\Icons\\Spell_Nature_NullifyDisease'); t:Show() end end
 end
 local function bind(b)
+ b:SetAttribute('checkselfcast',false); b:SetAttribute('checkfocuscast',false)
  for _,m in ipairs(mods) do for i=1,3 do
   local k=m..i; local v=db.bindings[k]; local n=({1,3,2})[i]
   for _,attr in ipairs({'type','spell','helpbutton','harmbutton','type-target','macrotext'}) do b:SetAttribute(m..attr..n,nil) end
   if v=='Target unit' then
-   b:SetAttribute(m..'helpbutton'..n,'target'..n)
-   b:SetAttribute(m..'harmbutton'..n,'target'..n)
    b:SetAttribute(m..'type'..n,'target')
-   b:SetAttribute(m..'type-target'..n,'target')
   elseif v=='Set Focus' then b:SetAttribute(m..'type'..n,'focus')
   elseif v=='Clear Focus' then b:SetAttribute(m..'type'..n,'macro'); b:SetAttribute(m..'macrotext'..n,'/clearfocus')
   elseif v=='Unit menu' then b:SetAttribute(m..'type'..n,'togglemenu')
@@ -448,7 +446,12 @@ local function makeSettings()
  selectTab(1)
 end
 local function init()
- EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ if not db.frameWidths101 then
+  if db.darkWidth==220 then db.darkWidth=260 end
+  if db.darkRaidWidth==170 then db.darkRaidWidth=200 end
+  db.frameWidths101=true
+ end
  panel=frame('EvergreenGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Evergreen'); groupHeader=h; movable(panel,'groupPos',h)
  resizeHandle=CreateFrame('Button',nil,panel); resizeHandle:SetSize(14,14); resizeHandle:SetPoint('BOTTOMRIGHT',-1,1); resizeHandle:SetFrameLevel(panel:GetFrameLevel()+10); resizeHandle:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); resizeHandle:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); resizeHandle:EnableMouse(true)
  resizeHandle:SetScript('OnMouseDown',function(_,button)
