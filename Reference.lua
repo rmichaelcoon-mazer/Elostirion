@@ -58,42 +58,105 @@ local function make()
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
- local dropdown=CreateFrame("Frame","ElostirionReferenceSubject",frame,"UIDropDownMenuTemplate")
- dropdown:SetPoint("TOPLEFT",5,-60); UIDropDownMenu_SetWidth(dropdown,200)
+ local navScroll=CreateFrame("ScrollFrame",nil,frame,"UIPanelScrollFrameTemplate")
+ navScroll:SetPoint("TOPLEFT",15,-65); navScroll:SetSize(170,445)
+ local nav=CreateFrame("Frame",nil,navScroll); nav:SetSize(155,445); navScroll:SetScrollChild(nav)
+ local navbg=nav:CreateTexture(nil,"BACKGROUND"); navbg:SetAllPoints(); navbg:SetColorTexture(.08,.06,.04,.75)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
- status:SetPoint("TOPLEFT",20,-103); status:SetWidth(680); status:SetJustifyH("LEFT")
+ status:SetPoint("TOPLEFT",200,-67); status:SetWidth(505); status:SetJustifyH("LEFT")
+ local function column(parent,x,y,w,value)
+  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); return t
+ end
+ column(frame,205,-92,205,"Trainer"); column(frame,415,-92,185,"Title"); column(frame,610,-92,90,"Coordinates")
  local scroll=CreateFrame("ScrollFrame",nil,frame,"UIPanelScrollFrameTemplate")
- scroll:SetPoint("TOPLEFT",20,-130); scroll:SetPoint("BOTTOMRIGHT",-35,20)
- local content=CreateFrame("Frame",nil,scroll); content:SetSize(680,1); scroll:SetScrollChild(content)
- local rows={}
- selected=prefs.subject or UnitClass("player")
+ scroll:SetPoint("TOPLEFT",200,-112); scroll:SetPoint("BOTTOMRIGHT",-35,20)
+ local content=CreateFrame("Frame",nil,scroll); content:SetSize(505,1); scroll:SetScrollChild(content)
+ local rows,buttons={},{}
+ local class=UnitClass("player")
+ selected=class
+ local otherExpanded=false
+ local function learned()
+  local known={}
+  if GetProfessions and GetProfessionInfo then
+   local a,b,c,d,e,f=GetProfessions()
+   for _,id in pairs({a,b,c,d,e,f}) do local name=GetProfessionInfo(id); if name then known[name]=true end end
+  end
+  if GetNumSkillLines and GetSkillLineInfo then
+   for i=1,GetNumSkillLines() do
+    local name,header,_,rank=GetSkillLineInfo(i)
+    if name and not header and (rank or 0)>0 then known[name]=true end
+   end
+  end
+  return known
+ end
+ local function buildNav()
+  for _,b in ipairs(buttons) do b:Hide() end
+  local n,y=0,8
+  local function entry(label,choice,action,header)
+   n=n+1
+   local b=buttons[n]
+   if not b then
+    b=CreateFrame("Button",nil,nav); b:SetSize(150,21)
+    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.65,.48,.12,.4)
+    b.label=column(b,7,-3,140,"")
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+    buttons[n]=b
+   end
+   b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+22
+   b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
+   b.bg:SetShown(choice~=nil and choice==selected)
+   b:SetScript("OnClick",action or function() selected=choice; refresh() end)
+   b:EnableMouse(not header or action~=nil); b:Show()
+  end
+  local known=learned()
+  entry("Class",nil,nil,true); entry(class,class)
+  entry("Learned professions",nil,nil,true)
+  local count=0
+  for _,name in ipairs(professions) do if known[name] then entry(name,name); count=count+1 end end
+  if count==0 then entry("None detected",nil,nil,true) end
+  entry(otherExpanded and "- Other professions" or "+ Other professions",nil,function() otherExpanded=not otherExpanded; buildNav() end,true)
+  if otherExpanded then for _,name in ipairs(professions) do if not known[name] then entry(name,name) end end end
+  nav:SetHeight(math.max(445,y+5))
+ end
  refresh=function()
+  buildNav()
   for _,row in ipairs(rows) do row:Hide() end
-  UIDropDownMenu_SetText(dropdown,selected)
   local ok,data,err=pcall(records,selected)
   if not ok then status:SetText("Trainer data unavailable: "..tostring(data)); return end
-  status:SetText(err or (#data.." locations | Current zone first | Click a location to open map"))
-  for i,v in ipairs(data) do
-   local row=rows[i]
+  status:SetText(err or (selected.." | "..#data.." locations | Click to open map"))
+  local index,y,last=0,0,nil
+  local function rowAt()
+   index=index+1
+   local row=rows[index]
    if not row then
-    row=CreateFrame("Button",nil,content); row:SetSize(675,38)
-    row:SetPoint("TOPLEFT",0,-(i-1)*40)
+    row=CreateFrame("Button",nil,content); row:SetSize(505,23)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
-    row.name=row:CreateFontString(nil,"OVERLAY","GameFontNormal"); row.name:SetPoint("TOPLEFT",5,-3)
-    row.detail=row:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); row.detail:SetPoint("BOTTOMLEFT",5,4)
-    rows[i]=row
+    row.name=column(row,5,-4,205,"")
+    row.detail=column(row,215,-4,185,"")
+    row.coords=column(row,410,-4,90,"")
+    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(.35,.25,.12,.5)
+    rows[index]=row
    end
-   row.name:SetText(v.name.."  |  "..v.title)
-   row.detail:SetText(string.format("%s (%.1f, %.1f)",v.zone,v.x,v.y))
+   row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); y=y+24
+   row:Show(); return row
+  end
+  for _,v in ipairs(data) do
+   if v.zone~=last then
+    local row=rowAt(); last=v.zone
+    row.name:SetText(v.zone); row.name:SetTextColor(1,.82,.3)
+    row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
+   end
+   local row=rowAt()
+   row.name:SetText(v.name); row.name:SetTextColor(1,1,1)
+   row.detail:SetText(v.title:lower()==(selected.." Trainer"):lower() and "" or v.title)
+   row.detail:SetTextColor(.85,.85,.85)
+   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(1,.82,.3)
+   row.band:Hide(); row:EnableMouse(true)
    local location=v
    row:SetScript("OnClick",function() if ElostirionShowReferenceLocation then ElostirionShowReferenceLocation(location.map,location.x,location.y) end end)
-   row:Show()
   end
-  content:SetHeight(math.max(1,#data*40)); scroll:SetVerticalScroll(0)
+  content:SetHeight(math.max(1,y)); scroll:SetVerticalScroll(0)
  end
- UIDropDownMenu_Initialize(dropdown,function()
-  for _,name in ipairs(choices()) do local choice=name; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=selected==choice; info.func=function() selected=choice; prefs.subject=choice; refresh() end; UIDropDownMenu_AddButton(info) end
- end)
  frame:Hide()
 end
 function ElostirionToggleReference()
