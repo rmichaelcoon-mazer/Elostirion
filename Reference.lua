@@ -2,10 +2,10 @@ local frame, refresh, selected
 local capturing=false
 local trainerOpen=false
 local function catalogue()
- ElostirionAbilityDB=ElostirionAbilityDB or {}
+ EvergreenAbilityDB=EvergreenAbilityDB or {}
  local _,class=UnitClass("player")
- ElostirionAbilityDB[class]=ElostirionAbilityDB[class] or {}
- return ElostirionAbilityDB[class]
+ EvergreenAbilityDB[class]=EvergreenAbilityDB[class] or {}
+ return EvergreenAbilityDB[class]
 end
 local function capture()
  if capturing or not trainerOpen or not C_Trainer or not Enum.TrainerType or C_Trainer.GetTrainerType()~=Enum.TrainerType.General then return end
@@ -33,14 +33,14 @@ local function capture()
     local cost=GetTrainerServiceCost(i)
     local key=name.."|"..(rank or "")
     db[key]={name=name,rank=rank or "",level=level or 0,icon=icon,cost=cost}
-    ElostirionDB.abilityStatus=ElostirionDB.abilityStatus or {}
-    ElostirionDB.abilityStatus[key]={status=status,level=UnitLevel("player")}
+    EvergreenDB.abilityStatus=EvergreenDB.abilityStatus or {}
+    EvergreenDB.abilityStatus[key]={status=status,level=UnitLevel("player")}
    end
   end
  end)
  for kind,was in pairs(filters) do pcall(SetTrainerServiceTypeFilter,kind,was) end
  capturing=false
- if not ok then print("Elostirion trainer capture: "..tostring(err)) end
+ if not ok then print("Evergreen trainer capture: "..tostring(err)) end
  if frame and frame:IsShown() and selected=="__abilities" and refresh then refresh() end
 end
 local events=CreateFrame("Frame")
@@ -55,7 +55,7 @@ events:SetScript("OnEvent",function(_,event)
 end)
 local function abilityRows()
  local result={}
- local known=ElostirionDB.abilityStatus or {}
+ local known=EvergreenDB.abilityStatus or {}
  for key,v in pairs(catalogue()) do
   local state=known[key]
   local group
@@ -145,33 +145,33 @@ local function records(subject)
  return result
 end
 local function make()
- local db=ElostirionDB
+ local db=EvergreenDB
  db.reference=db.reference or {}
  local prefs=db.reference
- frame=CreateFrame("Frame","ElostirionReference",UIParent,"ButtonFrameTemplate")
+ frame=CreateFrame("Frame","EvergreenReference",UIParent,"ButtonFrameTemplate")
  frame:SetSize(740,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- ElostirionUI.surface(frame)
- tinsert(UISpecialFrames,"ElostirionReference")
- if frame.SetTitle then frame:SetTitle("Elostirion | Character Reference") end
+ EvergreenUI.surface(frame)
+ tinsert(UISpecialFrames,"EvergreenReference")
+ if frame.SetTitle then frame:SetTitle("Evergreen | Character Reference") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
  frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end)
  frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); local p,_,r,x,y=self:GetPoint(); prefs.position={p,r,x,y} end)
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
- local function pane(x,y,w,h,paper) return ElostirionUI.pane(frame,nil,x,y,w,h,paper) end
+ local function pane(x,y,w,h,paper) return EvergreenUI.pane(frame,nil,x,y,w,h,paper) end
  local navScroll,nav=pane(15,-65,190,445,false)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
  status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
  local function column(parent,x,y,w,value)
-  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); ElostirionUI.ink(t,14); return t
+  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); EvergreenUI.ink(t,14); return t
  end
  local overview=column(frame,220,-88,490,"")
- overview:SetTextColor(unpack(ElostirionUI.colors.body))
+ overview:SetTextColor(unpack(EvergreenUI.colors.body))
  local nextRank=column(frame,220,-109,490,"")
- nextRank:SetTextColor(unpack(ElostirionUI.colors.muted))
+ nextRank:SetTextColor(unpack(EvergreenUI.colors.muted))
  local col1=column(frame,228,-139,190,"Trainer"); local col2=column(frame,420,-139,165,"Title"); local col3=column(frame,590,-139,110,"Coordinates")
  local scroll,content=pane(215,-159,510,351,true)
  local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
@@ -201,7 +201,7 @@ local function make()
    local b=buttons[n]
    if not b then
     b=CreateFrame("Button",nil,nav); b:SetSize(150,24)
-    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(unpack(ElostirionUI.colors.selected))
+    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(unpack(EvergreenUI.colors.selected))
     b.label=column(b,7,-3,140,"")
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     buttons[n]=b
@@ -215,7 +215,7 @@ local function make()
   local known=learned()
   entry("Class",nil,nil,true); entry(class,class)
   entry("Abilities","__abilities")
-  entry("Class quests",nil,function() if ElostirionOpenClassQuests then ElostirionOpenClassQuests() end end)
+  entry("Class quests",nil,function() if EvergreenOpenClassQuests then EvergreenOpenClassQuests() end end)
   y=y+6; entry("Professions",nil,nil,true)
   local count=0
   for _,name in ipairs(professions) do if known[name] then entry(name,name); count=count+1 end end
@@ -264,7 +264,7 @@ local function make()
     row.name=column(row,5,-4,185,"")
     row.detail=column(row,192,-4,165,"")
     row.coords=column(row,362,-4,110,"")
-    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(unpack(ElostirionUI.colors.chapter))
+    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(unpack(EvergreenUI.colors.chapter))
     rows[index]=row
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); row:SetHeight(26); y=y+27
@@ -278,27 +278,27 @@ local function make()
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
-   row.name:SetText(v.name); row.name:SetTextColor(unpack(ElostirionUI.colors.body))
+   row.name:SetText(v.name); row.name:SetTextColor(unpack(EvergreenUI.colors.body))
    if abilities then
     row.detail:SetText(v.rank); row.coords:SetText(v.level>0 and tostring(v.level) or "-"); row.band:Hide(); row:EnableMouse(false); row:SetScript("OnClick",nil)
     local h=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8); row:SetHeight(h); y=y+h-26
    else
    local rank=v.title:match("Junior") or v.title:match("Senior") or v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
    row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
-   row.detail:SetTextColor(unpack(ElostirionUI.colors.muted))
-   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(unpack(ElostirionUI.colors.link))
+   row.detail:SetTextColor(unpack(EvergreenUI.colors.muted))
+   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(unpack(EvergreenUI.colors.link))
    local height=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8,row.coords:GetStringHeight()+8)
    row:SetHeight(height); y=y+height-26
    row.band:Hide(); row:EnableMouse(true)
    local location=v
-   row:SetScript("OnClick",function() if ElostirionShowReferenceLocation then ElostirionShowReferenceLocation(location.map,location.x,location.y) end end)
+   row:SetScript("OnClick",function() if EvergreenShowReferenceLocation then EvergreenShowReferenceLocation(location.map,location.x,location.y) end end)
    end
   end
   content:SetHeight(math.max(1,y)); scroll:SetVerticalScroll(0)
  end
  frame:Hide()
 end
-function ElostirionToggleReference()
+function EvergreenToggleReference()
  if not frame then make() end
  if frame:IsShown() then frame:Hide() else frame:Show(); refresh() end
 end
