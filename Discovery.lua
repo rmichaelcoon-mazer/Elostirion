@@ -471,12 +471,13 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
  end
  local result={}
  for _,id in ipairs(QuestDB.GetAllIds()) do
-  local level=QuestDB.questLevel(id)
+  local requiredClass=QuestDB.requiredClasses(id)
+  local level=(not classOnly or requiredClass==classMask) and QuestDB.questLevel(id)
   local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
   local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
   if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
-   and (not classOnly or QuestDB.requiredClasses(id)==classMask) and allows(QuestDB.requiredRaces(id),raceMask) and allows(QuestDB.requiredClasses(id),classMask) then
-   local name=QuestDB.name(id)
+   and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
+   if allZones then result[#result+1]=record(id) else
    local start=QuestDB.startedBy(id) or {}
    local names={}
    local localStarter=false
@@ -496,6 +497,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
    end
    if (dungeon and dungeonMatch(id)) or (not dungeon and (allZones or localStarter or (not hasStarterLocation and inZone(QuestDB.zoneOrSort(id))))) then
    result[#result+1]=record(id)
+   end
    end
   end
  end
@@ -875,7 +877,7 @@ local function make()
   if x and y and ux and uy then prefs.x=x-ux; prefs.y=y-uy end
  end
  openClassQuests=function()
-  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); low:SetNumber(1); high:SetNumber(60); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); frame:Show(); frame:Raise(); refresh()
+  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); low:SetNumber(1); high:SetNumber(60); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
  end
  frame:SetScript("OnHide",function() save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
@@ -884,7 +886,7 @@ local function make()
  frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
  frame:RegisterEvent("PLAYER_LEVEL_UP")
  frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
- frame:SetScript("OnShow",function() frame:Raise(); refresh(); C_Timer.After(0.5,function() if frame:IsShown() then refresh() end end) end); frame:Hide()
+ frame:SetScript("OnShow",function() frame:Raise(); refresh() end); frame:Hide()
 end
 function ElostirionToggleDiscovery()
  if not frame then make() end
