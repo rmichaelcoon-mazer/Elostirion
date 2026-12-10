@@ -1,26 +1,26 @@
--- Elostirion: standalone gear scoring.
+-- Evergreen: standalone gear scoring.
 local function scales()
  local list={}; local _,_,class=UnitClass('player')
- for key,s in pairs(ElostirionWeights) do
+ for key,s in pairs(EvergreenWeights) do
   if s.class==class then list[#list+1]={key=key,name=s.name,id=s.id} end
  end
  table.sort(list,function(a,b) return a.id<b.id end); return list
 end
-function ElostirionInventoryOptions(page,db)
+function EvergreenInventoryOptions(page,db)
  local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',20,-90); label:SetText('Specialization')
- local d=CreateFrame('Frame','ElostirionInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280)
+ local d=CreateFrame('Frame','EvergreenInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280)
  local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-245); hint:SetWidth(470); hint:SetJustifyH('LEFT')
  local function refresh()
   local list=scales(); local selected
   for _,s in ipairs(list) do if s.key==db.inventoryScale then selected=s end end
   UIDropDownMenu_SetText(d,selected and selected.name or 'Select specialization')
-  hint:SetText(#list==0 and 'No specialization profiles available.' or 'Elostirion gear profiles (provisional estimates). Compares supported base stats with equipped gear. Includes jewelry and weapon comparisons; special effects are not scored.')
+  hint:SetText(#list==0 and 'No specialization profiles available.' or 'Evergreen gear profiles (provisional estimates). Compares supported base stats with equipped gear. Includes jewelry and weapon comparisons; special effects are not scored.')
  end
  UIDropDownMenu_Initialize(d,function()
   for _,s in ipairs(scales()) do local choice=s; local info=UIDropDownMenu_CreateInfo(); info.text=choice.name; info.checked=db.inventoryScale==choice.key; info.func=function() db.inventoryScale=choice.key; refresh() end; UIDropDownMenu_AddButton(info) end
  end)
  local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-205); q.text:SetText('Show quest reward comparisons'); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
- local mode=CreateFrame('Frame','ElostirionGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280)
+ local mode=CreateFrame('Frame','EvergreenGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280)
  local modes={solo='Solo Leveling',dungeon='Dungeon',raid='Raid'}
  local function syncMode() UIDropDownMenu_SetText(mode,modes[db.gearMode] or modes.solo) end
  UIDropDownMenu_Initialize(mode,function()
@@ -30,7 +30,7 @@ function ElostirionInventoryOptions(page,db)
  local function merchantOption(label,key,y,default)
   local c=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
-  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and ElostirionRefreshRecipeMarks then ElostirionRefreshRecipeMarks() end end); page:HookScript('OnShow',sync); sync()
+  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and EvergreenRefreshRecipeMarks then EvergreenRefreshRecipeMarks() end end); page:HookScript('OnShow',sync); sync()
  end
  merchantOption('Automatically sell gray-quality items','autoJunk',-325,false)
  merchantOption('Automatically repair equipment','autoRepair',-360,false)
@@ -109,21 +109,21 @@ local function score(link,w)
  if seen then return total,report end
  return nil,report
 end
-function ElostirionGearDebug()
- if not lastReport then print('Elostirion: hover over a supported item first.'); return end
+function EvergreenGearDebug()
+ if not lastReport then print('Evergreen: hover over a supported item first.'); return end
  for _,line in ipairs(lastReport) do print(line) end
 end
 local function annotate(tip,quest,questLink)
- local db=ElostirionDB
+ local db=EvergreenDB
  if not db or not db.inventoryEnabled or (quest and db.questGear==false) then return end
- local scale=ElostirionWeights[db.inventoryScale or '']; local _,_,class=UnitClass('player')
+ local scale=EvergreenWeights[db.inventoryScale or '']; local _,_,class=UnitClass('player')
  local _,link
  if tip.GetItem then _,link=tip:GetItem() elseif TooltipUtil then _,link=TooltipUtil.GetDisplayedItem(tip) end
  link=questLink or link
  if not link then return end
  local getter=C_Item and C_Item.GetItemInfo or GetItemInfo
  local _,_,_,_,_,_,_,_,loc,_,_,classID,subclassID=getter(link)
- if loc and loc~='' and (not scale or scale.class~=class) then tip:AddLine('Elostirion - Select a specialization in /elo',1,.82,0); tip:Show(); return end
+ if loc and loc~='' and (not scale or scale.class~=class) then tip:AddLine('Evergreen - Select a specialization in /eg',1,.82,0); tip:Show(); return end
  local slot=slots[loc]
  local candidates={}
  local function add(label,ids) candidates[#candidates+1]={label=label,ids=ids} end
@@ -154,10 +154,10 @@ local function annotate(tip,quest,questLink)
  end end
  if restricted then return end
  local value,details=score(link,(scale.profiles[db.gearMode or 'solo'] or scale.weights))
- lastReport={'Elostirion - '..scale.name,'Hovered: '..link}
+ lastReport={'Evergreen - '..scale.name,'Hovered: '..link}
  for _,line in ipairs(details) do lastReport[#lastReport+1]=line end
- tip:AddLine('Elostirion - '..scale.name,1,.82,0)
- if not value then tip:AddLine('Score unavailable (see /elo gear)',.85,.85,.85); tip:Show(); return end
+ tip:AddLine('Evergreen - '..scale.name,1,.82,0)
+ if not value then tip:AddLine('Score unavailable (see /eg gear)',.85,.85,.85); tip:Show(); return end
  for _,c in ipairs(candidates) do
   local base,valid,occupied,same=0,true,false,false
   for _,id in ipairs(c.ids) do
@@ -189,8 +189,8 @@ end
 local function update(tip,quest,questLink)
  if busy or not tip then return end
  -- Avoid duplicate lines when tooltip setters call one another.
- local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Elostirion - ',1,true)==1 or t:find('Owned: ',1,true)==1) then return end end end
- busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); ElostirionOwnedTooltip(tip,questLink) end); busy=false; if not ok then lastReport={"Elostirion scoring error: "..tostring(err)} end
+ local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Evergreen - ',1,true)==1 or t:find('Owned: ',1,true)==1) then return end end end
+ busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); EvergreenOwnedTooltip(tip,questLink) end); busy=false; if not ok then lastReport={"Evergreen scoring error: "..tostring(err)} end
 end
 local f=CreateFrame('Frame'); f:RegisterEvent('PLAYER_LOGIN'); f:SetScript('OnEvent',function()
  for _,tip in ipairs({GameTooltip,ItemRefTooltip}) do
@@ -218,12 +218,12 @@ local generation=0
 merchant:SetScript('OnEvent',function(self,event)
  generation=generation+1; local token=generation
  if event~='MERCHANT_SHOW' then return end
- local db=ElostirionDB; if not db or not db.inventoryEnabled then return end
+ local db=EvergreenDB; if not db or not db.inventoryEnabled then return end
  if db.autoRepair and CanMerchantRepair and CanMerchantRepair() then
   local cost,needed=GetRepairAllCost()
   if needed and cost>0 and GetMoney()>=cost then
    local before=GetMoney(); RepairAllItems(false)
-   C_Timer.After(.3,function() if token==generation then local paid=before-GetMoney(); if paid>0 then print('Elostirion: Repaired equipment for '..moneyText(paid)..'.') end end end)
+   C_Timer.After(.3,function() if token==generation then local paid=before-GetMoney(); if paid>0 then print('Evergreen: Repaired equipment for '..moneyText(paid)..'.') end end end)
   end
  end
  if not db.autoJunk or not C_Container then return end
@@ -237,7 +237,7 @@ merchant:SetScript('OnEvent',function(self,event)
  local function step()
   if token~=generation or not MerchantFrame or not MerchantFrame:IsShown() or not db.inventoryEnabled or not db.autoJunk then return end
   local entry=table.remove(queue,1)
-  if not entry then if count>0 then print('Elostirion: Sold '..count..' junk items for '..moneyText(total)..'.') end; return end
+  if not entry then if count>0 then print('Evergreen: Sold '..count..' junk items for '..moneyText(total)..'.') end; return end
   local bag,slot,link=unpack(entry); local info=C_Container.GetContainerItemInfo(bag,slot)
   if info and info.hyperlink==link and info.quality==0 and not info.isLocked and not info.hasNoValue then
    local getter=C_Item and C_Item.GetItemInfo or GetItemInfo
@@ -261,8 +261,8 @@ end)
 
 -- Counts use the native bag count and a per-character bank snapshot.
 local function itemID(link) return link and tonumber(link:match('item:(%d+)')) end
-function ElostirionOwnedTooltip(tip,link)
- local db=ElostirionDB
+function EvergreenOwnedTooltip(tip,link)
+ local db=EvergreenDB
  if not db or not db.inventoryEnabled or db.ownedCounts==false then return end
  if not link and tip.GetItem then local _,l=tip:GetItem(); link=l end
  local id=itemID(link); if not id then return end
@@ -276,7 +276,7 @@ function ElostirionOwnedTooltip(tip,link)
 end
 local bankOpen=false
 local function snapshotBank()
- local db=ElostirionDB; if not db or not C_Container then return end
+ local db=EvergreenDB; if not db or not C_Container then return end
  local counts={}; local function scan(bag)
   for slot=1,C_Container.GetContainerNumSlots(bag) do
    local info=C_Container.GetContainerItemInfo(bag,slot)
@@ -289,11 +289,11 @@ local function snapshotBank()
 end
 local warned={}
 local function durability()
- local db=ElostirionDB; if not db or not db.inventoryEnabled or db.durabilityWarnings==false then return end
+ local db=EvergreenDB; if not db or not db.inventoryEnabled or db.durabilityWarnings==false then return end
  for slot=1,19 do
   local current,max=GetInventoryItemDurability(slot); local link=GetInventoryItemLink('player',slot)
   if current and max and max>0 and current/max<=.2 then
-   if warned[slot]~=link and link then print('Elostirion: '..link..' is at '..math.floor(current/max*100)..'% durability.'); warned[slot]=link end
+   if warned[slot]~=link and link then print('Evergreen: '..link..' is at '..math.floor(current/max*100)..'% durability.'); warned[slot]=link end
   else warned[slot]=nil end
  end
 end
@@ -319,7 +319,7 @@ end
 local function getDropTables()
  if dropTables then return dropTables end
  local lib=LibQuestieDB
- if not lib and GetLibQuestieDB then lib=GetLibQuestieDB(6,"Elostirion") end
+ if not lib and GetLibQuestieDB then lib=GetLibQuestieDB(6,"Evergreen") end
  if not lib or not lib.Support then return end
  local data=lib.Support.Get("QuestieClassicItemDrops")
  if not data then return end
@@ -341,7 +341,7 @@ local function dropRate(item,npc)
  if valid(w) then return w end
 end
 local function questDropTooltip(tip,unit)
- local db=ElostirionDB
+ local db=EvergreenDB
  if not db or not db.inventoryEnabled or db.questDropRates==false or not QuestDB or not ItemDB then return end
  if not unit and tip.GetUnit then local _,token=tip:GetUnit(); unit=token end
  if not unit then return end
@@ -405,11 +405,11 @@ dropEvent:SetScript("OnEvent",function()
 end)
 
 -- Merchant recipe markers use the native learned-spell tooltip line.
-local recipeScan=CreateFrame("GameTooltip","ElostirionRecipeScan",UIParent,"GameTooltipTemplate")
+local recipeScan=CreateFrame("GameTooltip","EvergreenRecipeScan",UIParent,"GameTooltipTemplate")
 local recipeMarks={}
 local function refreshRecipeMarks()
  for _,mark in pairs(recipeMarks) do mark:Hide() end
- local db=ElostirionDB
+ local db=EvergreenDB
  if not db or not db.inventoryEnabled or db.knownRecipes==false or not MerchantFrame or not MerchantFrame:IsShown() or MerchantFrame.selectedTab==2 then return end
  local perPage=MERCHANT_ITEMS_PER_PAGE or 10
  local page=MerchantFrame.page or 1
@@ -422,7 +422,7 @@ local function refreshRecipeMarks()
    recipeScan:SetMerchantItem(index)
    local known=false
    for j=1,recipeScan:NumLines() do
-    local line=_G["ElostirionRecipeScanTextLeft"..j]
+    local line=_G["EvergreenRecipeScanTextLeft"..j]
     local value=line and line:GetText()
     if value and (value==(ITEM_SPELL_KNOWN or "Already known") or value=="Already known") then known=true; break end
    end
@@ -477,13 +477,13 @@ recipeEvents:SetScript("OnEvent",function(_,event)
  queueRecipeRefresh()
 end)
 
-ElostirionRefreshRecipeMarks=queueRecipeRefresh
+EvergreenRefreshRecipeMarks=queueRecipeRefresh
 
 -- Temporary explicit merchant diagnostic; does not alter merchant items.
-SLASH_ELORECIPESCAN1="/elorecipe"
-SlashCmdList.ELORECIPESCAN=function()
+SLASH_EGRECIPESCAN1="/egrecipe"
+SlashCmdList.EGRECIPESCAN=function()
  local ok,err=pcall(function()
-  local db=ElostirionDB or {}
+  local db=EvergreenDB or {}
   print("Elo recipe: inventory="..tostring(db.inventoryEnabled).." enabled="..tostring(db.knownRecipes))
   if not MerchantFrame or not MerchantFrame:IsShown() then print("Open a merchant first."); return end
   print("Merchant: tab="..tostring(MerchantFrame.selectedTab).." page="..tostring(MerchantFrame.page).." count="..tostring(GetMerchantNumItems()))
@@ -496,7 +496,7 @@ SlashCmdList.ELORECIPESCAN=function()
    recipeScan:SetMerchantItem(((MerchantFrame.page or 1)-1)*(MERCHANT_ITEMS_PER_PAGE or 10)+i)
    print("Scan lines: "..recipeScan:NumLines())
    for j=1,recipeScan:NumLines() do
-    local line=_G["ElostirionRecipeScanTextLeft"..j]
+    local line=_G["EvergreenRecipeScanTextLeft"..j]
     print(j..": "..tostring(line and line:GetText()))
    end
    recipeScan:Hide()
