@@ -1,3 +1,69 @@
+local capturing=false
+local trainerOpen=false
+local function catalogue()
+ ElostirionAbilityDB=ElostirionAbilityDB or {}
+ local _,class=UnitClass("player")
+ ElostirionAbilityDB[class]=ElostirionAbilityDB[class] or {}
+ return ElostirionAbilityDB[class]
+end
+local function capture()
+ if capturing or not trainerOpen or not C_Trainer or not Enum.TrainerType or C_Trainer.GetTrainerType()~=Enum.TrainerType.General then return end
+ -- Confirm the NPC is a class trainer, not a riding or weapon trainer.
+ local guid=UnitGUID("npc") or UnitGUID("target")
+ local id=guid and tonumber(select(6,strsplit("-",guid)))
+ local title=id and NpcDB and NpcDB.subName(id)
+ if type(title)~="string" or not title:lower():find(UnitClass("player"):lower(),1,true) or not title:lower():find("trainer",1,true) then return end
+ if not GetTrainerServiceTypeFilter or not SetTrainerServiceTypeFilter or not GetNumTrainerServices then return end
+ capturing=true
+ local filters={}
+ local ok,err=pcall(function()
+  for _,kind in ipairs({"available","unavailable","used"}) do
+   filters[kind]=GetTrainerServiceTypeFilter(kind) and true or false
+   if not filters[kind] then SetTrainerServiceTypeFilter(kind,true) end
+  end
+  local db=catalogue()
+  for i=1,GetNumTrainerServices() do
+   local name,rank,status=GetTrainerServiceInfo(i)
+   if type(name)=="string" and (status=="available" or status=="unavailable" or status=="used") then
+    local level=GetTrainerServiceLevelReq(i)
+    local icon=GetTrainerServiceIcon(i)
+    local cost=GetTrainerServiceCost(i)
+    local key=name.."|"..(rank or "")
+    db[key]={name=name,rank=rank or "",level=level or 0,icon=icon,cost=cost}
+    ElostirionDB.abilityStatus=ElostirionDB.abilityStatus or {}
+    ElostirionDB.abilityStatus[key]={status=status,level=UnitLevel("player")}
+   end
+  end
+ end)
+ for kind,was in pairs(filters) do pcall(SetTrainerServiceTypeFilter,kind,was) end
+ capturing=false
+ if not ok then print("Elostirion trainer capture: "..tostring(err)) end
+end
+local events=CreateFrame("Frame")
+events:RegisterEvent("TRAINER_SHOW"); events:RegisterEvent("TRAINER_CLOSED"); events:RegisterEvent("TRAINER_UPDATE")
+local queued,quiet=false,0
+events:SetScript("OnEvent",function(_,event)
+ if event=="TRAINER_CLOSED" then trainerOpen=false; return end
+ if event=="TRAINER_SHOW" then trainerOpen=true; quiet=0 end
+ if capturing or queued or not trainerOpen or GetTime()<quiet then return end
+ queued=true
+ C_Timer.After(.2,function() queued=false; if trainerOpen then capture(); quiet=GetTime()+1 end end)
+end)
+local function abilityRows()
+ local result={}
+ local known=ElostirionDB.abilityStatus or {}
+ for key,v in pairs(catalogue()) do
+  local state=known[key]
+  local group
+  if state and state.status=="used" then group=3
+  elseif v.level>UnitLevel("player") then group=2
+  elseif state and state.status=="available" and state.level==UnitLevel("player") then group=1
+  else group=4 end
+  result[#result+1]={name=v.name,rank=v.rank,level=v.level,icon=v.icon,group=group}
+ end
+ table.sort(result,function(a,b) if a.group~=b.group then return a.group<b.group end; if a.level~=b.level then return a.level<b.level end; if a.name~=b.name then return a.name<b.name end; return a.rank<b.rank end)
+ return result
+end
 local frame, refresh
 local selected
 local professions={"Alchemy","Blacksmithing","Enchanting","Engineering","Herbalism","Leatherworking","Mining","Skinning","Tailoring","Cooking","First Aid","Fishing","Jewelcrafting","Inscription"}
@@ -113,7 +179,7 @@ local function make()
  overview:SetTextColor(.94,.88,.78)
  local nextRank=column(frame,220,-109,490,"")
  nextRank:SetTextColor(.79,.72,.61)
- column(frame,228,-139,190,"Trainer"); column(frame,420,-139,165,"Title"); column(frame,590,-139,110,"Coordinates")
+ local col1=column(frame,228,-139,190,"Trainer"); local col2=column(frame,420,-139,165,"Title"); local col3=column(frame,590,-139,110,"Coordinates")
  local scroll,content=pane(215,-159,510,351,true)
  local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
  local rows,buttons={},{}
@@ -155,6 +221,7 @@ local function make()
   end
   local known=learned()
   entry("Class",nil,nil,true); entry(class,class)
+  entry("Abilities","__abilities")
   entry("Class quests",nil,function() if ElostirionOpenClassQuests then ElostirionOpenClassQuests() end end)
   y=y+6; entry("Professions",nil,nil,true)
   local count=0
@@ -168,12 +235,18 @@ local function make()
   buildNav()
   for _,row in ipairs(rows) do row:Hide() end
   overview:SetText(""); nextRank:SetText("")
-  local ok,data,err=pcall(records,selected)
+  local abilities=selected=="__abilities"
+  col1:SetText(abilities and "Ability" or "Trainer"); col2:SetText(abilities and "Rank" or "Title"); col3:SetText(abilities and "Level" or "Coordinates")
+  local ok,data,err=pcall(abilities and abilityRows or records,selected)
   if not ok then status:SetText("Trainer data unavailable: "..tostring(data)); return end
   local skill=learned()[selected]
   local progress=skill and skill.rank and skill.cap and (" ("..skill.rank.."/"..skill.cap..")") or ""
   status:SetText(err or (selected.." | "..#data.." locations | Click to open map"))
-  if skill and skill.rank and skill.cap then
+  if abilities then
+   status:SetText(class.." | "..#data.." recorded abilities")
+   overview:SetText(#data==0 and "Visit a class trainer to populate this list." or "Trainer catalogue | Level "..UnitLevel("player"))
+   nextRank:SetText(#data==0 and "Information is saved automatically." or "Training status reflects your last trainer visit.")
+  elseif skill and skill.rank and skill.cap then
    local rank=ranks[skill.cap]
    overview:SetText((rank and rank[1] or "Current skill")..progress)
    if rank and rank[2] then
@@ -205,13 +278,18 @@ local function make()
    row:Show(); return row
   end
   for _,v in ipairs(data) do
-   if v.map~=last then
-    local row=rowAt(); last=v.map
-    row.name:SetText(v.zone); row.name:SetTextColor(1,.82,.3)
+   local section=abilities and v.group or v.map
+   if section~=last then
+    local row=rowAt(); last=section
+    row.name:SetText(abilities and ({"Available at last visit","Upcoming levels","Learned at last visit","Check with trainer"})[v.group] or v.zone); row.name:SetTextColor(1,.82,.3)
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
    row.name:SetText(v.name); row.name:SetTextColor(.94,.88,.78)
+   if abilities then
+    row.detail:SetText(v.rank); row.coords:SetText(v.level>0 and tostring(v.level) or "-"); row.band:Hide(); row:EnableMouse(false); row:SetScript("OnClick",nil)
+    local h=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8); row:SetHeight(h); y=y+h-26
+   else
    local rank=v.title:match("Junior") or v.title:match("Senior") or v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
    row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
    row.detail:SetTextColor(.79,.72,.61)
@@ -221,6 +299,7 @@ local function make()
    row.band:Hide(); row:EnableMouse(true)
    local location=v
    row:SetScript("OnClick",function() if ElostirionShowReferenceLocation then ElostirionShowReferenceLocation(location.map,location.x,location.y) end end)
+   end
   end
   content:SetHeight(math.max(1,y)); scroll:SetVerticalScroll(0)
  end
