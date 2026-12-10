@@ -7,6 +7,18 @@ local function choices()
  for _,name in ipairs(professions) do result[#result+1]=name end
  return result
 end
+local aliases={Alchemy={"alchemist"},Blacksmithing={"blacksmith"},Enchanting={"enchanter"},Engineering={"engineer"},Herbalism={"herbalist"},Leatherworking={"leatherworker"},Mining={"miner"},Skinning={"skinner"},Tailoring={"tailor"},Cooking={"cook","chef"},["First Aid"]={"physician","medic"},Fishing={"fisherman","angler"},Jewelcrafting={"jewelcrafter"},Inscription={"scribe"}}
+local function trainerMatches(id,title,subject)
+ if type(title)~="string" then return false end
+ local t=title:lower()
+ local flags=NpcDB.npcFlags and NpcDB.npcFlags(id)
+ local flag=LibQuestieDB.Enum.npcFlags and LibQuestieDB.Enum.npcFlags.TRAINER
+ local isTrainer=t:find("trainer",1,true) or (type(flags)=="number" and type(flag)=="number" and flag>0 and math.floor(flags/flag)%2==1)
+ if not isTrainer then return false end
+ if t:find(subject:lower(),1,true) then return true end
+ for _,alias in ipairs(aliases[subject] or {}) do if t:find(alias,1,true) then return true end end
+ return false
+end
 local function records(subject)
  local lib=LibQuestieDB
  if not lib or not NpcDB then return {}, "QuestieDB unavailable." end
@@ -32,7 +44,7 @@ local function records(subject)
  end
  for _,id in ipairs(NpcDB.GetAllIds()) do
   local title=NpcDB.subName(id)
-  if type(title)=="string" and title:lower():find(subject:lower(),1,true) and title:lower():find("trainer",1,true) then
+  if trainerMatches(id,title,subject) then
    local friendly=NpcDB.friendlyToFaction(id)
    if friendly==faction or friendly=="AH" then
     for area,points in pairs(NpcDB.spawns(id) or {}) do
@@ -143,6 +155,7 @@ local function make()
   end
   local known=learned()
   entry("Class",nil,nil,true); entry(class,class)
+  entry("Class quests",nil,function() if ElostirionOpenClassQuests then ElostirionOpenClassQuests() end end)
   y=y+6; entry("Professions",nil,nil,true)
   local count=0
   for _,name in ipairs(professions) do if known[name] then entry(name,name); count=count+1 end end
