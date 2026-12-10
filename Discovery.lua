@@ -1,4 +1,4 @@
-local frame, refresh
+local frame, refresh, openClassQuests
 local samples={}
 local sections={"Likely available","Requires prerequisites","Availability unknown","Accepted quests","Completed quests"}
 local function allows(mask, flag)
@@ -53,7 +53,7 @@ local function dungeonAreas()
  end
  return result
 end
-local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
+local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,classOnly)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
  local ok,msg=lib.RequireContract(4)
@@ -475,7 +475,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted)
   local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
   local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
   if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
-   and allows(QuestDB.requiredRaces(id),raceMask) and allows(QuestDB.requiredClasses(id),classMask) then
+   and (not classOnly or QuestDB.requiredClasses(id)==classMask) and allows(QuestDB.requiredRaces(id),raceMask) and allows(QuestDB.requiredClasses(id),classMask) then
    local name=QuestDB.name(id)
    local start=QuestDB.startedBy(id) or {}
    local names={}
@@ -577,6 +577,8 @@ local function make()
  local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
  local accepted=check(390,"Include accepted",-68)
  local completed=check(590,"Include completed",-68)
+ local classFilter=check(16,"Class quests only",-137); classFilter:ClearAllPoints(); classFilter:SetPoint("TOPLEFT",755,-68); classFilter:SetScript("OnClick",function(self) classOnly=self:GetChecked(); refresh() end)
+ local classOnly=false
  local selectedZone="current"
  local selectedMaps={}
  if prefs.zone=="all" then selectedZone="all"
@@ -846,7 +848,7 @@ local function make()
   if dungeon then solo:SetChecked(false); solo:Disable() else solo:Enable() end
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   local a,z=low:GetNumber(),high:GetNumber()
-  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked())
+  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly)
   lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   if ok then render() else render(); status:SetText("Database error"); print("Elostirion: "..tostring(records)) end
@@ -872,6 +874,9 @@ local function make()
   local x,y=frame:GetCenter(); local ux,uy=UIParent:GetCenter()
   if x and y and ux and uy then prefs.x=x-ux; prefs.y=y-uy end
  end
+ openClassQuests=function()
+  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); low:SetNumber(1); high:SetNumber(60); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); frame:Show(); frame:Raise(); refresh()
+ end
  frame:SetScript("OnHide",function() save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
  pcall(frame.RegisterEvent,frame,"SKILL_LINES_CHANGED")
@@ -884,6 +889,10 @@ end
 function ElostirionToggleDiscovery()
  if not frame then make() end
  if frame:IsShown() then frame:Hide() else frame:Show() end
+end
+function ElostirionOpenClassQuests()
+ if not frame then make() end
+ openClassQuests()
 end
 SLASH_ELOSTIRIONDISCOVERY1="/eloquests"
 SlashCmdList.ELOSTIRIONDISCOVERY=ElostirionToggleDiscovery
