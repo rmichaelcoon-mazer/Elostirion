@@ -536,6 +536,7 @@ local function showQuestLocation(map,x,y)
  marker:Show()
  if WorldMapFrame.Raise then WorldMapFrame:Raise() end
 end
+ElostirionShowReferenceLocation=showQuestLocation
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
