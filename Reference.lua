@@ -1,3 +1,4 @@
+local frame, refresh, selected
 local capturing=false
 local trainerOpen=false
 local function catalogue()
@@ -23,10 +24,12 @@ local function capture()
   end
   local db=catalogue()
   for i=1,GetNumTrainerServices() do
-   local name,rank,status=GetTrainerServiceInfo(i)
+   local name,rank,status,_,extraRank=GetTrainerServiceInfo(i)
+   local nativeIcon
+   if type(status)=="number" then nativeIcon=status; status=rank; rank=extraRank end
    if type(name)=="string" and (status=="available" or status=="unavailable" or status=="used") then
     local level=GetTrainerServiceLevelReq(i)
-    local icon=GetTrainerServiceIcon(i)
+    local icon=nativeIcon or (GetTrainerServiceIcon and GetTrainerServiceIcon(i))
     local cost=GetTrainerServiceCost(i)
     local key=name.."|"..(rank or "")
     db[key]={name=name,rank=rank or "",level=level or 0,icon=icon,cost=cost}
@@ -38,9 +41,10 @@ local function capture()
  for kind,was in pairs(filters) do pcall(SetTrainerServiceTypeFilter,kind,was) end
  capturing=false
  if not ok then print("Elostirion trainer capture: "..tostring(err)) end
+ if frame and frame:IsShown() and selected=="__abilities" and refresh then refresh() end
 end
 local events=CreateFrame("Frame")
-events:RegisterEvent("TRAINER_SHOW"); events:RegisterEvent("TRAINER_CLOSED"); events:RegisterEvent("TRAINER_UPDATE")
+events:RegisterEvent("TRAINER_SERVICE_INFO_NAME_UPDATE"); events:RegisterEvent("TRAINER_SHOW"); events:RegisterEvent("TRAINER_CLOSED"); events:RegisterEvent("TRAINER_UPDATE")
 local queued,quiet=false,0
 events:SetScript("OnEvent",function(_,event)
  if event=="TRAINER_CLOSED" then trainerOpen=false; return end
@@ -64,8 +68,6 @@ local function abilityRows()
  table.sort(result,function(a,b) if a.group~=b.group then return a.group<b.group end; if a.level~=b.level then return a.level<b.level end; if a.name~=b.name then return a.name<b.name end; return a.rank<b.rank end)
  return result
 end
-local frame, refresh
-local selected
 local professions={"Alchemy","Blacksmithing","Enchanting","Engineering","Herbalism","Leatherworking","Mining","Skinning","Tailoring","Cooking","First Aid","Fishing","Jewelcrafting","Inscription"}
 local function choices()
  local class=UnitClass("player")
