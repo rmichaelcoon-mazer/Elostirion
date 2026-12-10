@@ -1,3 +1,7 @@
+## 1.0.1
+- Simplify secure group-frame targeting bindings and disable implicit self/focus cast modifiers on those frames.
+- Increase default dark party width to 260 and raid width to 200; migrate unchanged old defaults once.
+
 ## 1.0.0
 - Rename Elostirion to Evergreen, including saved variables and updater.
 - Enable quest sparkles by default; group frames and nameplates opt-in.
