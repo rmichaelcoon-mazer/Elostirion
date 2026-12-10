@@ -158,7 +158,7 @@ local function paintCast(p,u)
     p.cast:Show()
 end
 local function enabled()
-    return ElostirionDB and ElostirionDB.nameplatesEnabled==true
+    return EvergreenDB and EvergreenDB.nameplatesEnabled==true
 end
 local function add(u)
     if not enabled() then return end
@@ -188,17 +188,17 @@ local function add(u)
     pcall(paintCombat,p,u,tankUnit())
     if p.auras then pcall(function() p.auras:SetUnit(u); p.auras:SetEnabled(true); p.auras:Show() end) end
 end
-function ElostirionRefreshNameplates()
+function EvergreenRefreshNameplates()
     for token,p in pairs(active) do restore(p); active[token]=nil end
     if enabled() then
         if GetCVar and SetCVar then
-            if ElostirionDB.previousFriendlyPlates==nil then ElostirionDB.previousFriendlyPlates=GetCVar("nameplateShowFriends") end
+            if EvergreenDB.previousFriendlyPlates==nil then EvergreenDB.previousFriendlyPlates=GetCVar("nameplateShowFriends") end
             SetCVar("nameplateShowFriends","0")
         end
         for i=1,40 do pcall(add,"nameplate"..i) end
-    elseif ElostirionDB and ElostirionDB.previousFriendlyPlates~=nil then
-        SetCVar("nameplateShowFriends",ElostirionDB.previousFriendlyPlates)
-        ElostirionDB.previousFriendlyPlates=nil
+    elseif EvergreenDB and EvergreenDB.previousFriendlyPlates~=nil then
+        SetCVar("nameplateShowFriends",EvergreenDB.previousFriendlyPlates)
+        EvergreenDB.previousFriendlyPlates=nil
     end
 end
 driver:RegisterEvent("NAME_PLATE_UNIT_ADDED")
@@ -210,7 +210,7 @@ driver:SetScript("OnEvent",function(_,event,u)
     elseif event=="NAME_PLATE_UNIT_REMOVED" then
         if active[u] then restore(active[u]); active[u]=nil end
     else
-        ElostirionRefreshNameplates()
+        EvergreenRefreshNameplates()
     end
 end)
 local elapsed=0
