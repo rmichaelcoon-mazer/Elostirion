@@ -12,7 +12,7 @@ local function secret(v) return issecretvalue and issecretvalue(v) end
 local mods = {'','shift-','ctrl-','alt-'}
 local buttons = {'Left','Middle','Right'}
 local function combat() return InCombatLockdown and InCombatLockdown() end
-local function say(s) print('|cffd8bd80Elostirion:|r '..s) end
+local function say(s) print('|cffd8bd80Evergreen:|r '..s) end
 local function font(parent, size)
  local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); return f
 end
@@ -343,7 +343,7 @@ local function updateTank()
  if not secret(hp) and not secret(max) and max>0 then tank.value:SetText(math.floor(hp/max*100+.5)..'%')
  elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then tank.value:SetFormattedText('%.0f%%',UnitHealthPercent(u,true,CurveConstants.ScaleTo100)) else tank.value:SetText('') end
 end
-function ElostirionApplySparkles()
+function EvergreenApplySparkles()
  local getter=C_CVar and C_CVar.GetCVar or GetCVar
  local setter=C_CVar and C_CVar.SetCVar or SetCVar
  if not getter or not setter or not db then return end
@@ -368,48 +368,48 @@ local function toggleSettings()
  if settings:IsShown() then settings:Hide() else settings:Show() end
 end
 local function makeMinimap()
- local button=CreateFrame('Button','ElostirionMinimapButton',Minimap); minimapButton=button
+ local button=CreateFrame('Button','EvergreenMinimapButton',Minimap); minimapButton=button
  button:SetSize(32,32); button:SetFrameStrata('MEDIUM'); button:SetFrameLevel(Minimap:GetFrameLevel()+8)
- local icon=button:CreateTexture(nil,'ARTWORK'); icon:SetSize(20,20); icon:SetPoint('CENTER'); icon:SetTexture('Interface\\AddOns\\Elostirion\\Icon'); icon:SetTexCoord(.08,.92,.08,.92)
+ local icon=button:CreateTexture(nil,'ARTWORK'); icon:SetSize(20,20); icon:SetPoint('CENTER'); icon:SetTexture('Interface\\AddOns\\Evergreen\\Icon'); icon:SetTexCoord(.08,.92,.08,.92)
  local border=button:CreateTexture(nil,'OVERLAY'); border:SetSize(52,52); border:SetPoint('TOPLEFT'); border:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder')
  button:SetHighlightTexture('Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight')
  local function position()
   local angle=math.rad(db.minimapAngle or 225); button:ClearAllPoints(); button:SetPoint('CENTER',Minimap,'CENTER',math.cos(angle)*(Minimap:GetWidth()/2+5),math.sin(angle)*(Minimap:GetHeight()/2+5))
  end
- button:RegisterForClicks('LeftButtonUp','RightButtonUp'); button:RegisterForDrag('LeftButton'); button:SetScript('OnClick',function(_,key) if key=='RightButton' then ElostirionToggleReference() elseif IsShiftKeyDown() then ElostirionToggleDiscovery() else toggleSettings() end end)
+ button:RegisterForClicks('LeftButtonUp','RightButtonUp'); button:RegisterForDrag('LeftButton'); button:SetScript('OnClick',function(_,key) if key=='RightButton' then EvergreenToggleReference() elseif IsShiftKeyDown() then EvergreenToggleDiscovery() else toggleSettings() end end)
  button:SetScript('OnDragStart',function(self) self.dragging=true; GameTooltip:Hide(); self:SetScript('OnUpdate',function() local x,y=GetCursorPosition(); local scale=Minimap:GetEffectiveScale(); local cx,cy=Minimap:GetCenter(); db.minimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx)); position() end) end)
  button:SetScript('OnDragStop',function(self) self.dragging=false; self:SetScript('OnUpdate',nil) end)
- button:SetScript('OnEnter',function(self) if self.dragging then return end; GameTooltip:SetOwner(self,'ANCHOR_LEFT'); GameTooltip:AddLine('Elostirion'); GameTooltip:AddLine('Left-click: options',1,1,1); GameTooltip:AddLine('Right-click: Character Reference',1,1,1); GameTooltip:AddLine('Shift + Left-click: Quest Discovery',1,1,1); GameTooltip:AddLine('Drag to reposition',.8,.8,.8); GameTooltip:Show() end)
+ button:SetScript('OnEnter',function(self) if self.dragging then return end; GameTooltip:SetOwner(self,'ANCHOR_LEFT'); GameTooltip:AddLine('Evergreen'); GameTooltip:AddLine('Left-click: options',1,1,1); GameTooltip:AddLine('Right-click: Character Reference',1,1,1); GameTooltip:AddLine('Shift + Left-click: Quest Discovery',1,1,1); GameTooltip:AddLine('Drag to reposition',.8,.8,.8); GameTooltip:Show() end)
  button:SetScript('OnLeave',function() GameTooltip:Hide() end)
  position(); button:SetShown(not db.hideMinimap)
 end
 local function makeSettings()
- settings=CreateFrame('Frame','ElostirionSettings',UIParent,'ButtonFrameTemplate'); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
+ settings=CreateFrame('Frame','EvergreenSettings',UIParent,'ButtonFrameTemplate'); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(settings) end
- if settings.SetTitle then settings:SetTitle('Elostirion') elseif settings.TitleText then settings.TitleText:SetText('Elostirion') end
+ if settings.SetTitle then settings:SetTitle('Evergreen') elseif settings.TitleText then settings.TitleText:SetText('Evergreen') end
  if settings.Inset then settings.Inset:Hide() end
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
- ElostirionUI.surface(settings)
- local nav=ElostirionUI.panel(settings,12,-35,165,485,false)
- ElostirionUI.panel(settings,182,-35,585,490,true)
+ EvergreenUI.surface(settings)
+ local nav=EvergreenUI.panel(settings,12,-35,165,485,false)
+ EvergreenUI.panel(settings,182,-35,585,490,true)
  local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules')
  local pages,tabs={},{}
  local labels={'Inventory','Map','Group Frames','Nameplates'}
- local scroll=CreateFrame('ScrollFrame','ElostirionOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
+ local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
  local content=CreateFrame('Frame',nil,scroll); content:SetSize(545,480); scroll:SetScrollChild(content)
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
   scroll:SetVerticalScroll(0)
-  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(unpack(ElostirionUI.colors[i==index and 'body' or 'heading'])) end
+  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
  end
  for i,label in ipairs(labels) do
   local index=i
   local tab=CreateFrame('Button',nil,nav); tab:SetSize(153,28); tab:SetPoint('TOPLEFT',6,-32-(i-1)*30); tabs[i]=tab
-  tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(unpack(ElostirionUI.colors.selected)); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
-  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); ElostirionUI.ink(tab.label,14); tab:SetScript('OnClick',function() selectTab(index) end)
+  tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(unpack(EvergreenUI.colors.selected)); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
+  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); EvergreenUI.ink(tab.label,14); tab:SetScript('OnClick',function() selectTab(index) end)
   local page=CreateFrame('Frame',nil,content); page:SetAllPoints(); pages[i]=page; page:Hide()
-  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label); ElostirionUI.ink(title,19,'heading')
-  local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(unpack(ElostirionUI.colors.rule)); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
+  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label); EvergreenUI.ink(title,19,'heading')
+  local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(unpack(EvergreenUI.colors.rule)); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
  end
  checkbox(nav,'Hide minimap icon',5,-410,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
  local page=pages[3]
@@ -418,12 +418,12 @@ local function makeSettings()
  checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
  local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',20,-105); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.')
  for i,label in ipairs(buttons) do local t=font(page,'GameFontNormal'); t:SetPoint('TOPLEFT',98+(i-1)*140,-156); t:SetText(label) end
- for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','ElostirionBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d
+ for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d
  UIDropDownMenu_Initialize(d,function() local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}; for _,s in ipairs(spells()) do options[#options+1]=s end; for _,v in ipairs(options) do local choice=v; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=(db.bindings[k] or 'Unassigned')==choice; info.func=function() if combat() then say('Bindings cannot change in combat.'); return end; db.bindings[k]=choice; UIDropDownMenu_SetText(d,choice); roster() end; UIDropDownMenu_AddButton(info) end end)
  end end
  local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
  local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
- local pd=CreateFrame('Frame','ElostirionPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
+ local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
  UIDropDownMenu_Initialize(pd,function()
   for _,n in ipairs({0,5,10,15,20,25,40}) do
    local size=n; local label=size==0 and 'Preview off' or (size==5 and 'Party (5)' or 'Raid ('..size..')')
@@ -435,21 +435,21 @@ local function makeSettings()
  local mapPage=pages[2]
  checkbox(mapPage,'Enable map reference',14,-40,'mapEnabled')
  local sparkle=checkbox(mapPage,'Enable quest object sparkles',14,-175,'questSparkles',function()
-  if ElostirionApplySparkles then ElostirionApplySparkles() end
+  if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
  local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference')
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
- ElostirionInventoryOptions(pages[1],db)
- checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if ElostirionRefreshNameplates then ElostirionRefreshNameplates() end end)
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Elostirion','Version') or '?')..' | Settings saved per character')
+ EvergreenInventoryOptions(pages[1],db)
+ checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
+ local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
- if UISpecialFrames then table.insert(UISpecialFrames,'ElostirionSettings') end
+ if UISpecialFrames then table.insert(UISpecialFrames,'EvergreenSettings') end
  selectTab(1)
 end
 local function init()
- ElostirionDB=ElostirionDB or {}; db=ElostirionDB; local defaults={nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=true,mapEnabled=true,questSparkles=false,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
- panel=frame('ElostirionGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Elostirion'); groupHeader=h; movable(panel,'groupPos',h)
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=220,darkHeight=48,darkRaidWidth=170,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ panel=frame('EvergreenGroup',UIParent); panel:SetFrameStrata('MEDIUM'); backdrop(panel); local h=frame(nil,panel); h:SetPoint('TOPLEFT',3,-3); h:SetPoint('TOPRIGHT',-3,-3); h:SetHeight(20); local t=font(h); t:SetPoint('CENTER'); t:SetText('Evergreen'); groupHeader=h; movable(panel,'groupPos',h)
  resizeHandle=CreateFrame('Button',nil,panel); resizeHandle:SetSize(14,14); resizeHandle:SetPoint('BOTTOMRIGHT',-1,1); resizeHandle:SetFrameLevel(panel:GetFrameLevel()+10); resizeHandle:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); resizeHandle:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); resizeHandle:EnableMouse(true)
  resizeHandle:SetScript('OnMouseDown',function(_,button)
   if button~='LeftButton' or db.locked or combat() then return end
@@ -465,9 +465,9 @@ local function init()
   local w=math.max(db.darkWarcraft and 165 or 65,math.min(300,math.floor(r.w+(x-r.x)/scale/r.cols+.5))); local h=math.max(db.darkWarcraft and 40 or 24,math.min(90,math.floor(r.h-(y-r.y)/scale/r.nr+.5)))
   if w~=db[wk] or h~=db[hk] then db[wk]=w; db[hk]=h; roster() end
  end)
- for i=1,40 do rows[i]=unitButton(panel,'ElostirionUnit'..i) end
+ for i=1,40 do rows[i]=unitButton(panel,'EvergreenUnit'..i) end
  for i=1,40 do previews[i]=unitButton(panel,nil,true); previews[i]:EnableMouse(false); previews[i]:Hide() end
- local tp=frame('ElostirionTank',UIParent); backdrop(tp); local th=frame(nil,tp); th:SetPoint('TOPLEFT',3,-3); th:SetPoint('TOPRIGHT',-3,-3); th:SetHeight(20); local tt=font(th); tt:SetPoint('CENTER'); tt:SetText("Focus target"); movable(tp,'tankPos',th); tank=unitButton(tp,'ElostirionTankTarget'); tank:SetPoint('TOPLEFT',5,-24)
+ local tp=frame('EvergreenTank',UIParent); backdrop(tp); local th=frame(nil,tp); th:SetPoint('TOPLEFT',3,-3); th:SetPoint('TOPRIGHT',-3,-3); th:SetHeight(20); local tt=font(th); tt:SetPoint('CENTER'); tt:SetText("Focus target"); movable(tp,'tankPos',th); tank=unitButton(tp,'EvergreenTankTarget'); tank:SetPoint('TOPLEFT',5,-24)
  tankHeader=th; tp:SetFrameStrata('MEDIUM'); tankPreview=unitButton(tp,nil,true); tankPreview:EnableMouse(false)
  for _,b in ipairs({tank,tankPreview}) do b.power:Hide(); b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',1,-1); b.hp:SetPoint('BOTTOMRIGHT',-1,1); b.hp:SetStatusBarColor(.58,.30,.23); b.incoming:Hide(); if b.pred then b.pred:Hide() end end
  tankResize=CreateFrame('Button',nil,tp); tankResize:SetSize(14,14); tankResize:SetPoint('BOTTOMRIGHT',-1,1); tankResize:SetFrameLevel(tp:GetFrameLevel()+10); tankResize:SetNormalTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up'); tankResize:SetHighlightTexture('Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight'); tankResize:EnableMouse(true)
@@ -475,7 +475,7 @@ local function init()
  tankResize:SetScript('OnMouseUp',function() tankDrag=nil end)
  tankResize:SetScript('OnUpdate',function() if not tankDrag then return end; if combat() or db.locked or not IsMouseButtonDown('LeftButton') then tankDrag=nil; return end; local x,y=GetCursorPosition(); local r=tankDrag; local scale=tp:GetEffectiveScale(); local w=math.max(65,math.min(400,math.floor(r.w+(x-r.x)/scale+.5))); local h=math.max(24,math.min(90,math.floor(r.h-(y-r.y)/scale+.5))); if w~=db.tankWidth or h~=db.tankHeight then db.tankWidth=w; db.tankHeight=h; roster() end end)
 
- makeSettings(); makeMinimap(); roster(); SLASH_ELOSTIRION1='/elostirion'; SLASH_ELOSTIRION2='/elo'; SlashCmdList.ELOSTIRION=function(msg) if msg=='gear' then ElostirionGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
- local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /elo opens settings.')
+ makeSettings(); makeMinimap(); roster(); SLASH_EVERGREEN1='/evergreen'; SLASH_EVERGREEN2='/eg'; SlashCmdList.EVERGREEN=function(msg) if msg=='gear' then EvergreenGearDebug(); return end; if msg=='debug' then local b=rows[1]; say('player='..tostring(UnitExists('player'))..' row='..tostring(b.unit)..' shown='..tostring(b:IsShown())..' visible='..tostring(b:IsVisible())..' size='..b:GetWidth()..'x'..b:GetHeight()..' error='..tostring(lastError)); return end; if settings:IsShown() then settings:Hide() else settings:Show() end end
+ local elapsed=0; E:SetScript('OnUpdate',function(_,dt) elapsed=elapsed+dt; if elapsed<.15 then return end; elapsed=0; if panel:IsShown() then for _,b in ipairs(rows) do if b:IsShown() then local ok,err=pcall(update,b); if not ok and lastError~=err then lastError=err; say(err) end end end end; if tp:IsShown() and tank:IsShown() then local ok,err=pcall(updateTank); if not ok and lastError~=err then lastError=err; say(err) end end end); say('Loaded. /eg opens settings.')
 end
-E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init(); ElostirionApplySparkles() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
+E:RegisterEvent('ADDON_LOADED'); E:RegisterEvent('PLAYER_REGEN_DISABLED'); E:RegisterEvent('PLAYER_ENTERING_WORLD'); E:RegisterEvent('PLAYER_LOGIN'); E:RegisterEvent('GROUP_ROSTER_UPDATE'); E:RegisterEvent('PLAYER_REGEN_ENABLED'); E:RegisterEvent('PLAYER_ROLES_ASSIGNED'); E:SetScript('OnEvent',function(_,event) if event=='PLAYER_LOGIN' then init(); EvergreenApplySparkles() elseif db and (event=='ADDON_LOADED' or event=='PLAYER_REGEN_ENABLED') then applyBlizzardFrames(); if event=='PLAYER_REGEN_ENABLED' and pending then roster() end elseif db and event=='PLAYER_REGEN_DISABLED' then if previewMode then previewMode=false; pending=true; say('Preview will close when combat ends. Exit preview before fighting.') end elseif db and (event~='PLAYER_REGEN_ENABLED' or pending) then if event=='GROUP_ROSTER_UPDATE' then previewMode=false end; roster() end end)
