@@ -30,7 +30,7 @@ function ElostirionInventoryOptions(page,db)
  local function merchantOption(label,key,y,default)
   local c=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
-  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false end); page:HookScript('OnShow',sync); sync()
+  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and ElostirionRefreshRecipeMarks then ElostirionRefreshRecipeMarks() end end); page:HookScript('OnShow',sync); sync()
  end
  merchantOption('Automatically sell gray-quality items','autoJunk',-325,false)
  merchantOption('Automatically repair equipment','autoRepair',-360,false)
@@ -186,31 +186,11 @@ local function annotate(tip,quest,questLink)
  if effects or loc=='INVTYPE_TRINKET' then tip:AddLine('Passive stats only; effects not scored',.7,.7,.7) end
  tip:Show()
 end
-local function knownRecipe(tip,link)
- local db=ElostirionDB
- if not db or not db.inventoryEnabled or db.knownRecipes==false then return end
- if not link and tip.GetItem then local _,l=tip:GetItem(); link=l end
- if not link then return end
- local getter=C_Item and C_Item.GetItemInfo or GetItemInfo
- if not getter then return end
- local _,_,_,_,_,_,_,_,_,_,_,classID=getter(link)
- if classID~=9 then return end
- local name=tip:GetName()
- if not name then return end
- local known=ITEM_SPELL_KNOWN or 'Already known'
- for i=1,tip:NumLines() do
-  local line=_G[name..'TextLeft'..i]
-  local t=line and line:GetText()
-  if t and (t==known or t=='Already known') then
-   tip:AddLine('Recipe: Already learned',.55,.8,1); tip:Show(); return
-  end
- end
-end
 local function update(tip,quest,questLink)
  if busy or not tip then return end
  -- Avoid duplicate lines when tooltip setters call one another.
- local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Elostirion - ',1,true)==1 or t:find('Owned: ',1,true)==1 or t=='Recipe: Already learned') then return end end end
- busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); ElostirionOwnedTooltip(tip,questLink); knownRecipe(tip,questLink) end); busy=false; if not ok then lastReport={"Elostirion scoring error: "..tostring(err)} end
+ local name=tip:GetName(); if name then for i=1,tip:NumLines() do local line=_G[name..'TextLeft'..i]; local t=line and line:GetText(); if t and (t:find('Elostirion - ',1,true)==1 or t:find('Owned: ',1,true)==1) then return end end end
+ busy=true; local ok,err=pcall(function() annotate(tip,quest,questLink); ElostirionOwnedTooltip(tip,questLink) end); busy=false; if not ok then lastReport={"Elostirion scoring error: "..tostring(err)} end
 end
 local f=CreateFrame('Frame'); f:RegisterEvent('PLAYER_LOGIN'); f:SetScript('OnEvent',function()
  for _,tip in ipairs({GameTooltip,ItemRefTooltip}) do
@@ -423,3 +403,64 @@ dropEvent:SetScript("OnEvent",function()
   hooksecurefunc(GameTooltip,"SetUnit",function(tip,unit) pcall(questDropTooltip,tip,unit) end)
  end
 end)
+
+-- Merchant recipe markers use the native learned-spell tooltip line.
+local recipeScan=CreateFrame("GameTooltip","ElostirionRecipeScan",UIParent,"GameTooltipTemplate")
+local recipeMarks={}
+local function refreshRecipeMarks()
+ for _,mark in pairs(recipeMarks) do mark:Hide() end
+ local db=ElostirionDB
+ if not db or not db.inventoryEnabled or db.knownRecipes==false or not MerchantFrame or not MerchantFrame:IsShown() or MerchantFrame.selectedTab==2 then return end
+ local perPage=MERCHANT_ITEMS_PER_PAGE or 10
+ local page=MerchantFrame.page or 1
+ for i=1,perPage do
+  local button=_G["MerchantItem"..i.."ItemButton"]
+  local index=(page-1)*perPage+i
+  if button and button:IsVisible() and index<=GetMerchantNumItems() then
+   recipeScan:SetOwner(UIParent,"ANCHOR_NONE")
+   recipeScan:ClearLines()
+   recipeScan:SetMerchantItem(index)
+   local known=false
+   for j=1,recipeScan:NumLines() do
+    local line=_G["ElostirionRecipeScanTextLeft"..j]
+    local value=line and line:GetText()
+    if value and (value==(ITEM_SPELL_KNOWN or "Already known") or value=="Already known") then known=true; break end
+   end
+   recipeScan:Hide()
+   if known then
+    local mark=recipeMarks[i]
+    if not mark then
+     mark=button:CreateTexture(nil,"OVERLAY",nil,7)
+     mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+     mark:SetSize(23,23)
+     mark:SetPoint("TOPRIGHT",button,"TOPRIGHT",2,2)
+     mark:SetVertexColor(1,1,1)
+     recipeMarks[i]=mark
+    end
+    mark:Show()
+   end
+  end
+ end
+end
+local pendingRecipeRefresh=false
+local function queueRecipeRefresh()
+ if pendingRecipeRefresh then return end
+ pendingRecipeRefresh=true
+ C_Timer.After(0,function()
+  pendingRecipeRefresh=false
+  pcall(refreshRecipeMarks)
+  recipeScan:Hide()
+ end)
+end
+local recipeEvents=CreateFrame("Frame")
+for _,event in ipairs({"PLAYER_LOGIN","MERCHANT_SHOW","MERCHANT_UPDATE","MERCHANT_CLOSED","SPELLS_CHANGED","GET_ITEM_INFO_RECEIVED"}) do recipeEvents:RegisterEvent(event) end
+recipeEvents:SetScript("OnEvent",function(_,event)
+ if event=="PLAYER_LOGIN" then
+  for _,name in ipairs({"MerchantFrame_Update","MerchantFrame_UpdateMerchantInfo","MerchantFrame_UpdateBuybackInfo"}) do
+   if type(_G[name])=="function" then hooksecurefunc(name,queueRecipeRefresh) end
+  end
+ end
+ queueRecipeRefresh()
+end)
+
+ElostirionRefreshRecipeMarks=queueRecipeRefresh
