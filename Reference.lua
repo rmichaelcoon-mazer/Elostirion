@@ -97,8 +97,13 @@ local function make()
  local function column(parent,x,y,w,value)
   local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); t:SetFont(STANDARD_TEXT_FONT,14,""); t:SetShadowOffset(0,0); return t
  end
- column(frame,228,-92,190,"Trainer"); column(frame,420,-92,165,"Title"); column(frame,590,-92,110,"Coordinates")
- local scroll,content=pane(215,-112,510,398,true)
+ local overview=column(frame,220,-88,490,"")
+ overview:SetTextColor(.94,.88,.78)
+ local nextRank=column(frame,220,-109,490,"")
+ nextRank:SetTextColor(.79,.72,.61)
+ column(frame,228,-139,190,"Trainer"); column(frame,420,-139,165,"Title"); column(frame,590,-139,110,"Coordinates")
+ local scroll,content=pane(215,-159,510,351,true)
+ local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
  local rows,buttons={},{}
  local class=UnitClass("player")
  selected=class
@@ -149,11 +154,27 @@ local function make()
  refresh=function()
   buildNav()
   for _,row in ipairs(rows) do row:Hide() end
+  overview:SetText(""); nextRank:SetText("")
   local ok,data,err=pcall(records,selected)
   if not ok then status:SetText("Trainer data unavailable: "..tostring(data)); return end
   local skill=learned()[selected]
   local progress=skill and skill.rank and skill.cap and (" ("..skill.rank.."/"..skill.cap..")") or ""
-  status:SetText(err or (selected..progress.." | "..#data.." locations"))
+  status:SetText(err or (selected.." | "..#data.." locations | Click to open map"))
+  if skill and skill.rank and skill.cap then
+   local rank=ranks[skill.cap]
+   overview:SetText((rank and rank[1] or "Current skill")..progress)
+   if rank and rank[2] then
+    local need=rank[3]
+    nextRank:SetText("Next: "..rank[2].." at "..need.." skill | "..(skill.rank>=need and "Skill requirement met" or ((need-skill.rank).." skill needed")))
+   elseif rank then nextRank:SetText("Classic maximum training rank")
+   else nextRank:SetText("Next rank requirements unknown") end
+  elseif selected==class then
+   overview:SetText("Level "..UnitLevel("player").." "..class)
+   nextRank:SetText("Class trainers")
+  else
+   overview:SetText("Profession not learned")
+   nextRank:SetText("Visit a trainer to learn this profession")
+  end
   local index,y,last=0,0,nil
   local function rowAt()
    index=index+1
@@ -167,7 +188,7 @@ local function make()
     row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(.35,.25,.12,.5)
     rows[index]=row
    end
-   row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); y=y+27
+   row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); row:SetHeight(26); y=y+27
    row:Show(); return row
   end
   for _,v in ipairs(data) do
@@ -178,10 +199,12 @@ local function make()
    end
    local row=rowAt()
    row.name:SetText(v.name); row.name:SetTextColor(.94,.88,.78)
-   local rank=v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
+   local rank=v.title:match("Junior") or v.title:match("Senior") or v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
    row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
    row.detail:SetTextColor(.79,.72,.61)
    row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(.62,.79,.94)
+   local height=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8,row.coords:GetStringHeight()+8)
+   row:SetHeight(height); y=y+height-26
    row.band:Hide(); row:EnableMouse(true)
    local location=v
    row:SetScript("OnClick",function() if ElostirionShowReferenceLocation then ElostirionShowReferenceLocation(location.map,location.x,location.y) end end)
