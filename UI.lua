@@ -31,7 +31,7 @@ local function plate(frame,anchor,x,y)
  local edge=flat(frame,"BACKGROUND",U.colors.border)
  edge:SetPoint("TOPLEFT",anchor or frame,"TOPLEFT",x or 0,y or 0)
  edge:SetPoint("BOTTOMRIGHT",anchor or frame,"BOTTOMRIGHT",-(x or 0),-(y or 0))
- local bg=flat(frame,"BORDER",U.colors.nav); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+ local bg=flat(frame,"BACKGROUND",U.colors.nav); bg:SetDrawLayer("BACKGROUND",1); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
  return bg
 end
 local function hideTexture(t) if t and t.SetAlpha then t:SetAlpha(0) end end
@@ -42,10 +42,10 @@ function U.control(kind,name,parent,template)
   local button=f.Button or _G[name.."Button"]; local label=f.Text or _G[name.."Text"]
   hideTexture(left); hideTexture(middle); hideTexture(right)
   if left and right then
-   local edge=flat(f,"BACKGROUND",U.colors.border); edge:SetPoint("TOPLEFT",left,"TOPLEFT",16,-7); edge:SetPoint("BOTTOMRIGHT",right,"BOTTOMRIGHT",-16,8)
-   local bg=flat(f,"BORDER",U.colors.nav); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+   local edge=flat(f,"BACKGROUND",U.colors.border); edge:SetPoint("TOPLEFT",left,"TOPLEFT",16,-12); edge:SetPoint("BOTTOMRIGHT",button or right,"RIGHT",3,-12)
+   local bg=flat(f,"BACKGROUND",U.colors.nav); bg:SetDrawLayer("BACKGROUND",1); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
   end
-  if label then U.ink(label,12,"body") end
+  if label then U.ink(label,12,"body"); label:ClearAllPoints(); label:SetPoint("LEFT",left or f,"LEFT",23,0); if button then label:SetPoint("RIGHT",button,"LEFT",-4,0) end; label:SetJustifyH("LEFT") end
   if button then
    hideTexture(button:GetNormalTexture()); hideTexture(button:GetPushedTexture()); hideTexture(button:GetDisabledTexture()); hideTexture(button:GetHighlightTexture())
    local arrow=button:CreateFontString(nil,"OVERLAY","GameFontNormal"); arrow:SetPoint("CENTER",0,1); arrow:SetText("v"); U.ink(arrow,12,"heading")
