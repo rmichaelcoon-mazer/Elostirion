@@ -538,23 +538,23 @@ local function showQuestLocation(map,x,y)
  marker:Show()
  if WorldMapFrame.Raise then WorldMapFrame:Raise() end
 end
-ElostirionShowReferenceLocation=showQuestLocation
+EvergreenShowReferenceLocation=showQuestLocation
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
 local function make()
- ElostirionDB=ElostirionDB or {}; ElostirionDB.discovery=ElostirionDB.discovery or {}
- local prefs=ElostirionDB.discovery
+ EvergreenDB=EvergreenDB or {}; EvergreenDB.discovery=EvergreenDB.discovery or {}
+ local prefs=EvergreenDB.discovery
  local save
- frame=CreateFrame("Frame","ElostirionDiscovery",UIParent,"ButtonFrameTemplate")
+ frame=CreateFrame("Frame","EvergreenDiscovery",UIParent,"ButtonFrameTemplate")
  frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- ElostirionUI.surface(frame)
- if frame.SetTitle then frame:SetTitle("Elostirion | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Elostirion | Quest Discovery") end
+ EvergreenUI.surface(frame)
+ if frame.SetTitle then frame:SetTitle("Evergreen | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Evergreen | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
- tinsert(UISpecialFrames,"ElostirionDiscovery")
+ tinsert(UISpecialFrames,"EvergreenDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
  local status=label(frame,"GameFontHighlightSmall",720,-108,"")
  local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
@@ -598,7 +598,7 @@ local function make()
   return #names.." zones selected"
  end
  label(frame,"GameFontNormal",20,-43,"Zone")
- local dropdown=CreateFrame("Frame","ElostirionDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
+ local dropdown=CreateFrame("Frame","EvergreenDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
  dropdown:SetPoint("TOPLEFT",55,-33)
  UIDropDownMenu_SetWidth(dropdown,240)
  UIDropDownMenu_SetText(dropdown,selectedZone=="all" and "All zones" or (type(selectedZone)=="table" and selectedZone.dungeon and dungeonAreas()[selectedZone.dungeon]) or zoneSummary())
@@ -662,17 +662,17 @@ local function make()
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
  local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-137); rule:SetPoint("TOPRIGHT",-20,-137); rule:SetHeight(1)
- local function pane(name,x,y,w,h,paper) return ElostirionUI.pane(frame,name,x,y,w,h,paper) end
- local scroll,child=pane("ElostirionDiscoveryScroll",20,-147,350,438)
- local detailScroll,detailChild=pane("ElostirionDiscoveryDetailScroll",380,-147,500,438,true)
+ local function pane(name,x,y,w,h,paper) return EvergreenUI.pane(frame,name,x,y,w,h,paper) end
+ local scroll,child=pane("EvergreenDiscoveryScroll",20,-147,350,438)
+ local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-147,500,438,true)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
-  ElostirionUI.ink(font,size)
+  EvergreenUI.ink(font,size)
  end
  ink(heading,19)
  heading:SetTextColor(1,.82,.48); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
- ink(category,12); category:SetTextColor(unpack(ElostirionUI.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
+ ink(category,12); category:SetTextColor(unpack(EvergreenUI.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
  local lines={}
  body:Hide()
@@ -692,12 +692,12 @@ local function make()
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",body,"TOPLEFT",indent or 0,-y)
    row:SetWidth(448-(indent or 0)); row.text:SetText(value)
-   row.text:SetTextColor(unpack(ElostirionUI.colors.body))
+   row.text:SetTextColor(unpack(EvergreenUI.colors.body))
    row:SetHeight(math.max(16,row.text:GetStringHeight()))
    row:EnableMouse(action~=nil); row:SetScript("OnClick",action)
    row:SetScript("OnEnter",action and function(self) self.text:SetTextColor(1,1,1) end or nil)
-   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(unpack(ElostirionUI.colors.link)) end or nil)
-   if action then row.text:SetTextColor(unpack(ElostirionUI.colors.link)) end
+   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(unpack(EvergreenUI.colors.link)) end or nil)
+   if action then row.text:SetTextColor(unpack(EvergreenUI.colors.link)) end
    row:Show(); y=y+row:GetHeight()+7
   end
   for line in (value.."\n"):gmatch("(.-)\n") do
@@ -718,13 +718,13 @@ local function make()
   end
   return y
  end
- ink(body,14); body:SetTextColor(unpack(ElostirionUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ ink(body,14); body:SetTextColor(unpack(EvergreenUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
  local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
  label(frame,"GameFontNormal",20,-108,"Search")
  local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
  local ascending=prefs.ascending~=false
- local sortMenu=CreateFrame("Frame","ElostirionDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
+ local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
  local render
  UIDropDownMenu_Initialize(sortMenu,function(self,level)
   for _,mode in ipairs({"Level","Name","XP"}) do
@@ -785,8 +785,8 @@ local function make()
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
   b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(unpack(ElostirionUI.colors.chapter)); b.chapter:Hide()
-  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(unpack(ElostirionUI.colors.selected)); b.selected:Hide()
+  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(unpack(EvergreenUI.colors.chapter)); b.chapter:Hide()
+  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(unpack(EvergreenUI.colors.selected)); b.selected:Hide()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
@@ -844,7 +844,7 @@ local function make()
   local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly)
   lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
-  if ok then render() else render(); status:SetText("Database error"); print("Elostirion: "..tostring(records)) end
+  if ok then render() else render(); status:SetText("Database error"); print("Evergreen: "..tostring(records)) end
  end
  local l=UnitLevel("player")
  low:SetNumber(type(prefs.low)=="number" and math.max(1,math.min(60,prefs.low)) or math.max(1,l-5))
@@ -879,13 +879,13 @@ local function make()
  frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
  frame:SetScript("OnShow",function() frame:Raise(); refresh() end); frame:Hide()
 end
-function ElostirionToggleDiscovery()
+function EvergreenToggleDiscovery()
  if not frame then make() end
  if frame:IsShown() then frame:Hide() else frame:Show() end
 end
-function ElostirionOpenClassQuests()
+function EvergreenOpenClassQuests()
  if not frame then make() end
  openClassQuests()
 end
-SLASH_ELOSTIRIONDISCOVERY1="/eloquests"
-SlashCmdList.ELOSTIRIONDISCOVERY=ElostirionToggleDiscovery
+SLASH_EVERGREENDISCOVERY1="/egquests"
+SlashCmdList.EVERGREENDISCOVERY=EvergreenToggleDiscovery
