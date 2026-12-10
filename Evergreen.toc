@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Evergreen
+## Notes: An adventurer's companion for WoW Forever.
+## Version: 1.0.0
+## OptionalDeps: QuestieDB
+## SavedVariables: EvergreenAbilityDB
+## SavedVariablesPerCharacter: EvergreenDB
+## IconTexture: Interface\AddOns\Evergreen\Icon
+UI.lua
+GearModels.lua
+Inventory.lua
+Core.lua
+Map.lua
+
+Discovery.lua
+
+Nameplates.lua
+
+Reference.lua
