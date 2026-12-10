@@ -1,8 +1,9 @@
 ## Interface: 16001
 ## Title: Elostirion
 ## Notes: Native-style group frames and map reference - development preview
-## Version: 0.8.7
+## Version: 0.8.8
 ## OptionalDeps: QuestieDB
+## SavedVariables: ElostirionAbilityDB
 ## SavedVariablesPerCharacter: ElostirionDB
 ## IconTexture: Interface\AddOns\Elostirion\Icon
 GearModels.lua
