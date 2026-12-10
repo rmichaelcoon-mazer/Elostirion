@@ -27,11 +27,21 @@ end
 local function flat(parent,layer,color)
  local t=parent:CreateTexture(nil,layer); t:SetColorTexture(unpack(color)); return t
 end
+local function outline(frame,bg)
+ for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+  local edge=flat(frame,"OVERLAY",U.colors.border)
+  if side=="TOP" or side=="BOTTOM" then
+   edge:SetPoint(side.."LEFT",bg,side.."LEFT",0,0); edge:SetPoint(side.."RIGHT",bg,side.."RIGHT",0,0); edge:SetHeight(1)
+  else
+   edge:SetPoint("TOP"..side,bg,"TOP"..side,0,0); edge:SetPoint("BOTTOM"..side,bg,"BOTTOM"..side,0,0); edge:SetWidth(1)
+  end
+ end
+end
 local function plate(frame,anchor,x,y)
- local edge=flat(frame,"BACKGROUND",U.colors.border)
- edge:SetPoint("TOPLEFT",anchor or frame,"TOPLEFT",x or 0,y or 0)
- edge:SetPoint("BOTTOMRIGHT",anchor or frame,"BOTTOMRIGHT",-(x or 0),-(y or 0))
- local bg=flat(frame,"BACKGROUND",U.colors.nav); bg:SetDrawLayer("BACKGROUND",1); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+ local bg=flat(frame,"BACKGROUND",U.colors.nav)
+ bg:SetPoint("TOPLEFT",anchor or frame,"TOPLEFT",x or 0,y or 0)
+ bg:SetPoint("BOTTOMRIGHT",anchor or frame,"BOTTOMRIGHT",-(x or 0),-(y or 0))
+ outline(frame,bg)
  return bg
 end
 local function hideTexture(t) if t and t.SetAlpha then t:SetAlpha(0) end end
@@ -42,8 +52,7 @@ function U.control(kind,name,parent,template)
   local button=f.Button or _G[name.."Button"]; local label=f.Text or _G[name.."Text"]
   hideTexture(left); hideTexture(middle); hideTexture(right)
   if left and right then
-   local edge=flat(f,"BACKGROUND",U.colors.border); edge:SetPoint("TOPLEFT",left,"TOPLEFT",16,-12); edge:SetPoint("BOTTOMRIGHT",button or right,"RIGHT",3,-12)
-   local bg=flat(f,"BACKGROUND",U.colors.nav); bg:SetDrawLayer("BACKGROUND",1); bg:SetPoint("TOPLEFT",edge,1,-1); bg:SetPoint("BOTTOMRIGHT",edge,-1,1)
+   local bg=flat(f,"BACKGROUND",U.colors.nav); bg:SetPoint("LEFT",left,"LEFT",16,0); bg:SetPoint("RIGHT",button or right,"RIGHT",3,0); bg:SetHeight(24); outline(f,bg)
   end
   if label then U.ink(label,12,"body"); label:ClearAllPoints(); label:SetPoint("LEFT",left or f,"LEFT",23,0); if button then label:SetPoint("RIGHT",button,"LEFT",-4,0) end; label:SetJustifyH("LEFT") end
   if button then
