@@ -46,7 +46,7 @@ local panel,lastMap
 local WIDTH=260
 local items={["Peacebloom"]=2447,["Silverleaf"]=765,["Earthroot"]=2449,["Mageroyal"]=785,["Briarthorn"]=2450,["Stranglekelp"]=3820,["Bruiseweed"]=2453,["Wild Steelbloom"]=3355,["Grave Moss"]=3369,["Kingsblood"]=3356,["Liferoot"]=3357,["Fadeleaf"]=3818,["Goldthorn"]=3821,["Khadgar's Whisker"]=3358,["Wintersbite"]=3819,["Firebloom"]=4625,["Purple Lotus"]=8831,["Arthas' Tears"]=8836,["Sungrass"]=8838,["Blindweed"]=8839,["Ghost Mushroom"]=8845,["Gromsblood"]=8846,["Golden Sansam"]=13464,["Dreamfoil"]=13463,["Mountain Silversage"]=13465,["Plaguebloom"]=13466,["Icecap"]=13467,["Black Lotus"]=13468,["Copper"]=2770,["Tin"]=2771,["Silver"]=2775,["Iron"]=2772,["Gold"]=2776,["Mithril"]=3858,["Truesilver"]=7911,["Dark Iron"]=11370,["Small Thorium"]=10620,["Rich Thorium"]=10620,["Incendicite"]=3340,["Lesser Bloodstone"]=4278}
 local function makePanel()
- panel=CreateFrame('Frame','ElostirionMapReference',WorldMapFrame,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ panel=CreateFrame('Frame','EvergreenMapReference',WorldMapFrame,BackdropTemplateMixin and 'BackdropTemplate' or nil)
  panel:SetSize(WIDTH,420); panel:SetFrameStrata(WorldMapFrame:GetFrameStrata()); panel:SetFrameLevel(WorldMapFrame:GetFrameLevel()+1); panel:EnableMouse(false)
  local bg=panel:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.075,.065,.055,.98)
  if panel.SetBackdrop then panel:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=14}) end
@@ -91,7 +91,7 @@ local driver=CreateFrame('Frame')
 driver:SetScript('OnUpdate',function(_,dt)
  elapsed=elapsed+dt; if elapsed<.2 then return end; elapsed=0
  local map=WorldMapFrame
- if not map or not map:IsVisible() or not ElostirionDB or ElostirionDB.mapEnabled==false then if panel then panel:Hide() end; lastMap=nil; return end
+ if not map or not map:IsVisible() or not EvergreenDB or EvergreenDB.mapEnabled==false then if panel then panel:Hide() end; lastMap=nil; return end
  if not map.GetMapID or not C_Map or not C_Map.GetMapInfo then return end
  local id=map:GetMapID(); local info=id and C_Map.GetMapInfo(id)
  if not panel then makePanel() end
