@@ -18,6 +18,18 @@ local function records(subject)
  local faction=UnitFactionGroup("player")=="Horde" and "H" or "A"
  local result={}
  local current=C_Map.GetBestMapForUnit("player")
+ local function world(map,x,y)
+  if not C_Map.GetWorldPosFromMapPos or not CreateVector2D then return end
+  local ok,continent,pos=pcall(C_Map.GetWorldPosFromMapPos,map,CreateVector2D(x,y))
+  if ok and pos then return continent,pos.x,pos.y end
+ end
+ local continent,px,py
+ if current then local p=C_Map.GetPlayerMapPosition(current,"player"); if p then continent,px,py=world(current,p.x,p.y) end end
+ local distances={}
+ local function distance(map,x,y)
+  local c,wx,wy=world(map,x/100,y/100)
+  if c and c==continent and px and py and wx and wy then return math.sqrt((wx-px)^2+(wy-py)^2) end
+ end
  for _,id in ipairs(NpcDB.GetAllIds()) do
   local title=NpcDB.subName(id)
   if type(title)=="string" and title:lower():find(subject:lower(),1,true) and title:lower():find("trainer",1,true) then
@@ -29,7 +41,9 @@ local function records(subject)
      if info then
       for _,p in ipairs(points) do
        if type(p[1])=="number" and type(p[2])=="number" and p[1]>=0 and p[1]<=100 and p[2]>=0 and p[2]<=100 then
-        result[#result+1]={name=NpcDB.name(id) or "Unknown",title=title,zone=info.name,map=map,x=p[1],y=p[2]}; break
+        local d=distance(map,p[1],p[2])
+        if d and (not distances[map] or d<distances[map]) then distances[map]=d end
+        result[#result+1]={name=NpcDB.name(id) or "Unknown",title=title,zone=info.name,map=map,x=p[1],y=p[2],distance=d}; break
        end
       end
      end
@@ -39,7 +53,13 @@ local function records(subject)
  end
  table.sort(result,function(a,b)
   if (a.map==current)~=(b.map==current) then return a.map==current end
-  if a.zone~=b.zone then return a.zone<b.zone end
+  if a.map~=b.map then
+   local da,db=distances[a.map] or math.huge,distances[b.map] or math.huge
+   if da~=db then return da<db end
+   if a.zone~=b.zone then return a.zone<b.zone end
+   return a.map<b.map
+  end
+  if (a.distance or math.huge)~=(b.distance or math.huge) then return (a.distance or math.huge)<(b.distance or math.huge) end
   return a.name<b.name
  end)
  return result
@@ -87,12 +107,12 @@ local function make()
   local known={}
   if GetProfessions and GetProfessionInfo then
    local a,b,c,d,e,f=GetProfessions()
-   for _,id in pairs({a,b,c,d,e,f}) do local name=GetProfessionInfo(id); if name then known[name]=true end end
+   for _,id in pairs({a,b,c,d,e,f}) do local name,_,rank,cap=GetProfessionInfo(id); if name then known[name]={rank=rank,cap=cap} end end
   end
   if GetNumSkillLines and GetSkillLineInfo then
    for i=1,GetNumSkillLines() do
-    local name,header,_,rank=GetSkillLineInfo(i)
-    if name and not header and (rank or 0)>0 then known[name]=true end
+    local name,header,_,rank,_,_,cap=GetSkillLineInfo(i)
+    if name and not header and (rank or 0)>0 then known[name]={rank=rank,cap=cap} end
    end
   end
   return known
@@ -131,7 +151,9 @@ local function make()
   for _,row in ipairs(rows) do row:Hide() end
   local ok,data,err=pcall(records,selected)
   if not ok then status:SetText("Trainer data unavailable: "..tostring(data)); return end
-  status:SetText(err or (selected.." | "..#data.." locations | Click to open map"))
+  local skill=learned()[selected]
+  local progress=skill and skill.rank and skill.cap and (" ("..skill.rank.."/"..skill.cap..")") or ""
+  status:SetText(err or (selected..progress.." | "..#data.." locations"))
   local index,y,last=0,0,nil
   local function rowAt()
    index=index+1
@@ -149,14 +171,15 @@ local function make()
    row:Show(); return row
   end
   for _,v in ipairs(data) do
-   if v.zone~=last then
-    local row=rowAt(); last=v.zone
+   if v.map~=last then
+    local row=rowAt(); last=v.map
     row.name:SetText(v.zone); row.name:SetTextColor(1,.82,.3)
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
    row.name:SetText(v.name); row.name:SetTextColor(.94,.88,.78)
-   row.detail:SetText(v.title:lower()==(selected.." Trainer"):lower() and "" or v.title)
+   local rank=v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
+   row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
    row.detail:SetTextColor(.79,.72,.61)
    row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(.62,.79,.94)
    row.band:Hide(); row:EnableMouse(true)
