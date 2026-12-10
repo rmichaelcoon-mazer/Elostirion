@@ -185,14 +185,14 @@ configureHots=function(b,u)
   end
   c:SetUnit(u)
   if not b.hotReady then
-   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=4,layout={elementWidth=16,elementHeight=26,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=hotIDs},initializeFrame=function(btn)
+   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=4,layout={elementWidth=16,elementHeight=16,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=hotIDs},initializeFrame=function(btn)
     btn:SetSize(16,16)
     if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
     if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
     if not btn.eloHotIcon then btn.eloHotIcon=btn:CreateTexture(nil,'ARTWORK'); btn.eloHotIcon:SetAllPoints() end
     btn:SetIcon(btn.eloHotIcon)
     if btn.SetDurationCooldown and not btn.eloHotCD then
-     local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetPoint('TOP',btn,'BOTTOM',0,0); cd:SetSize(16,10); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(false) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end
+     local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetAllPoints(btn); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(true) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
      btn:SetDurationCooldown(cd); btn.eloHotCD=cd
     end
    end}); b.hotReady=true
@@ -207,7 +207,7 @@ previewEffects=function(b,i,h)
   for j=1,2 do
    local f=CreateFrame('Frame',nil,b); f:SetSize(16,16); f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*17,9); f:SetFrameLevel(b:GetFrameLevel()+12); f:EnableMouse(false)
    local t=f:CreateTexture(nil,'ARTWORK'); t:SetAllPoints(); t:SetTexture(j==1 and 'Interface\\Icons\\Spell_Holy_Renew' or 'Interface\\Icons\\Spell_Nature_Rejuvenation')
-   local cd=CreateFrame('Cooldown',nil,f,'CooldownFrameTemplate'); cd:SetAllPoints(); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(false) end; f.cd=cd; b.previewHots[j]=f
+   local cd=CreateFrame('Cooldown',nil,f,'CooldownFrameTemplate'); cd:SetAllPoints(); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end; f.cd=cd; b.previewHots[j]=f
   end
  end
  for j,f in ipairs(b.previewHots) do f:ClearAllPoints(); f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*17,b.dark and 2 or 9); if i%3==2 and j==1 or i%5==3 then f:Show(); f.cd:SetCooldown(GetTime()-j*3,15) else f:Hide() end end
