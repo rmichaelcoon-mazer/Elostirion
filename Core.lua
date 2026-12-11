@@ -51,7 +51,7 @@ local function roleIcon(b,role)
  b.nameText:ClearAllPoints(); b.nameText:SetPoint('LEFT',b.role:IsShown() and 19 or 4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0)
 end
 local function unitButton(parent,name,fake)
- local b=CreateFrame('Button',name,parent,not fake and 'SecureUnitButtonTemplate' or nil); b:RegisterForClicks('AnyUp'); if not fake then b:SetAttribute('useOnKeyDown',false) end; b:SetFrameLevel(parent:GetFrameLevel()+2)
+ local b=CreateFrame('Button',name,parent,not fake and 'SecureActionButtonTemplate' or nil); b:RegisterForClicks('AnyUp'); if not fake then b:SetAttribute('useOnKeyDown',false) end; b:SetFrameLevel(parent:GetFrameLevel()+2)
  b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.025,.025,.025,1)
  b.hp=bar(b,.32,.40,.34); b.hp:SetPoint('TOPLEFT',1,-1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-1,9); b.hp:SetFrameLevel(b:GetFrameLevel()+1); local empty=b.hp:CreateTexture(nil,'BACKGROUND'); empty:SetAllPoints(); empty:SetColorTexture(.19,.18,.17,1)
  b.incoming=b.hp:CreateTexture(nil,'ARTWORK'); b.incoming:SetColorTexture(.35,.85,1,.95); b.incoming:Hide()
