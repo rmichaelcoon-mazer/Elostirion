@@ -228,7 +228,10 @@ local function bind(b)
   local k=m..i; local v=db.bindings[k]; local n=({1,3,2})[i]
   for _,attr in ipairs({'type','spell','helpbutton','harmbutton','type-target','macrotext'}) do b:SetAttribute(m..attr..n,nil) end
   if v=='Target unit' then
+   b:SetAttribute(m..'helpbutton'..n,'target'..n)
+   b:SetAttribute(m..'harmbutton'..n,'target'..n)
    b:SetAttribute(m..'type'..n,'target')
+   b:SetAttribute(m..'type-target'..n,'target')
   elseif v=='Set Focus' then b:SetAttribute(m..'type'..n,'focus')
   elseif v=='Clear Focus' then b:SetAttribute(m..'type'..n,'macro'); b:SetAttribute(m..'macrotext'..n,'/clearfocus')
   elseif v=='Unit menu' then b:SetAttribute(m..'type'..n,'togglemenu')
