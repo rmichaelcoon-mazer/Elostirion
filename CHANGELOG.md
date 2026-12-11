@@ -1,3 +1,6 @@
+## 1.0.3
+- Restore secure targeting button remapping while retaining the general secure action template.
+
 ## 1.0.2
 - Use Blizzard's general secure action button template for frame clicks to address targeting and unit menu failures.
 
