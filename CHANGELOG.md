@@ -1,3 +1,6 @@
+## 1.0.2
+- Use Blizzard's general secure action button template for frame clicks to address targeting and unit menu failures.
+
 ## 1.0.1
 - Simplify secure group-frame targeting bindings and disable implicit self/focus cast modifiers on those frames.
 - Increase default dark party width to 260 and raid width to 200; migrate unchanged old defaults once.
