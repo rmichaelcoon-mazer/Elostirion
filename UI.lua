@@ -55,3 +55,39 @@ function U.dropdown(d)
  end
  local label=_G[name.."Text"]; if label then U.ink(label,13,"body") end
 end
+
+-- Rounded combat surfaces, sized entirely by anchors so nameplate geometry
+-- never needs to be read. Reuse the same textures across roster changes.
+function U.combatSurface(parent,left,top,right,bottom)
+ local parts={}
+ local center=parent:CreateTexture(nil,"BACKGROUND")
+ center:SetPoint("TOPLEFT",parent,"TOPLEFT",left,top-7)
+ center:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",right,bottom+7)
+ center:SetColorTexture(.07,.09,.07,.96)
+ parts[1]=center
+ for i,inset in ipairs({5,3,2,1,1}) do
+  local start=i-1
+  local finish=i==5 and 7 or i
+  local a=parent:CreateTexture(nil,"BACKGROUND")
+  local b=parent:CreateTexture(nil,"BACKGROUND")
+  a:SetPoint("TOPLEFT",parent,"TOPLEFT",left+inset,top-start)
+  a:SetPoint("TOPRIGHT",parent,"TOPRIGHT",right-inset,top-start)
+  b:SetPoint("BOTTOMLEFT",parent,"BOTTOMLEFT",left+inset,bottom+start)
+  b:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",right-inset,bottom+start)
+  for _,t in ipairs({a,b}) do
+   t:SetHeight(finish-start)
+   t:SetColorTexture(.07,.09,.07,.96)
+   parts[#parts+1]=t
+  end
+ end
+ return function(shown)
+  for _,t in ipairs(parts) do t:SetShown(shown) end
+ end
+end
+
+function U.combatText(label,size)
+ U.type(label,size)
+ label:SetTextColor(.92,.89,.80)
+ label:SetShadowColor(0,0,0,1)
+ label:SetShadowOffset(1,-1)
+end

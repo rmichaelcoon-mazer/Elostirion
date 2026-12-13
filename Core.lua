@@ -33,7 +33,7 @@ local function bar(parent,r,g,b)
 end
 local function classTint(b, class)
  if b.dark then
-  b.hp:SetStatusBarColor(.22,.65,.12)
+  if b.partyEffects then b.hp:SetStatusBarColor(.23,.58,.41) else b.hp:SetStatusBarColor(.22,.65,.12) end
   b.classIcon:Hide()
   return
  end
@@ -53,7 +53,7 @@ end
 local function unitButton(parent,name,fake)
  local b=CreateFrame('Button',name,parent,not fake and 'SecureActionButtonTemplate' or nil); b:RegisterForClicks('AnyUp'); if not fake then b:SetAttribute('useOnKeyDown',false) end; b:SetFrameLevel(parent:GetFrameLevel()+2)
  b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(.025,.025,.025,1)
- b.hp=bar(b,.32,.40,.34); b.hp:SetPoint('TOPLEFT',1,-1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-1,9); b.hp:SetFrameLevel(b:GetFrameLevel()+1); local empty=b.hp:CreateTexture(nil,'BACKGROUND'); empty:SetAllPoints(); empty:SetColorTexture(.19,.18,.17,1)
+ b.hp=bar(b,.32,.40,.34); b.hp:SetPoint('TOPLEFT',1,-1); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-1,9); b.hp:SetFrameLevel(b:GetFrameLevel()+1); local empty=b.hp:CreateTexture(nil,'BACKGROUND'); empty:SetAllPoints(); empty:SetColorTexture(.19,.18,.17,1); b.healthTrack=empty
  b.incoming=b.hp:CreateTexture(nil,'ARTWORK'); b.incoming:SetColorTexture(.35,.85,1,.95); b.incoming:Hide()
  b.power=bar(b,.2,.45,.95); b.power:SetPoint('BOTTOMLEFT',1,1); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-1,1); b.power:SetHeight(7); b.power:SetFrameLevel(b:GetFrameLevel()+2); local emptyPower=b.power:CreateTexture(nil,'BACKGROUND'); emptyPower:SetAllPoints(); emptyPower:SetColorTexture(.14,.14,.14,1)
  b.labels=CreateFrame("Frame",nil,b); b.labels:SetAllPoints(b.hp); b.labels:SetFrameLevel(b:GetFrameLevel()+5); b.labels:EnableMouse(false)
@@ -79,15 +79,38 @@ local function unitButton(parent,name,fake)
 end
 local function styleRow(b,dark,raid,width,height)
  b.dark=dark; b.raid=raid; b.partyEffects=dark and not raid
- local left=dark and 5 or 1
- local right=dark and (raid and 86 or 5) or 1
+ local left=b.partyEffects and 10 or (dark and 5 or 1)
+ local right=b.partyEffects and 10 or (dark and 86 or 1)
  -- Reserve a separate effect lane inside the row footprint.
- b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,b.partyEffects and -34 or (dark and -5 or -1)); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,dark and 10 or 9)
- b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,2); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,2); b.power:SetHeight(dark and 5 or 7)
+ b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,b.partyEffects and -53 or (dark and -5 or -1)); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,b.partyEffects and 14 or (dark and 10 or 9))
+ local bottom=b.partyEffects and 6 or 2
+ b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,bottom); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,bottom); b.power:SetHeight(dark and 5 or 7)
  local tex=dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8'
  b.hp:SetStatusBarTexture(tex); b.power:SetStatusBarTexture(tex)
- b.trim:SetShown(dark); b.classIcon:Hide()
- b.labels:ClearAllPoints(); b.labels:SetAllPoints(b.hp)
+ b.trim:SetShown(dark and raid); b.classIcon:Hide()
+ b.bg:SetShown(not b.partyEffects)
+ if b.partyEffects and not b.surface then
+  b.surface=EvergreenUI.combatSurface(b,0,-31,0,0)
+  b.nameSize=select(2,b.nameText:GetFont()) or 13
+  b.valueSize=select(2,b.value:GetFont()) or 13
+ end
+ if b.surface then b.surface(b.partyEffects) end
+ b.labels:ClearAllPoints()
+ if b.partyEffects then
+  b.labels:SetPoint("TOPLEFT",b,"TOPLEFT",7,-33)
+  b.labels:SetPoint("TOPRIGHT",b,"TOPRIGHT",-7,-33)
+  b.labels:SetHeight(18)
+  b.healthTrack:SetColorTexture(.025,.035,.032,.88)
+  EvergreenUI.combatText(b.nameText,15)
+  EvergreenUI.combatText(b.value,14)
+ else
+  b.labels:SetAllPoints(b.hp)
+  b.healthTrack:SetColorTexture(.19,.18,.17,1)
+  if b.surface then
+   EvergreenUI.type(b.nameText,b.nameSize); EvergreenUI.type(b.value,b.valueSize)
+   b.nameText:SetTextColor(1,1,1); b.value:SetTextColor(1,1,1)
+  end
+ end
  b.nameText:ClearAllPoints(); b.value:ClearAllPoints(); b.role:ClearAllPoints()
  if dark then
   b.nameText:SetPoint('LEFT',4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0)
@@ -266,9 +289,9 @@ end
 
 local function roster()
  if combat() then pending=true; return end
- local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(64,db.darkHeight); if not raid then width=math.max(210,width) end end
+ local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(82,db.darkHeight); if not raid then width=math.max(210,width) end end
  if activeLayout~=mode then local p=db[raid and 'raidPos' or 'groupPos']; panel:ClearAllPoints(); panel:SetPoint(p[1],UIParent,p[2],p[3],p[4]); activeLayout=mode end
- local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); if panel.SetBackdropColor then panel:SetBackdropColor(.08,.07,.05,db.locked and 0 or .95); panel:SetBackdropBorderColor(1,1,1,db.locked and 0 or 1) end
+ local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); local clearPanel=db.locked or (dark and not raid); if panel.SetBackdropColor then panel:SetBackdropColor(.08,.07,.05,clearPanel and 0 or .95); panel:SetBackdropBorderColor(1,1,1,clearPanel and 0 or 1) end
  local units={}; if IsInRaid and IsInRaid() then for i=1,GetNumGroupMembers() do units[#units+1]='raid'..i end else units[1]='player'; for i=1,4 do if UnitExists('party'..i) then units[#units+1]='party'..i end end end
  local types=dispelTypes()
  if previewMode then units={} end
@@ -461,7 +484,7 @@ local function init()
  resizeHandle:SetScript('OnMouseDown',function(_,button)
   if button~='LeftButton' or db.locked or combat() then return end
   local x,y=GetCursorPosition(); local mode=layoutKey(); local count=0; for _,b in ipairs(previewMode and previews or rows) do if b:IsShown() then count=count+1 end end
-  resizing={x=x,y=y,mode=mode,w=db.darkWarcraft and (mode=='raid' and db.darkRaidWidth or db.darkWidth) or (mode=='raid' and db.raidWidth or db.width),h=db.darkWarcraft and (mode=='raid' and db.darkRaidHeight or db.darkHeight) or (mode=='raid' and db.raidHeight or db.height),cols=math.max(1,math.ceil(count/5)),nr=math.max(1,math.min(5,count))}
+  resizing={x=x,y=y,mode=mode,w=db.darkWarcraft and (mode=='raid' and db.darkRaidWidth or db.darkWidth) or (mode=='raid' and db.raidWidth or db.width),h=db.darkWarcraft and (mode=='raid' and db.darkRaidHeight or math.max(82,db.darkHeight)) or (mode=='raid' and db.raidHeight or db.height),cols=math.max(1,math.ceil(count/5)),nr=math.max(1,math.min(5,count))}
  end)
  resizeHandle:SetScript('OnMouseUp',function() resizing=nil end)
  resizeHandle:SetScript('OnUpdate',function()
@@ -469,7 +492,7 @@ local function init()
   if combat() or db.locked or layoutKey()~=resizing.mode or not IsMouseButtonDown('LeftButton') then resizing=nil; return end
   local x,y=GetCursorPosition(); local scale=panel:GetEffectiveScale(); local r=resizing; local wk=r.mode=='raid' and 'raidWidth' or 'width'; local hk=r.mode=='raid' and 'raidHeight' or 'height'
   if db.darkWarcraft then wk=r.mode=='raid' and 'darkRaidWidth' or 'darkWidth'; hk=r.mode=='raid' and 'darkRaidHeight' or 'darkHeight' end
-  local w=math.max(db.darkWarcraft and 165 or 65,math.min(300,math.floor(r.w+(x-r.x)/scale/r.cols+.5))); local h=math.max(db.darkWarcraft and 40 or 24,math.min(90,math.floor(r.h-(y-r.y)/scale/r.nr+.5)))
+  local w=math.max(db.darkWarcraft and 165 or 65,math.min(300,math.floor(r.w+(x-r.x)/scale/r.cols+.5))); local h=math.max(db.darkWarcraft and (r.mode=="raid" and 40 or 82) or 24,math.min(90,math.floor(r.h-(y-r.y)/scale/r.nr+.5)))
   if w~=db[wk] or h~=db[hk] then db[wk]=w; db[hk]=h; roster() end
  end)
  for i=1,40 do rows[i]=unitButton(panel,'EvergreenUnit'..i) end

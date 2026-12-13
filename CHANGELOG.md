@@ -1,3 +1,6 @@
+## 2.0.0-dev.23
+- Match enemy plates and dark party frames to the rounded Evergreen UI styling. The core addon renders these independently of the optional UI.
+
 ## 2.0.0-dev.22
 - Move tracking and calendar controls into the minimap footer and keep the addon compartment clear of the quest tracker.
 
