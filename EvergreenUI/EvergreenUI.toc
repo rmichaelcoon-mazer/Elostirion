@@ -2,10 +2,11 @@
 ## Title: Evergreen UI
 ## Notes: Independent interface replacement for WoW Forever.
 ## Version: 2.0.0-dev.8
-## OptionalDeps: Evergreen
+## OptionalDeps: Evergreen, LibActionButton-1.0
 ## SavedVariablesPerCharacter: EvergreenUILayoutDB
 Engine.lua
 Theme.lua
 Ownership.lua
 Layout.lua
 Minimap.lua
+ActionBars.lua
