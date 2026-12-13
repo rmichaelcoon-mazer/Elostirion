@@ -386,7 +386,6 @@ local function makeMinimap()
 end
 local function makeSettings()
  settings=frame('EvergreenSettings',UIParent); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
- if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(settings) end
  if settings.SetTitle then settings:SetTitle('Evergreen') elseif settings.TitleText then settings.TitleText:SetText('Evergreen') end
  if settings.Inset then settings.Inset:Hide() end
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
