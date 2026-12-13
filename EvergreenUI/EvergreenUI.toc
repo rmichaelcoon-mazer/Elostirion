@@ -6,3 +6,5 @@
 ## SavedVariablesPerCharacter: EvergreenUILayoutDB
 Engine.lua
 Theme.lua
+Ownership.lua
+Layout.lua
