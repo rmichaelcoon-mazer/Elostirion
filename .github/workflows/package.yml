@@ -19,9 +19,9 @@ jobs:
           mkdir -p dist/Evergreen
           cp "${lua_files[@]}" Evergreen.toc Icon.tga dist/Evergreen/
           mkdir -p dist/Evergreen/Fonts
-          curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/belleza/Belleza-Regular.ttf -o dist/Evergreen/Fonts/Belleza-Regular.ttf
-          curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/belleza/OFL.txt -o dist/Evergreen/Fonts/OFL.txt
-          test -s dist/Evergreen/Fonts/Belleza-Regular.ttf
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Bold.ttf -o dist/Evergreen/Fonts/Philosopher-Bold.ttf
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/OFL.txt -o dist/Evergreen/Fonts/OFL.txt
+          test -s dist/Evergreen/Fonts/Philosopher-Bold.ttf
           test -s dist/Evergreen/Fonts/OFL.txt
           cd dist
           zip -r Evergreen-install.zip Evergreen
