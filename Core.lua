@@ -77,12 +77,32 @@ local function unitButton(parent,name,fake)
  if b.trim.SetBackdrop then b.trim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10}); b.trim:SetBackdropBorderColor(.75,.65,.47,1) end
  return b
 end
+local partyIconSize=18
+local partyIconInset=10
+local partyIconTop=6
+local partyMinHeight=74
+local function anchorDispel(b,a)
+ a:ClearAllPoints()
+ if b.partyEffects then
+  a:SetPoint('BOTTOMRIGHT',b,'TOPRIGHT',-partyIconInset,-partyIconTop-partyIconSize)
+ else
+  a:SetPoint('TOPRIGHT',b,'TOPRIGHT',-2,-2)
+ end
+end
+local function anchorHots(b,a)
+ a:ClearAllPoints()
+ if b.partyEffects then
+  a:SetPoint('BOTTOMLEFT',b,'TOPLEFT',partyIconInset,-partyIconTop-partyIconSize)
+ else
+  a:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,b.dark and 2 or 9)
+ end
+end
 local function styleRow(b,dark,raid,width,height)
  b.dark=dark; b.raid=raid; b.partyEffects=dark and not raid
  local left=b.partyEffects and 10 or (dark and 5 or 1)
  local right=b.partyEffects and 10 or (dark and 86 or 1)
  -- Reserve a separate effect lane inside the row footprint.
- b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,b.partyEffects and -53 or (dark and -5 or -1)); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,b.partyEffects and 14 or (dark and 10 or 9))
+ b.hp:ClearAllPoints(); b.hp:SetPoint('TOPLEFT',left,b.partyEffects and -45 or (dark and -5 or -1)); b.hp:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,b.partyEffects and 14 or (dark and 10 or 9))
  local bottom=b.partyEffects and 6 or 2
  b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,bottom); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,bottom); b.power:SetHeight(dark and 5 or 7)
  local tex=dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8'
@@ -90,15 +110,15 @@ local function styleRow(b,dark,raid,width,height)
  b.trim:SetShown(dark and raid); b.classIcon:Hide()
  b.bg:SetShown(not b.partyEffects)
  if b.partyEffects and not b.surface then
-  b.surface=EvergreenUI.combatSurface(b,0,-31,0,0)
+  b.surface=EvergreenUI.combatSurface(b,0,-2,0,0)
   b.nameSize=select(2,b.nameText:GetFont()) or 13
   b.valueSize=select(2,b.value:GetFont()) or 13
  end
  if b.surface then b.surface(b.partyEffects) end
  b.labels:ClearAllPoints()
  if b.partyEffects then
-  b.labels:SetPoint("TOPLEFT",b,"TOPLEFT",7,-33)
-  b.labels:SetPoint("TOPRIGHT",b,"TOPRIGHT",-7,-33)
+  b.labels:SetPoint("TOPLEFT",b,"TOPLEFT",7,-25)
+  b.labels:SetPoint("TOPRIGHT",b,"TOPRIGHT",-7,-25)
   b.labels:SetHeight(18)
   b.healthTrack:SetColorTexture(.025,.035,.032,.88)
   EvergreenUI.combatText(b.nameText,15)
@@ -118,7 +138,8 @@ local function styleRow(b,dark,raid,width,height)
  else
   b.nameText:SetPoint('LEFT',4,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-4,0); b.value:SetPoint('RIGHT',-5,0); b.role:SetPoint('LEFT',3,0)
  end
- for _,a in ipairs({b.auras or false,b.hots or false}) do if a then a:ClearAllPoints(); if a==b.auras then a:SetPoint('TOPRIGHT',b,'TOPRIGHT',-2,-2) elseif b.partyEffects then a:SetPoint('BOTTOMLEFT',b,'TOPLEFT',5,-31) else a:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,dark and 2 or 9) end end end
+ if b.auras then anchorDispel(b,b.auras) end
+ if b.hots then anchorHots(b,b.hots) end
 end
 local function spells()
  local out,seen={},{}; local book=BOOKTYPE_SPELL or 'spell'
@@ -166,7 +187,7 @@ configureAuras=function(b,u,types)
   local c=b.auras
   if not c then
    c=CreateFrame('AuraContainer',nil,b,'CustomAuraContainerTemplate'); b.auras=c; c:Hide()
-   c:SetPoint('TOPRIGHT',b,'TOPRIGHT',-2,-2); c:SetFrameLevel(b:GetFrameLevel()+10)
+   anchorDispel(b,c); c:SetFrameLevel(b:GetFrameLevel()+10)
    if c.SetMouseClickEnabled then c:SetMouseClickEnabled(false) end
    if c.SetMouseMotionEnabled then c:SetMouseMotionEnabled(false) end
    if c.SetFlowLayoutAnchorPoint then c:SetFlowLayoutAnchorPoint('BOTTOMRIGHT') end
@@ -201,7 +222,7 @@ configureHots=function(b,u)
  if not u then if b.hots then b.hots:Hide() end; return end
  local ok,err=pcall(function()
   local mode=b.partyEffects and 'party' or (b.dark and 'raid' or 'compact')
-  local size=mode=='party' and 28 or (mode=='raid' and 20 or 16)
+  local size=mode=='party' and partyIconSize or (mode=='raid' and 20 or 16)
   b.hotContainers=b.hotContainers or {}
   if b.hots then b.hots:Hide() end
   local c=b.hotContainers[mode]
@@ -213,7 +234,7 @@ configureHots=function(b,u)
    if c.SetFlowLayoutAnchorPoint then c:SetFlowLayoutAnchorPoint(mode=='party' and 'BOTTOMLEFT' or 'BOTTOMRIGHT') end
    if c.SetFlowLayoutGrowthDirection and AnchorUtil and AnchorUtil.FlowDirection then c:SetFlowLayoutGrowthDirection(mode=='party' and AnchorUtil.FlowDirection.Right or AnchorUtil.FlowDirection.Left,AnchorUtil.FlowDirection.Up) end
   end
-  b.hots=c; c:ClearAllPoints(); if b.partyEffects then c:SetPoint('BOTTOMLEFT',b,'TOPLEFT',5,-31) else c:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,b.dark and 2 or 9) end
+  b.hots=c; anchorHots(b,c)
   c:SetUnit(u)
   if not c.eloReady then
    c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=mode=='party' and 4 or 4,layout={elementWidth=size,elementHeight=size,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=mode=='party' and partyIDs or hotIDs},initializeFrame=function(btn)
@@ -241,9 +262,9 @@ previewEffects=function(b,i,h)
    local cd=CreateFrame('Cooldown',nil,f,'CooldownFrameTemplate'); cd:SetAllPoints(); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end; f.cd=cd; b.previewHots[j]=f
   end
  end
- for j,f in ipairs(b.previewHots) do local size=b.partyEffects and 28 or (b.dark and 20 or 16); f:SetSize(size,size); f:ClearAllPoints(); if b.partyEffects then f:SetPoint('TOPLEFT',b,'TOPLEFT',5+(j-1)*(size+1),-3) else f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*(size+1),b.dark and 2 or 9) end; if i%3==2 and j==1 or i%5==3 then f:Show(); f.cd:SetCooldown(GetTime()-j*3,15) else f:Hide() end end
+ for j,f in ipairs(b.previewHots) do local size=b.partyEffects and partyIconSize or (b.dark and 20 or 16); f:SetSize(size,size); f:ClearAllPoints(); if b.partyEffects then f:SetPoint('TOPLEFT',b,'TOPLEFT',partyIconInset+(j-1)*(size+1),-partyIconTop) else f:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3-(j-1)*(size+1),b.dark and 2 or 9) end; if i%3==2 and j==1 or i%5==3 then f:Show(); f.cd:SetCooldown(GetTime()-j*3,15) else f:Hide() end end
  b.incoming:Hide(); if i%3==2 and h<1 then local w=b.hp:GetWidth(); b.incoming:ClearAllPoints(); b.incoming:SetPoint('LEFT',b.hp,'LEFT',w*h,0); b.incoming:SetHeight(b.hp:GetHeight()); b.incoming:SetWidth(w*math.min(.22,1-h)); b.incoming:Show() end
- for j,t in ipairs(b.icons) do t:Hide(); if i%5==3 and j<=2 then t:ClearAllPoints(); t:SetPoint('TOPRIGHT',b,'TOPRIGHT',-3-(j-1)*16,-2); t:SetTexture(j==1 and 'Interface\\Icons\\Spell_Shadow_CurseOfTounges' or 'Interface\\Icons\\Spell_Nature_NullifyDisease'); t:Show() end end
+ for j,t in ipairs(b.icons) do t:Hide(); if i%5==3 and j<=2 then t:ClearAllPoints(); local size=b.partyEffects and partyIconSize or 15; t:SetSize(size,size); t:SetPoint('TOPRIGHT',b,'TOPRIGHT',b.partyEffects and (-partyIconInset-(j-1)*(size+2)) or (-3-(j-1)*16),b.partyEffects and -partyIconTop or -2); t:SetTexture(j==1 and 'Interface\\Icons\\Spell_Shadow_CurseOfTounges' or 'Interface\\Icons\\Spell_Nature_NullifyDisease'); t:Show() end end
 end
 local function bind(b)
  b:SetAttribute('checkselfcast',false); b:SetAttribute('checkfocuscast',false)
@@ -289,7 +310,7 @@ end
 
 local function roster()
  if combat() then pending=true; return end
- local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(82,db.darkHeight); if not raid then width=math.max(210,width) end end
+ local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(partyMinHeight,db.darkHeight); if not raid then width=math.max(210,width) end end
  if activeLayout~=mode then local p=db[raid and 'raidPos' or 'groupPos']; panel:ClearAllPoints(); panel:SetPoint(p[1],UIParent,p[2],p[3],p[4]); activeLayout=mode end
  local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); local clearPanel=db.locked or (dark and not raid); if panel.SetBackdropColor then panel:SetBackdropColor(.08,.07,.05,clearPanel and 0 or .95); panel:SetBackdropBorderColor(1,1,1,clearPanel and 0 or 1) end
  local units={}; if IsInRaid and IsInRaid() then for i=1,GetNumGroupMembers() do units[#units+1]='raid'..i end else units[1]='player'; for i=1,4 do if UnitExists('party'..i) then units[#units+1]='party'..i end end end
@@ -489,7 +510,7 @@ local function init()
  resizeHandle:SetScript('OnMouseDown',function(_,button)
   if button~='LeftButton' or db.locked or combat() then return end
   local x,y=GetCursorPosition(); local mode=layoutKey(); local count=0; for _,b in ipairs(previewMode and previews or rows) do if b:IsShown() then count=count+1 end end
-  resizing={x=x,y=y,mode=mode,w=db.darkWarcraft and (mode=='raid' and db.darkRaidWidth or db.darkWidth) or (mode=='raid' and db.raidWidth or db.width),h=db.darkWarcraft and (mode=='raid' and db.darkRaidHeight or math.max(82,db.darkHeight)) or (mode=='raid' and db.raidHeight or db.height),cols=math.max(1,math.ceil(count/5)),nr=math.max(1,math.min(5,count))}
+  resizing={x=x,y=y,mode=mode,w=db.darkWarcraft and (mode=='raid' and db.darkRaidWidth or db.darkWidth) or (mode=='raid' and db.raidWidth or db.width),h=db.darkWarcraft and (mode=='raid' and db.darkRaidHeight or math.max(partyMinHeight,db.darkHeight)) or (mode=='raid' and db.raidHeight or db.height),cols=math.max(1,math.ceil(count/5)),nr=math.max(1,math.min(5,count))}
  end)
  resizeHandle:SetScript('OnMouseUp',function() resizing=nil end)
  resizeHandle:SetScript('OnUpdate',function()
@@ -497,7 +518,7 @@ local function init()
   if combat() or db.locked or layoutKey()~=resizing.mode or not IsMouseButtonDown('LeftButton') then resizing=nil; return end
   local x,y=GetCursorPosition(); local scale=panel:GetEffectiveScale(); local r=resizing; local wk=r.mode=='raid' and 'raidWidth' or 'width'; local hk=r.mode=='raid' and 'raidHeight' or 'height'
   if db.darkWarcraft then wk=r.mode=='raid' and 'darkRaidWidth' or 'darkWidth'; hk=r.mode=='raid' and 'darkRaidHeight' or 'darkHeight' end
-  local w=math.max(db.darkWarcraft and 165 or 65,math.min(300,math.floor(r.w+(x-r.x)/scale/r.cols+.5))); local h=math.max(db.darkWarcraft and (r.mode=="raid" and 40 or 82) or 24,math.min(90,math.floor(r.h-(y-r.y)/scale/r.nr+.5)))
+  local w=math.max(db.darkWarcraft and 165 or 65,math.min(300,math.floor(r.w+(x-r.x)/scale/r.cols+.5))); local h=math.max(db.darkWarcraft and (r.mode=="raid" and 40 or partyMinHeight) or 24,math.min(90,math.floor(r.h-(y-r.y)/scale/r.nr+.5)))
   if w~=db[wk] or h~=db[hk] then db[wk]=w; db[hk]=h; roster() end
  end)
  for i=1,40 do rows[i]=unitButton(panel,'EvergreenUnit'..i) end

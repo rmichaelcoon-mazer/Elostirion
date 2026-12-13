@@ -1,3 +1,6 @@
+## 2.0.0-dev.26
+- Fit smaller party buffs and dispel indicators inside the rounded party frame. Reduce minimum dark party row height to 74.
+
 ## 2.0.0-dev.25
 - Add independent Hide target frame and Replace player frame options under Nameplates. Drag the replacement outside combat. Position and settings are saved per character.
 
