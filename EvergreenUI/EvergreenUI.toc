@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Evergreen UI
+## Notes: Independent interface replacement for WoW Forever.
+## Version: 2.0.0-dev.8
+## OptionalDeps: Evergreen
+## SavedVariablesPerCharacter: EvergreenUILayoutDB
+Engine.lua
+Theme.lua
