@@ -4,7 +4,64 @@ local active, pool, held, hooked = {}, {}, {}, {}
 local function readable(v)
     return not issecretvalue or not issecretvalue(v)
 end
+-- The aura container stays attached to this spacer. Only the first and
+-- last combo point change its height, so building points never moves icons.
+local marked
+local function clearPoints(p)
+    if marked~=p then return end
+    marked=nil
+    p.points:Hide()
+    p.spacer:SetHeight(1)
+end
+
+local function makePoints(p)
+    local row=CreateFrame("Frame",nil,p)
+    row:Hide()
+    row:SetSize(90,16)
+    row:SetPoint("CENTER",p.spacer,"CENTER",0,2)
+    row.fills={}
+    for i=1,5 do
+        local function diamond(layer,size,r,g,b)
+            local t=row:CreateTexture(nil,layer)
+            t:SetSize(size,size)
+            t:SetPoint("CENTER",row,"CENTER",(i-3)*18,0)
+            t:SetColorTexture(r,g,b,1)
+            t:SetRotation(math.pi/4)
+            return t
+        end
+        diamond("BACKGROUND",11,.14,.09,.045)
+        diamond("BORDER",9,.76,.61,.33)
+        diamond("ARTWORK",7,.06,.08,.07)
+        row.fills[i]=diamond("OVERLAY",9,1,.82,.34)
+    end
+    p.points=row
+end
+
+local function updatePoints()
+    local count=GetComboPoints and GetComboPoints("player","target")
+    local plate
+    if readable(count) and type(count)=="number" and count>0 then
+        local base=C_NamePlate.GetNamePlateForUnit("target")
+        local candidate=base and pool[base]
+        if candidate and candidate.native then plate=candidate end
+    end
+    if marked and marked~=plate then clearPoints(marked) end
+    if not plate then return end
+    if not plate.points then makePoints(plate) end
+    for i,fill in ipairs(plate.points.fills) do fill:SetShown(i<=count) end
+    if marked~=plate then
+        marked=plate
+        plate.spacer:SetHeight(21)
+        plate.points:Show()
+    end
+end
+
+local function refreshPoints()
+    if not pcall(updatePoints) and marked then clearPoints(marked) end
+end
+
 local function restore(p)
+    clearPoints(p)
     if p.native then
         held[p.native]=nil
         p.native:SetAlpha(1)
@@ -62,9 +119,12 @@ local function build(base)
     cast.label:SetPoint("CENTER")
     cast:Hide()
     p.cast=cast
+    p.spacer=CreateFrame("Frame",nil,p)
+    p.spacer:SetSize(1,1)
+    p.spacer:SetPoint("BOTTOM",p.name,"TOP")
     pcall(function()
         local a=CreateFrame("AuraContainer",nil,p,"CustomAuraContainerTemplate")
-        a:SetPoint("BOTTOM",p.name,"TOP",0,4)
+        a:SetPoint("BOTTOM",p.spacer,"TOP",0,3)
         a:AddAuraGroup("eloEnemy","HARMFUL|PLAYER",{
             maxFrameCount=5,
             layout={elementWidth=22,elementHeight=22,elementSpacing=3,lineSpacing=1,groupSpacing=0},
@@ -184,6 +244,7 @@ local function add(u)
     native:SetAlpha(0)
     p:Show()
     active[u]=p
+    refreshPoints()
     pcall(paintCombat,p,u,tankUnit())
     if p.auras then pcall(function() p.auras:SetUnit(u); p.auras:SetEnabled(true); p.auras:Show() end) end
 end
@@ -203,13 +264,19 @@ end
 driver:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 driver:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
+driver:RegisterEvent("PLAYER_TARGET_CHANGED")
+driver:RegisterEvent("COMBO_TARGET_CHANGED")
+driver:RegisterUnitEvent("UNIT_POWER_UPDATE","player")
+driver:RegisterUnitEvent("UNIT_POWER_FREQUENT","player")
 driver:SetScript("OnEvent",function(_,event,u)
     if event=="NAME_PLATE_UNIT_ADDED" then
         pcall(add,u)
     elseif event=="NAME_PLATE_UNIT_REMOVED" then
         if active[u] then restore(active[u]); active[u]=nil end
-    else
+    elseif event=="PLAYER_ENTERING_WORLD" then
         EvergreenRefreshNameplates()
+    elseif next(active) then
+        refreshPoints()
     end
 end)
 local elapsed=0

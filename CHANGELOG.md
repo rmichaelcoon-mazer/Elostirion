@@ -1,3 +1,6 @@
+## 2.0.0-dev.24
+- Show five combo diamonds above the current enemy name when points are available. Keep personal debuffs above them and collapse the space at zero points.
+
 ## 2.0.0-dev.23
 - Match enemy plates and dark party frames to the rounded Evergreen UI styling. The core addon renders these independently of the optional UI.
 
