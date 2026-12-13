@@ -1,3 +1,6 @@
+## 2.0.0-dev.16
+- Arrange 36 slots in two rows with a six-column block on the right. Move menus and bags to opposite corners, replace the native artwork and put XP under the buttons.
+
 ## 2.0.0-dev.15
 - Always build three rows in dock mode, including action slots 49–60. Comparison mode retains two rows.
 - Place target buffs closest to the frame, then personal debuffs and cast progress.

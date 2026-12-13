@@ -23,6 +23,7 @@ function D:Initialize()
 end
 
 function D:Layout()
+    if E.Layout.docked and self.changed then E.Utility:Arrange(self); return end
     if not self.pending or actions.failed then return end
     self.pending = nil
     local units = E.modules.UnitFrames
@@ -108,6 +109,7 @@ function D:Layout()
     E.Layout.docked = true
     E.Layout:Layout()
     actions:Layout()
+    E.Utility:Start(self)
 end
 
 function D:Shutdown()
@@ -131,6 +133,7 @@ function D:Shutdown()
         UnregisterStateDriver(actions.container,"visibility")
         RegisterStateDriver(actions.container,"visibility",actions.previewVisibility)
     end
+    E.Utility:Stop()
     E.Ownership:Restore(self)
     E.Layout.docked = false
     E.Layout:Layout()

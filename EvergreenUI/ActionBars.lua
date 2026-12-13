@@ -118,11 +118,17 @@ function A:Layout()
     local size = E.Layout.buttonSize
     for row, header in ipairs(self.bars) do
         header:ClearAllPoints()
-        header:SetPoint("BOTTOMLEFT", E.Layout:Get("Actions"), "BOTTOMLEFT",0,(row-1)*(size+3))
-        header:SetSize(12*(size+3)-3,size)
+        local pitch = size+3
+        local split = row==3
+        local columns = split and 6 or 12
+        header:SetPoint("BOTTOMLEFT", E.Layout:Get("Actions"), "BOTTOMLEFT",
+            split and 12*pitch+9 or 0, split and 0 or (row-1)*pitch)
+        header:SetSize(columns*pitch-3,split and size+pitch or size)
         for i,b in ipairs(header.buttons) do
             b:ClearAllPoints()
-            b:SetPoint("LEFT",header,"LEFT",(i-1)*(size+3),0)
+            -- Preserve page order across the upper six, then the lower six.
+            b:SetPoint("BOTTOMLEFT",header,"BOTTOMLEFT",((i-1)%columns)*pitch,
+                split and i<=6 and pitch or 0)
             b:SetSize(size,size)
         end
         header:Show()

@@ -191,7 +191,7 @@ TargetFrame:Hide()
 local dock=E.modules.Dock
 dock:Initialize()
 dock:Layout()
-assert(E.Layout.docked and E.Layout:Get("Actions").points[1][5]==68)
+assert(E.Layout.docked and E.Layout:Get("Actions").points[1][5]==16)
 assert(ActionButton1.visibility:find("show; hide",1,true))
 assert(MultiBarBottomLeftButton12.visibility==ActionButton1.visibility)
 assert(A.container.visibility:find("hide; show",1,true))
@@ -208,6 +208,12 @@ dock:Initialize()
 dock:Layout()
 assert(not E.Layout.docked)
 E.db.compare=false
+CharacterMicroButton=CreateFrame(nil,nil,UIParent)
+MainMenuBarBackpackButton=CreateFrame(nil,nil,UIParent)
+MainMenuBarTexture0=CreateFrame(nil,nil,UIParent)
+MainMenuExpBar=CreateFrame(nil,nil,UIParent)
+function UnitXPMax() return 100 end
+function UnitXP() return 50 end
 MultiBarBottomRight=CreateFrame()
 MultiBarBottomRight:Hide()
 for i=1,12 do _G["MultiBarBottomRightButton"..i]=CreateFrame() end
@@ -215,9 +221,19 @@ A.bars={}
 A:Initialize()
 dock:Initialize()
 dock:Layout()
+assert(CharacterMicroButton:GetPoint(1)=="BOTTOMLEFT")
+assert(MainMenuBarBackpackButton:GetPoint(1)=="BOTTOMRIGHT")
+assert(not MainMenuBarTexture0:IsShown() and not MainMenuExpBar:IsShown() and E.Utility.xp:IsShown())
 assert(#A.bars==3 and MultiBarBottomRightButton12.visibility==ActionButton1.visibility)
 for i=1,12 do assert(buttons["MULTIACTIONBAR2BUTTON"..i][0]==48+i) end
-assert(E.Layout:Get("Actions").height==3*(E.Layout.buttonSize+3)-3)
+assert(E.Layout:Get("Actions").height==2*(E.Layout.buttonSize+3)-3)
+local pitch=E.Layout.buttonSize+3
+assert(A.bars[3].points[1][4]==12*pitch+9)
+for i,b in ipairs(A.bars[3].buttons) do
+    assert(b.points[1][4]==((i-1)%6)*pitch)
+    assert(b.points[1][5]==(i<=6 and pitch or 0))
+end
+assert(E.Layout:Get("Actions").width==18*pitch+6)
 MultiBarBottomRight.actionButtons={MultiBarBottomRightButton1}
 MultiBarBottomRightButton1=nil
 assert(A:Native(3,1)==MultiBarBottomRight.actionButtons[1])
@@ -230,4 +246,5 @@ end
 assert(A:Check()=="36 slots match, 0 differ, 0 unavailable.")
 dock:Shutdown()
 assert(not MultiBarBottomRight:IsShown())
+assert(MainMenuBarTexture0:IsShown() and MainMenuExpBar:IsShown() and not E.Utility.xp:IsShown())
 print("UI smoke checks passed")

@@ -13,8 +13,9 @@ function L:Layout()
     local w,h = UIParent:GetWidth(), UIParent:GetHeight()
     local margin = 16
     local button = math.max(30, math.min(42, math.floor((w-2*margin)/24)-3))
-    local actionWidth = 12*(button+3)-3
-    local rows = math.max(2,#E.modules.ActionBars.bars)
+    local split = #E.modules.ActionBars.bars == 3
+    local actionWidth = (split and 18 or 12)*(button+3)-3+(split and 9 or 0)
+    local rows = 2
     local actionHeight = rows*(button+3)-3
     local side = math.min(340, math.floor(w*.24))
     local function place(name, point, x,y,width,height)
@@ -23,14 +24,14 @@ function L:Layout()
         f:SetPoint(point,self.root,point,x,y)
         f:SetSize(math.max(1,width),math.max(1,height))
     end
-    local base = E.db.previewBars and (self.docked and 68 or 142) or margin
+    local base = E.db.previewBars and (self.docked and 16 or 142) or margin
     local flank = math.min(275, math.floor((w-actionWidth)/2)-margin-14)
     local inset = (w-actionWidth)/2-14-flank
     local unitY = base+math.floor((actionHeight-64)/2)
-    -- Leave the lower native utility row accessible on two-row clients.
-    if rows == 2 then unitY = base+actionHeight+12 end
+    if self.docked then unitY = 64 end
     if flank < 180 or not self.docked then
         flank, inset, unitY = side, margin, base+actionHeight+14
+        if self.docked then unitY = math.max(154,unitY) end
     end
     place("Actions","BOTTOM",0,base,actionWidth,actionHeight)
     place("Player","BOTTOMLEFT",inset,unitY,flank,64)
