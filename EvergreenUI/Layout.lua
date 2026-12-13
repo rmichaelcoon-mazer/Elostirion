@@ -27,6 +27,8 @@ function L:Layout()
     local flank = math.min(275, math.floor((w-actionWidth)/2)-margin-14)
     local inset = (w-actionWidth)/2-14-flank
     local unitY = base+math.floor((actionHeight-64)/2)
+    -- Leave the lower native utility row accessible on two-row clients.
+    if rows == 2 then unitY = base+actionHeight+12 end
     if flank < 180 or not self.docked then
         flank, inset, unitY = side, margin, base+actionHeight+14
     end

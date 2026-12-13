@@ -84,7 +84,14 @@ function D:Layout()
         trim(main.LeftEndCap)
         trim(main.RightEndCap)
     end
-    -- Leave the target's native aura and cast displays until replaced.
+    -- TargetFrame can be hidden at login and shown again by native unit events.
+    -- Keep it under a hidden parent even when Blizzard calls Show().
+    if TargetFrame and units.frames.target then
+        E.Ownership:Suppress(TargetFrame,self)
+        if ComboFrame and ComboFrame:GetParent() ~= TargetFrame then
+            E.Ownership:Suppress(ComboFrame,self)
+        end
+    end
     if PlayerFrame and PlayerFrame.IsShown and PlayerFrame:IsShown() then
         self.changed[PlayerFrame] = true
         RegisterStateDriver(PlayerFrame,"visibility",special.." show; hide")

@@ -41,6 +41,13 @@ function UnitName(u) return u end
 function UnitHealth() return 100 end
 UnitPower,UnitPowerMax,UnitPowerType,UnitHealthMax=UnitHealth,UnitHealth,UnitHealth,UnitHealth
 RegisterUnitWatch,UnregisterUnitWatch,RegisterStateDriver,UnregisterStateDriver=noop,noop,noop,noop
+local targetPanel
+function methods:AddAuraGroup(key,filter,config)
+    targetPanel=self.parent
+    self[key]=filter
+end
+methods.SetUnit=noop
+methods.SetEnabled=noop
 local forms={768,5487}
 local active=1
 function GetNumShapeshiftForms() return #forms end
@@ -167,8 +174,19 @@ assert(selectState(visibility,{})=="show")
 for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton"}) do
     for i=1,12 do _G[prefix..i]=CreateFrame() end
 end
+function UnitCastingInfo() return "Test",nil,nil,1000,3000 end
+function UnitChannelInfo() end
+function GetTime() return 2 end
+function GetComboPoints() return 3 end
+targetPanel:OnShow()
+assert(targetPanel.cast:IsShown())
+function UnitCastingInfo() end
+targetPanel:OnUpdate(.1)
+assert(not targetPanel.cast:IsShown())
 PlayerFrame=CreateFrame()
 StanceBarFrame=CreateFrame()
+TargetFrame=CreateFrame(nil,nil,UIParent)
+TargetFrame:Hide()
 local dock=E.modules.Dock
 dock:Initialize()
 dock:Layout()
@@ -176,9 +194,12 @@ assert(E.Layout.docked and E.Layout:Get("Actions").points[1][5]==68)
 assert(ActionButton1.visibility:find("show; hide",1,true))
 assert(MultiBarBottomLeftButton12.visibility==ActionButton1.visibility)
 assert(A.container.visibility:find("hide; show",1,true))
+TargetFrame:Show()
+assert(TargetFrame:GetParent()==E.Ownership.hidden and not E.Ownership.hidden:IsShown())
 assert(StanceBarFrame.visibility==ActionButton1.visibility)
 assert(PlayerFrame.visibility==ActionButton1.visibility)
 dock:Shutdown()
+assert(TargetFrame:GetParent()==UIParent and not TargetFrame:IsShown())
 assert(not E.Layout.docked and E.Layout:Get("Actions").points[1][5]==142)
 assert(A.container.visibility==A.previewVisibility)
 E.db.compare=true

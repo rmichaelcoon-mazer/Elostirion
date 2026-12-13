@@ -1,3 +1,7 @@
+## 2.0.0-dev.14
+- Hide the duplicate Blizzard target frame in dock mode. Add combo points, casts, buffs and personal debuffs above Evergreen's target panel.
+- Raise both panels clear of the remaining native action row on two-row layouts.
+
 ## 2.0.0-dev.13
 - Keep Cat actions on slots 73–84 when entering Prowl with bonus bar 1. Follow actual bonus bar changes.
 

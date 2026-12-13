@@ -33,6 +33,92 @@ local function meter(panel, offset, height)
     return bar
 end
 
+local function readable(value)
+    return not issecretvalue or not issecretvalue(value)
+end
+
+local function paintCast(p,u)
+    local name,_,_,startMS,endMS=UnitCastingInfo(u)
+    local channel=false
+    if not name then
+        name,_,_,startMS,endMS=UnitChannelInfo(u)
+        channel=true
+    end
+    if not name then p.cast:Hide(); return end
+    p.cast.label:SetText(name)
+    if readable(startMS) and readable(endMS) and startMS and endMS and endMS>startMS then
+        p.cast:SetMinMaxValues(0,endMS-startMS)
+        local elapsed=GetTime()*1000-startMS
+        p.cast:SetValue(channel and endMS-startMS-elapsed or elapsed)
+    elseif p.cast.SetTimerDuration then
+        local duration=channel and UnitChannelDuration or UnitCastingDuration
+        if not duration then p.cast:Hide(); return end
+        p.cast:SetTimerDuration(duration(u))
+    else p.cast:Hide(); return end
+    p.cast:Show()
+end
+
+local function addAuras(panel,filter,key,y)
+    local a = CreateFrame("AuraContainer",nil,panel,"CustomAuraContainerTemplate")
+    a:SetPoint("BOTTOM",panel,"TOP",0,y)
+    a:AddAuraGroup(key,filter,{
+        maxFrameCount=7,
+        layout={elementWidth=21,elementHeight=21,elementSpacing=3,lineSpacing=1,groupSpacing=0},
+        initializeFrame=function(button)
+            button:SetSize(21,21)
+            local icon=button:CreateTexture(nil,"ARTWORK")
+            icon:SetAllPoints()
+            button:SetIcon(icon)
+            local cd=CreateFrame("Cooldown",nil,button,"CooldownFrameTemplate")
+            cd:SetAllPoints()
+            cd:SetDrawEdge(false)
+            cd:SetHideCountdownNumbers(true)
+            button:SetDurationCooldown(cd)
+        end
+    })
+    a:SetUnit("target")
+    a:SetEnabled(true)
+    a:Show()
+end
+
+local function targetDetails(panel)
+    panel.cast = meter(panel,75,17)
+    panel.cast:SetStatusBarColor(.48,.32,.13)
+    panel.cast.label = E.Theme:Text(panel.cast,13)
+    panel.cast.label:SetPoint("CENTER")
+    panel.cast:Hide()
+    local points = {}
+    for i=1,5 do
+        local pip = panel:CreateTexture(nil,"OVERLAY")
+        pip:SetSize(20,5)
+        pip:SetPoint("BOTTOM",panel,"TOP",(i-3)*24,3)
+        pip:SetColorTexture(1,.79,.36,1)
+        pip:Hide()
+        points[i]=pip
+    end
+    local function update()
+        local n
+        if GetComboPoints then n=GetComboPoints("player","target")
+        elseif Enum and Enum.PowerType and Enum.PowerType.ComboPoints then
+            n=UnitPower("player",Enum.PowerType.ComboPoints)
+        end
+        for i,pip in ipairs(points) do
+            pip:SetShown(readable(n) and n~=nil and n>=i)
+        end
+        if UnitCastingInfo and UnitChannelInfo then paintCast(panel,"target") end
+    end
+    local elapsed=0
+    panel:SetScript("OnShow",update)
+    panel:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed>=.08 then elapsed=0; update() end
+    end)
+    if not pcall(addAuras,panel,"HARMFUL|PLAYER","egTargetDebuffs",32) or
+       not pcall(addAuras,panel,"HELPFUL","egTargetBuffs",57) then
+        print("Evergreen UI: target auras unavailable. /egui compare restores native frames.")
+    end
+end
+
 function U:Initialize()
     if not E.db.previewBars then return end
     E.Ownership:Claim("UnitPreview",self)
@@ -47,6 +133,7 @@ function U:Initialize()
         f:SetAttribute("*type1","target")
         f:SetAttribute("*type2","togglemenu")
         local panel = E.Theme:Panel(f)
+        if unit=="target" then targetDetails(panel) end
         f.name = E.Theme:Text(panel,15)
         f.value = E.Theme:Text(panel,14)
         f.value:SetPoint("TOPRIGHT",panel,"TOPRIGHT",-9,-8)
