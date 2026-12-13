@@ -1,89 +1,121 @@
--- Optional native UI composition. Reload restores original Blizzard layout when disabled.
+-- Optional replacement layout. Native secure action buttons and unit click targets remain in use.
 local U=EvergreenUI
 local E=CreateFrame("Frame")
-local panels={}
-local function safe(f,fn)
- if f then local ok,err=pcall(fn,f); if not ok then print("Evergreen UI: "..tostring(err)) end end
+local dock,player,target,bagButton
+local function safe(label,fn)
+ local ok,err=pcall(fn); if not ok then print("Evergreen UI ("..label.."): "..tostring(err)) end
 end
-local function plate(key,parent,title)
- if panels[key] then return panels[key] end
+local function surface(parent,w,h)
  local f=CreateFrame("Frame",nil,parent,"BackdropTemplate")
- f:EnableMouse(false); f:SetFrameLevel(math.max(0,parent:GetFrameLevel()-1))
+ f:SetSize(w,h); f:EnableMouse(false)
  f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
- f:SetBackdropColor(.075,.085,.065,.94); f:SetBackdropBorderColor(.52,.46,.32,1)
- local grain=f:CreateTexture(nil,"BACKGROUND",nil,1); grain:SetPoint("TOPLEFT",4,-4); grain:SetPoint("BOTTOMRIGHT",-4,4); grain:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); grain:SetVertexColor(.48,.49,.37,.7)
- if title then local t=f:CreateFontString(nil,"ARTWORK"); U.ink(t,15,"heading"); t:SetPoint("TOPLEFT",10,-7); t:SetText(title) end
- panels[key]=f; return f
+ f:SetBackdropColor(.12,.13,.09,.96); f:SetBackdropBorderColor(.63,.53,.32,1)
+ local t=f:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",4,-4); t:SetPoint("BOTTOMRIGHT",-4,4); t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); t:SetVertexColor(.55,.51,.36,.55)
+ return f
 end
-local function surround(key,anchor,title,pad)
- if not anchor then return end
- local f=plate(key,anchor,title); f:ClearAllPoints(); f:SetPoint("TOPLEFT",anchor,"TOPLEFT",-pad,title and 25 or pad); f:SetPoint("BOTTOMRIGHT",anchor,"BOTTOMRIGHT",pad,-pad)
+local function label(f,size,point,x,y)
+ local t=f:CreateFontString(nil,"OVERLAY"); U.ink(t,size,"body"); t:SetPoint(point,x,y); return t
 end
-local function tintFont(f,size)
- if f and f.GetFont then U.ink(f,size,"body") end
+local function move(f,point,relative,relpoint,x,y)
+ if not f then return end
+ f:ClearAllPoints(); f:SetPoint(point,relative,relpoint,x,y)
 end
-local function buttons(prefix,n)
- for i=1,n do safe(_G[prefix..i],function(b)
-  local icon=b.icon or _G[b:GetName().."Icon"]
-  local normal=b:GetNormalTexture()
-  if normal then normal:SetVertexColor(.72,.64,.43) end
-  if icon then
-   local rim=b:CreateTexture(nil,"BACKGROUND",nil,-1); rim:SetPoint("TOPLEFT",-2,2); rim:SetPoint("BOTTOMRIGHT",2,-2); rim:SetColorTexture(.18,.15,.09,1)
-  end
-  tintFont(b.HotKey or _G[b:GetName().."HotKey"],12)
-  tintFont(b.Count or _G[b:GetName().."Count"],12)
- end) end
+local function skinButton(b)
+ local n=b:GetNormalTexture(); if n then n:SetVertexColor(.76,.65,.43) end
+ local hot=b.HotKey or _G[b:GetName().."HotKey"]; if hot then U.ink(hot,13,"body") end
+end
+local function bar(prefix,y,x)
+ for i=1,12 do local b=_G[prefix..i]; if b then
+  move(b,"BOTTOMLEFT",dock,"BOTTOMLEFT",x+(i-1)*39,y); b:SetSize(36,36); skinButton(b)
+ end end
+end
+local function hideArt()
+ for _,name in ipairs({"MainMenuBarLeftEndCap","MainMenuBarRightEndCap","MainMenuBarTexture0","MainMenuBarTexture1","MainMenuBarTexture2","MainMenuBarTexture3","MainMenuBarArtFrameBackground","MainMenuBarPageNumber","ActionBarUpButton","ActionBarDownButton"}) do local f=_G[name]; if f then f:Hide() end end
+ local art=_G.MainMenuBarArtFrame
+ if art then for _,r in ipairs({art:GetRegions()}) do if r:GetObjectType()=="Texture" then r:Hide() end end end
+end
+local function makeUnit(unit)
+ local f=surface(UIParent,210,58)
+ local portrait=f:CreateTexture(nil,"ARTWORK"); portrait:SetSize(44,44); portrait:SetPoint("LEFT",7,0)
+ local name=label(f,15,"TOPLEFT",57,-6); name:SetWidth(145); name:SetJustifyH("LEFT"); name:SetWordWrap(false)
+ local hp=CreateFrame("StatusBar",nil,f); hp:SetPoint("TOPLEFT",57,-25); hp:SetPoint("BOTTOMRIGHT",-8,14); hp:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar"); hp:SetStatusBarColor(.35,.63,.28)
+ local bg=hp:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(.12,.15,.09,1)
+ local value=label(hp,13,"CENTER",0,0)
+ local power=CreateFrame("StatusBar",nil,f); power:SetPoint("TOPLEFT",hp,"BOTTOMLEFT",0,-2); power:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-8,6); power:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+ local click=CreateFrame("Button",nil,f,"SecureUnitButtonTemplate"); click:SetAllPoints(); click:RegisterForClicks("AnyUp"); click:SetAttribute("unit",unit); click:SetAttribute("*type1","target"); click:SetAttribute("*type2","togglemenu")
+ -- Native context menus are retained via the original unit frames.
+ f.unit=unit; f.portrait=portrait; f.name=name; f.hp=hp; f.value=value; f.power=power
+ return f
+end
+local function updateUnit(f)
+ if not f then return end
+ local u=f.unit
+ if not UnitExists(u) then if not InCombatLockdown() then f:Hide() end; return end
+ if not InCombatLockdown() then f:Show() end
+ local function readable(v) return not issecretvalue or not issecretvalue(v) end
+ local n=UnitName(u); if readable(n) then f.name:SetText(n or "") end
+ SetPortraitTexture(f.portrait,u)
+ local h,m=UnitHealth(u),UnitHealthMax(u)
+ if readable(h) and readable(m) then f.hp:SetMinMaxValues(0,math.max(1,m)); f.hp:SetValue(h); f.value:SetText(h.." / "..m) end
+ local p,pm=UnitPower(u),UnitPowerMax(u)
+ if readable(p) and readable(pm) then f.power:SetMinMaxValues(0,math.max(1,pm)); f.power:SetValue(p) end
+ local _,token=UnitPowerType(u); local c=PowerBarColor and PowerBarColor[token]; if c then f.power:SetStatusBarColor(c.r,c.g,c.b) end
 end
 local function groupLayout()
- if InCombatLockdown() then return end
  local g,t=EvergreenGroup,EvergreenTank
  if not g or not g:IsShown() then return end
- local raid=IsInRaid and IsInRaid()
- -- Preview layout also uses the actual group width.
- raid=raid or g:GetWidth()>400
- g:ClearAllPoints()
- if raid then
-  g:SetPoint("BOTTOM",UIParent,"BOTTOM",0,205)
- else
-  g:SetPoint("RIGHT",UIParent,"CENTER",UIParent:GetWidth()*.24,20)
- end
- if t then t:ClearAllPoints(); t:SetPoint("BOTTOM",g,"TOP",0,8) end
+ local raid=(IsInRaid and IsInRaid()) or g:GetWidth()>400
+ if raid then move(g,"BOTTOM",dock,"TOP",0,70)
+ else move(g,"LEFT",UIParent,"CENTER",UIParent:GetWidth()*.13,25) end
+ if t then move(t,"BOTTOM",g,"TOP",0,8) end
 end
 local function layout()
- if InCombatLockdown() then return end
- groupLayout()
+ if not dock or InCombatLockdown() then return end
+ safe("actions",function()
+  hideArt(); bar("ActionButton",8,10); bar("MultiBarBottomLeftButton",47,10); bar("MultiBarBottomRightButton",8,482)
+  -- Existing right-side bars remain accessible in their native locations.
+  if StanceBarFrame then move(StanceBarFrame,"BOTTOMLEFT",dock,"TOPLEFT",8,5) end
+  if PetActionBarFrame then move(PetActionBarFrame,"BOTTOMRIGHT",dock,"TOPRIGHT",-8,5) end
+ end)
+ safe("units",function()
+  move(player,"BOTTOMLEFT",dock,"TOPLEFT",0,45); move(target,"BOTTOMRIGHT",dock,"TOPRIGHT",0,45)
+  updateUnit(player); updateUnit(target)
+ end)
+ safe("group",groupLayout)
 end
 local function apply()
- if not EvergreenDB or not EvergreenDB.fullUI then return end
- for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton","MultiBarBottomRightButton","MultiBarRightButton","MultiBarLeftButton","StanceButton","PetActionButton"}) do buttons(prefix,12) end
- safe(ChatFrame1,function(f) surround("chat",f,"Communications",8) end)
- safe(Minimap,function(f)
-  local border=_G.MinimapBorder; if border then border:SetVertexColor(.72,.64,.43) end
+ dock=surface(UIParent,960,92); dock:SetPoint("BOTTOM",UIParent,"BOTTOM",0,12); dock:SetFrameStrata("BACKGROUND")
+ safe("unit frames",function()
+  player=makeUnit("player"); target=makeUnit("target")
+  -- Keep original frames available until replacement context menus and combat behavior are verified.
  end)
- for _,name in ipairs({"PlayerFrame","TargetFrame","FocusFrame"}) do safe(_G[name],function(f)
-  local texture=_G[name.."Texture"] or (f.TargetFrameContainer and f.TargetFrameContainer.FrameTexture)
-  if texture and texture.SetVertexColor then texture:SetVertexColor(.77,.70,.49) end
- end) end
- safe(ObjectiveTrackerFrame,function(f) surround("quests",f,nil,5) end)
- for i=1,NUM_CHAT_WINDOWS or 10 do safe(_G["ChatFrame"..i],function(f)
-  local face,size,flags=f:GetFont(); if face and size then f:SetFont(U.face,math.max(size,14),flags) end
- end) end
- safe(_G.MainMenuBar,function(f)
-  local art=_G.MainMenuBarArtFrame
-  if art then for _,r in ipairs({art:GetRegions()}) do if r:GetObjectType()=="Texture" then r:SetVertexColor(.72,.66,.47) end end end
+ safe("chat",function()
+  local f=ChatFrame1
+  if f then
+   move(f,"BOTTOMLEFT",UIParent,"BOTTOMLEFT",20,120)
+   for i=1,NUM_CHAT_WINDOWS or 10 do local c=_G["ChatFrame"..i]; if c then local _,s,flags=c:GetFont(); c:SetFont(U.face,math.max(s or 14,14),flags) end end
+  end
  end)
+ safe("inventory",function()
+  bagButton=CreateFrame("Button",nil,UIParent,"UIPanelButtonTemplate"); bagButton:SetSize(100,28); bagButton:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",-20,16); bagButton:SetText("Inventory"); U.button(bagButton)
+  bagButton:SetScript("OnClick",function() if ToggleAllBags then ToggleAllBags() elseif OpenAllBags then OpenAllBags() end end)
+ end)
+ safe("map",function() if MinimapBorder then MinimapBorder:SetVertexColor(.76,.65,.43) end end)
  layout()
- -- Existing roster updates can reset anchors; apply after size changes, outside combat.
- if EvergreenGroup then EvergreenGroup:HookScript("OnSizeChanged",function() if not InCombatLockdown() then groupLayout() end end) end
+ if EvergreenGroup then EvergreenGroup:HookScript("OnSizeChanged",function() if not InCombatLockdown() then safe("group",groupLayout) end end) end
 end
-E:RegisterEvent("PLAYER_LOGIN"); E:RegisterEvent("PLAYER_ENTERING_WORLD"); E:RegisterEvent("GROUP_ROSTER_UPDATE"); E:RegisterEvent("PLAYER_REGEN_ENABLED")
-E:SetScript("OnEvent",function(_,event)
+E:RegisterEvent("PLAYER_LOGIN"); E:RegisterEvent("PLAYER_ENTERING_WORLD"); E:RegisterEvent("GROUP_ROSTER_UPDATE"); E:RegisterEvent("PLAYER_REGEN_ENABLED"); E:RegisterEvent("PLAYER_TARGET_CHANGED"); E:RegisterEvent("UNIT_HEALTH"); E:RegisterEvent("UNIT_POWER_UPDATE"); E:RegisterEvent("UNIT_MAXHEALTH"); E:RegisterEvent("UNIT_DISPLAYPOWER")
+E:SetScript("OnEvent",function(_,event,unit)
  if event=="PLAYER_LOGIN" then
-  SLASH_EVERGREENUI1="/egui"
-  SlashCmdList.EVERGREENUI=function()
+  SLASH_EVERGREENUI1="/egui"; SlashCmdList.EVERGREENUI=function()
    if InCombatLockdown() then print("Evergreen UI: leave combat first."); return end
    EvergreenDB=EvergreenDB or {}; EvergreenDB.fullUI=not EvergreenDB.fullUI; ReloadUI()
   end
   if EvergreenDB and EvergreenDB.fullUI then apply() end
- elseif EvergreenDB and EvergreenDB.fullUI then layout() end
+ elseif EvergreenDB and EvergreenDB.fullUI then
+  if event=="PLAYER_TARGET_CHANGED" or event:sub(1,5)=="UNIT_" then
+   if not unit or unit=="player" then safe("player",function() updateUnit(player) end) end
+   if not unit or unit=="target" then safe("target",function() updateUnit(target) end) end
+  else layout() end
+ end
 end)
