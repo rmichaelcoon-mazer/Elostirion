@@ -14,7 +14,7 @@ local buttons = {'Left','Middle','Right'}
 local function combat() return InCombatLockdown and InCombatLockdown() end
 local function say(s) print('|cffd8bd80Evergreen:|r '..s) end
 local function font(parent, size)
- local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); local _,n=f:GetFont(); EvergreenUI.type(f,n or 12); return f
+ local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); local _,n=f:GetFont(); EvergreenUI.type(f,n or 12); f:SetTextColor(unpack(EvergreenUI.colors.body)); return f
 end
 local function backdrop(f)
  if f.SetBackdrop then f:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12,insets={left=3,right=3,top=3,bottom=3}}); f:SetBackdropColor(0.08,0.07,0.05,0.95) end
