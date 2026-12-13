@@ -44,6 +44,10 @@ events:SetScript("OnEvent", function(_, event)
         E.db = EvergreenUILayoutDB
         SLASH_EVERGREENREPLACEMENT1 = "/egui"
         SlashCmdList.EVERGREENREPLACEMENT = function(msg)
+            if msg == "check" then
+                print("Evergreen UI: "..E.modules.ActionBars:Check())
+                return
+            end
             if InCombatLockdown() then print("Evergreen UI: leave combat first."); return end
             if msg == "bars" then
                 if not E.db.enabled then print("Enable Evergreen UI with /egui first."); return end
@@ -51,7 +55,7 @@ events:SetScript("OnEvent", function(_, event)
             elseif not msg or msg == "" then
                 E.db.enabled = not E.db.enabled
             else
-                print("/egui toggles the UI. /egui bars toggles the action preview.")
+                print("/egui toggles the UI. /egui bars toggles the action preview. /egui check compares slots.")
                 return
             end
             ReloadUI()

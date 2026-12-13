@@ -4,14 +4,77 @@ local specs = {
     { binding = "ACTIONBUTTON", page = 1, paged = true },
     { binding = "MULTIACTIONBAR1BUTTON", page = 6 },
 }
+-- Build the complete driver before lockdown. Special page IDs vary by client.
+local function resolvePage(name)
+    local fn = (C_ActionBar and C_ActionBar[name]) or _G[name]
+    if type(fn) ~= "function" then return end
+    local ok, page = pcall(fn)
+    if ok and type(page) == "number" and page > 0 and page <= 32 and page == math.floor(page) then
+        return page
+    end
+end
+
+function A:Paging()
+    local rules, pages, visibility = {}, {}, {}
+    local function rule(condition, page)
+        if page then pages[page] = true end
+        rules[#rules+1] = condition.." "..(page or 1)
+        visibility[#visibility+1] = condition..(page and " show" or " hide")
+    end
+    rule("[overridebar]",resolvePage("GetOverrideBarIndex"))
+    local vehicle = resolvePage("GetVehicleBarIndex")
+    rule("[vehicleui]",vehicle)
+    rule("[possessbar]",vehicle)
+    rule("[shapeshift]",resolvePage("GetTempShapeshiftBarIndex"))
+    for page=2,6 do rule("[bar:"..page.."]",page) end
+    local _, class = UnitClass("player")
+    if class == "DRUID" then
+        -- Prowl can retain the Cat bonus index while using its own action slots.
+        rule("[bonusbar:1,stealth]",8)
+    end
+    for bonus=1,5 do rule("[bonusbar:"..bonus.."]",6+bonus) end
+    for page=1,12 do pages[page] = true end
+    return table.concat(rules,"; ").."; 1", pages, table.concat(visibility,"; ").."; show"
+end
+
+-- Compare the live, resolved slots without touching bindings or protected state.
+local function readable(value)
+    return (not issecretvalue or not issecretvalue(value)) and type(value) == "number"
+end
+function A:Check()
+    if self.failed or not self.container then return "Action preview inactive." end
+    if not self.container:IsVisible() then return "Preview hidden. Native actions are active." end
+    local matched, unknown, mismatched, first = 0, 0, 0
+    for row, header in ipairs(self.bars) do
+        for i, button in ipairs(header.buttons) do
+            local native = _G[(row == 1 and "ActionButton" or "MultiBarBottomLeftButton")..i]
+            local expected = native and native.action
+            local actual = button:GetAttribute("action")
+            if not readable(expected) or not readable(actual) then
+                unknown = unknown + 1
+            elseif expected == actual then
+                matched = matched + 1
+            else
+                mismatched = mismatched + 1
+                first = first or (" Row %d button %d uses %d, native uses %d."):format(row,i,actual,expected)
+            end
+        end
+    end
+    return ("%d slots match, %d differ, %d unavailable."):format(matched,mismatched,unknown)..(first or "")
+end
+
 function A:Initialize()
     if not E.db.previewBars then return end
     local lab = LibStub and LibStub("LibActionButton-1.0", true)
     if not lab then print("Evergreen UI: action library unavailable; native bars retained."); return end
     E.Ownership:Claim("ActionBars", self)
     local region = E.Layout:Get("Actions")
+    local driver, pages, visibility = self:Paging()
+    self.container = CreateFrame("Frame","EvergreenUIActionGroup",region,"SecureHandlerStateTemplate")
+    self.container:SetAllPoints()
+    self.container:Hide()
     for row, spec in ipairs(specs) do
-        local header = CreateFrame("Frame", "EvergreenUIActionBar"..row, region, "SecureHandlerStateTemplate")
+        local header = CreateFrame("Frame", "EvergreenUIActionBar"..row, self.container, "SecureHandlerStateTemplate")
         self.bars[row] = header
         header:Hide()
         header.buttons = {}
@@ -20,20 +83,25 @@ function A:Initialize()
             local b = lab:CreateButton(i, "EvergreenUIAction"..row.."Button"..i, header, {keyBoundTarget=spec.binding..i})
             b:SetState(0,"action",(spec.page-1)*12+i)
             if spec.paged then
-                for page=1,12 do b:SetState(page,"action",(page-1)*12+i) end
+                for page in pairs(pages) do b:SetState(page,"action",(page-1)*12+i) end
             end
             header.buttons[i] = b
         end
         if spec.paged then
-            RegisterStateDriver(header,"page","[bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; [bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10; 1")
+            RegisterStateDriver(header,"page",driver)
         end
     end
+    RegisterStateDriver(self.container,"visibility",visibility)
     -- Native bars retain all bindings and special action modes during preview.
 end
 function A:Shutdown()
+    if self.container then
+        self.container:Hide()
+        UnregisterStateDriver(self.container,"visibility")
+    end
     for _, header in ipairs(self.bars) do
         header:Hide()
-        UnregisterStateDriver(header,"page")
+        if header == self.bars[1] then UnregisterStateDriver(header,"page") end
     end
 end
 function A:Layout()

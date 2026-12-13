@@ -1,3 +1,8 @@
+## 2.0.0-dev.9 (development only)
+- Add a form selector and Druid Prowl paging to the action preview.
+- Resolve vehicle, possession, override and temporary pages from client APIs. Hide preview controls for unsupported modes.
+- Compare current action slots with native bars using /egui check. Native bindings remain unchanged.
+
 ## 2.0.0-dev.8 (development only)
 - Retire the embedded UI prototype. The optional EvergreenUI companion owns /egui and supports /egui bars for a separate action preview. Native hotkeys remain active.
 
