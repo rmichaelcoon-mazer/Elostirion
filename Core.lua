@@ -14,7 +14,7 @@ local buttons = {'Left','Middle','Right'}
 local function combat() return InCombatLockdown and InCombatLockdown() end
 local function say(s) print('|cffd8bd80Evergreen:|r '..s) end
 local function font(parent, size)
- local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); return f
+ local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); local _,n=f:GetFont(); EvergreenUI.type(f,n or 12); return f
 end
 local function backdrop(f)
  if f.SetBackdrop then f:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12,insets={left=3,right=3,top=3,bottom=3}}); f:SetBackdropColor(0.08,0.07,0.05,0.95) end
@@ -60,7 +60,7 @@ local function unitButton(parent,name,fake)
  b.nameText=font(b.labels,"GameFontHighlight"); b.nameText:SetPoint('LEFT',4,0); b.nameText:SetJustifyH('LEFT')
  b.value=font(b.labels,'GameFontHighlightSmall'); b.value:SetPoint('RIGHT',-5,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-5,0); b.nameText:SetWordWrap(false); b.nameText:SetTextColor(1,1,1); b.value:SetTextColor(1,1,1)
  for _,label in ipairs({b.nameText,b.value}) do
-  local face,size=label:GetFont(); if face then label:SetFont(face,math.max(size+2,12),'') end
+  local face,size=label:GetFont(); if face then EvergreenUI.type(label,math.max(size+2,12)) end
   label:SetShadowColor(0,0,0,0.85); label:SetShadowOffset(1,-1)
  end
  b.role=b.labels:CreateTexture(nil,"OVERLAY"); b.role:SetSize(14,14); b.role:SetPoint("LEFT",3,0); b.role:Hide()
@@ -362,7 +362,7 @@ function EvergreenApplySparkles()
  end
 end
 local function checkbox(parent,label,x,y,key,callback)
- local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
+ local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); EvergreenUI.check(b); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
 end
 local minimapButton
 local function toggleSettings()
@@ -385,11 +385,13 @@ local function makeMinimap()
  position(); button:SetShown(not db.hideMinimap)
 end
 local function makeSettings()
- settings=CreateFrame('Frame','EvergreenSettings',UIParent,'ButtonFrameTemplate'); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
+ settings=frame('EvergreenSettings',UIParent); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(settings) end
  if settings.SetTitle then settings:SetTitle('Evergreen') elseif settings.TitleText then settings.TitleText:SetText('Evergreen') end
  if settings.Inset then settings.Inset:Hide() end
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
+ backdrop(settings); settings:SetBackdropColor(.10,.12,.10,1); settings:SetBackdropBorderColor(unpack(EvergreenUI.colors.border))
+ local windowTitle=font(settings,'GameFontHighlightLarge'); windowTitle:SetPoint('TOPLEFT',20,-10); windowTitle:SetText('Evergreen'); EvergreenUI.ink(windowTitle,18,'heading')
  EvergreenUI.surface(settings)
  local nav=EvergreenUI.panel(settings,12,-35,165,485,false)
  EvergreenUI.panel(settings,182,-35,585,490,true)
@@ -419,12 +421,12 @@ local function makeSettings()
  checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
  local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',20,-105); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.')
  for i,label in ipairs(buttons) do local t=font(page,'GameFontNormal'); t:SetPoint('TOPLEFT',98+(i-1)*140,-156); t:SetText(label) end
- for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d
+ for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d; EvergreenUI.dropdown(d)
  UIDropDownMenu_Initialize(d,function() local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}; for _,s in ipairs(spells()) do options[#options+1]=s end; for _,v in ipairs(options) do local choice=v; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=(db.bindings[k] or 'Unassigned')==choice; info.func=function() if combat() then say('Bindings cannot change in combat.'); return end; db.bindings[k]=choice; UIDropDownMenu_SetText(d,choice); roster() end; UIDropDownMenu_AddButton(info) end end)
  end end
- local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
+ local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); EvergreenUI.button(reset); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
  local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
- local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off')
+ local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off'); EvergreenUI.dropdown(pd)
  UIDropDownMenu_Initialize(pd,function()
   for _,n in ipairs({0,5,10,15,20,25,40}) do
    local size=n; local label=size==0 and 'Preview off' or (size==5 and 'Party (5)' or 'Raid ('..size..')')
@@ -444,7 +446,7 @@ local function makeSettings()
  EvergreenInventoryOptions(pages[1],db)
  checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
  local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
- local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); close:SetScript('OnClick',function() settings:Hide() end)
+ local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); EvergreenUI.button(close); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'EvergreenSettings') end
  selectTab(1)
 end
