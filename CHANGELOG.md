@@ -1,3 +1,8 @@
+## 2.0.0-dev.11
+- Dock the action rows and player/target panels. Keep empty slots visible. Hide duplicate native action buttons and player frame during ordinary play.
+- Return to native actions in special modes. /egui compare toggles the side-by-side layout. /egui bars still toggles the action interface.
+- Remove additional minimap artwork and duplicate zone text when available.
+
 ## 2.0.0-dev.10
 - Download the new EvergreenUpdater.exe once. Development installs now include Evergreen UI alongside Evergreen. Close WoW before installing and restart it afterward.
 - Use /egui to enable the optional interface, then /egui bars for the preview. /egui check compares action slots.

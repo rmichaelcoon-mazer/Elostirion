@@ -80,7 +80,7 @@ function A:Initialize()
         header.buttons = {}
         header:SetAttribute("_onstate-page", [[ self:ChildUpdate("state", newstate) ]])
         for i=1,12 do
-            local b = lab:CreateButton(i, "EvergreenUIAction"..row.."Button"..i, header, {keyBoundTarget=spec.binding..i})
+            local b = lab:CreateButton(i, "EvergreenUIAction"..row.."Button"..i, header, {showGrid=true,keyBoundTarget=spec.binding..i})
             b:SetState(0,"action",(spec.page-1)*12+i)
             if spec.paged then
                 for page in pairs(pages) do b:SetState(page,"action",(page-1)*12+i) end
@@ -91,10 +91,12 @@ function A:Initialize()
             RegisterStateDriver(header,"page",driver)
         end
     end
+    self.previewVisibility = visibility
     RegisterStateDriver(self.container,"visibility",visibility)
-    -- Native bars retain all bindings and special action modes during preview.
+
 end
 function A:Shutdown()
+    if E.modules.Dock then E.modules.Dock:Shutdown() end
     if self.container then
         self.container:Hide()
         UnregisterStateDriver(self.container,"visibility")

@@ -13,10 +13,28 @@ function M:Initialize()
     Minimap:SetPoint("BOTTOMRIGHT",self.shell,"BOTTOMRIGHT",-6,6)
     Minimap:SetMaskTexture("Interface\\Buttons\\WHITE8X8")
     -- Keep tracking, mail, calendar and addon buttons until their replacements exist.
-    for _, name in ipairs({"MinimapBorder","MinimapBorderTop"}) do
-        local texture = _G[name]
-        if texture and texture.Hide then E.Ownership:Capture(texture,self); texture:Hide() end
+    local function hide(region)
+        if region and region.Hide then
+            E.Ownership:Capture(region,self)
+            region:Hide()
+        end
     end
+    hide(MinimapBorder)
+    hide(MinimapBorderTop)
+    hide(Minimap.Border)
+    hide(MinimapCompassTexture)
+    hide(MinimapCompassFrame and MinimapCompassFrame.CompassTexture)
+    local cluster = MinimapCluster
+    if cluster then
+        if cluster.BorderTop then hide(cluster.BorderTop.Background) end
+        hide(cluster.ZoneTextButton)
+        local holder = cluster.MinimapContainer
+        if holder then
+            hide(holder.Border)
+            hide(holder.CompassTexture)
+        end
+    end
+    hide(MinimapZoneTextButton)
     self.zone = E.Theme:Text(self.shell,14)
     self.zone:SetPoint("TOP",self.shell,"BOTTOM",0,-5)
     local event = CreateFrame("Frame",nil,self.shell)

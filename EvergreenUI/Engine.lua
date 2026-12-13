@@ -49,7 +49,9 @@ events:SetScript("OnEvent", function(_, event)
                 return
             end
             if InCombatLockdown() then print("Evergreen UI: leave combat first."); return end
-            if msg == "bars" then
+            if msg == "compare" then
+                E.db.compare = not E.db.compare
+            elseif msg == "bars" then
                 if not E.db.enabled then print("Enable Evergreen UI with /egui first."); return end
                 E.db.previewBars = not E.db.previewBars
             elseif not msg or msg == "" then

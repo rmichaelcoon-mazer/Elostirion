@@ -160,4 +160,24 @@ for _,mode in ipairs({"vehicleui","possessbar","overridebar","shapeshift"}) do
     assert(selectState(visibility,{[mode]=true})=="hide")
 end
 assert(selectState(visibility,{})=="show")
+-- Simulate the native rows after the standalone comparison tests.
+for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton"}) do
+    for i=1,12 do _G[prefix..i]=CreateFrame() end
+end
+PlayerFrame=CreateFrame()
+local dock=E.modules.Dock
+dock:Initialize()
+dock:Layout()
+assert(E.Layout.docked and E.Layout:Get("Actions").points[1][5]==68)
+assert(ActionButton1.visibility:find("show; hide",1,true))
+assert(MultiBarBottomLeftButton12.visibility==ActionButton1.visibility)
+assert(A.container.visibility:find("hide; show",1,true))
+assert(PlayerFrame.visibility==ActionButton1.visibility)
+dock:Shutdown()
+assert(not E.Layout.docked and E.Layout:Get("Actions").points[1][5]==142)
+assert(A.container.visibility==A.previewVisibility)
+E.db.compare=true
+dock:Initialize()
+dock:Layout()
+assert(not E.Layout.docked)
 print("UI smoke checks passed")

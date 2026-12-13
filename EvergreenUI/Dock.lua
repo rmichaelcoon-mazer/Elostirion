@@ -1,0 +1,92 @@
+local _, E = ...
+local D = {}
+local special = "[vehicleui][overridebar][possessbar][shapeshift][petbattle]"
+local actions = E.modules.ActionBars
+
+-- Keep native buttons alive for Blizzard bindings. Only their presentation
+-- changes. Never hide a common parent that also owns bags or the micro menu.
+function D:Initialize()
+    if not E.db.previewBars or E.db.compare or not actions.container or actions.failed then return end
+    self.native = {}
+    for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton"}) do
+        for i=1,12 do
+            local button = _G[prefix..i]
+            if not button or not button.IsShown then
+                print("Evergreen UI: native row unavailable. Keeping comparison layout.")
+                return
+            end
+            self.native[#self.native+1] = button
+        end
+    end
+    self.pending = true
+end
+
+function D:Layout()
+    if not self.pending or actions.failed then return end
+    self.pending = nil
+    local units = E.modules.UnitFrames
+    if units.failed or not units.frames.player then return end
+    self.changed = {}
+    -- Native special pages take precedence even on clients exposing page IDs.
+    UnregisterStateDriver(actions.container,"visibility")
+    RegisterStateDriver(actions.container,"visibility",special.." hide; show")
+    for _,button in ipairs(self.native) do
+        if button:IsShown() then
+            self.changed[button] = true
+            RegisterStateDriver(button,"visibility",special.." show; hide")
+        end
+    end
+    -- Suppress decorative end caps only, leaving XP, bags and menus usable.
+    local art = MainMenuBarArtFrame
+    local main = MainActionBar
+    local function trim(texture)
+        if texture and texture.GetNumPoints and texture.Hide then
+            E.Ownership:Capture(texture,self)
+            texture:Hide()
+        end
+    end
+    trim(MainMenuBarLeftEndCap)
+    trim(MainMenuBarRightEndCap)
+    if art then
+        trim(art.LeftEndCap)
+        trim(art.RightEndCap)
+    end
+    if main then
+        trim(main.LeftEndCap)
+        trim(main.RightEndCap)
+    end
+    -- Leave the target's native aura and cast displays until replaced.
+    if PlayerFrame and PlayerFrame.IsShown and PlayerFrame:IsShown() then
+        self.changed[PlayerFrame] = true
+        RegisterStateDriver(PlayerFrame,"visibility",special.." show; hide")
+        self.player = units.frames.player
+        UnregisterUnitWatch(self.player)
+        RegisterStateDriver(self.player,"visibility",special.." hide; show")
+    end
+    E.Layout.docked = true
+    E.Layout:Layout()
+    actions:Layout()
+end
+
+function D:Shutdown()
+    self.pending = nil
+    if not self.changed then return end
+    for frame in pairs(self.changed) do
+        UnregisterStateDriver(frame,"visibility")
+        frame:Show()
+    end
+    self.changed = nil
+    if self.player then
+        UnregisterStateDriver(self.player,"visibility")
+        RegisterUnitWatch(self.player)
+    end
+    if not actions.failed then
+        UnregisterStateDriver(actions.container,"visibility")
+        RegisterStateDriver(actions.container,"visibility",actions.previewVisibility)
+    end
+    E.Ownership:Restore(self)
+    E.Layout.docked = false
+    E.Layout:Layout()
+end
+
+E:Register("Dock",D)
