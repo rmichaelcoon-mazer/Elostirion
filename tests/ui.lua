@@ -70,7 +70,7 @@ function RegisterStateDriver(frame,key,driver)
     if key=="visibility" then frame:Show() end
 end
 SlashCmdList={}
-EvergreenUILayoutDB={enabled=true,previewBars=true}
+EvergreenUILayoutDB={enabled=true,previewBars=true,compare=true}
 local E={}
 for file in io.lines("EvergreenUI/EvergreenUI.toc") do
     if file:match("^[%w]+%.lua$") then assert(loadfile("EvergreenUI/"..file))("EvergreenUI",E) end
@@ -183,6 +183,7 @@ assert(targetPanel.cast:IsShown())
 function UnitCastingInfo() end
 targetPanel:OnUpdate(.1)
 assert(not targetPanel.cast:IsShown())
+E.db.compare=false
 PlayerFrame=CreateFrame()
 StanceBarFrame=CreateFrame()
 TargetFrame=CreateFrame(nil,nil,UIParent)
@@ -208,6 +209,7 @@ dock:Layout()
 assert(not E.Layout.docked)
 E.db.compare=false
 MultiBarBottomRight=CreateFrame()
+MultiBarBottomRight:Hide()
 for i=1,12 do _G["MultiBarBottomRightButton"..i]=CreateFrame() end
 A.bars={}
 A:Initialize()
@@ -216,4 +218,16 @@ dock:Layout()
 assert(#A.bars==3 and MultiBarBottomRightButton12.visibility==ActionButton1.visibility)
 for i=1,12 do assert(buttons["MULTIACTIONBAR2BUTTON"..i][0]==48+i) end
 assert(E.Layout:Get("Actions").height==3*(E.Layout.buttonSize+3)-3)
+MultiBarBottomRight.actionButtons={MultiBarBottomRightButton1}
+MultiBarBottomRightButton1=nil
+assert(A:Native(3,1)==MultiBarBottomRight.actionButtons[1])
+for i=1,12 do
+    A:Native(3,i).action=48+i
+    A:Native(2,i).action=60+i
+    A:Native(1,i).action=i
+    for _,bar in ipairs(A.bars) do bar.buttons[i].action=bar.buttons[i][0] end
+end
+assert(A:Check()=="36 slots match, 0 differ, 0 unavailable.")
+dock:Shutdown()
+assert(not MultiBarBottomRight:IsShown())
 print("UI smoke checks passed")

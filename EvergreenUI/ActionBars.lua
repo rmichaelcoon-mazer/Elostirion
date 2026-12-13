@@ -1,7 +1,12 @@
 local _, E = ...
 local A = { bars = {} }
 local prefixes = {"ActionButton","MultiBarBottomLeftButton","MultiBarBottomRightButton"}
-A.prefixes = prefixes
+function A:Native(row,i)
+    local named = _G[prefixes[row]..i]
+    if named or row ~= 3 then return named end
+    local bar = MultiBarBottomRight
+    return bar and ((bar.actionButtons and bar.actionButtons[i]) or bar["Button"..i])
+end
 local specs = {
     { binding = "ACTIONBUTTON", page = 1, paged = true },
     { binding = "MULTIACTIONBAR1BUTTON", page = 6 },
@@ -46,7 +51,7 @@ function A:Check()
     local matched, unknown, mismatched, first = 0, 0, 0
     for row, header in ipairs(self.bars) do
         for i, button in ipairs(header.buttons) do
-            local native = _G[prefixes[row]..i]
+            local native = self:Native(row,i)
             local expected = native and native.action
             local actual = button:GetAttribute("action")
             if not readable(expected) or not readable(actual) then
@@ -72,17 +77,11 @@ function A:Initialize()
     self.container = CreateFrame("Frame","EvergreenUIActionGroup",region,"SecureHandlerStateTemplate")
     self.container:SetAllPoints()
     self.container:Hide()
-    -- Only mirror the extra native row when it is enabled and complete.
-    local extra = MultiBarBottomRight or MultiBarBottomRightButton1
-    if extra and extra:IsVisible() and not E.db.compare then
-        local complete = true
-        for i=1,12 do
-            local native = _G[prefixes[3]..i]
-            if not native or not native.IsShown then complete = false end
-        end
-        if complete then specs[3] = {binding="MULTIACTIONBAR2BUTTON",page=5} end
-    end
-    for row, spec in ipairs(specs) do
+    -- Visibility at login depends on the client layout pass. Build the dock
+    -- from the action pages; native frames are needed only for comparison.
+    local rows = {specs[1],specs[2]}
+    if not E.db.compare then rows[3] = {binding="MULTIACTIONBAR2BUTTON",page=5} end
+    for row, spec in ipairs(rows) do
         local header = CreateFrame("Frame", "EvergreenUIActionBar"..row, self.container, "SecureHandlerStateTemplate")
         self.bars[row] = header
         header:Hide()

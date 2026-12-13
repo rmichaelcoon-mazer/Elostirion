@@ -9,14 +9,14 @@ function D:Initialize()
     if not E.db.previewBars or E.db.compare or not actions.container or actions.failed then return end
     self.native = {}
     for row=1,#actions.bars do
-        local prefix = actions.prefixes[row]
         for i=1,12 do
-            local button = _G[prefix..i]
-            if not button or not button.IsShown then
+            local button = actions:Native(row,i)
+            if button and button.IsShown then
+                self.native[#self.native+1] = button
+            elseif row < 3 then
                 print("Evergreen UI: native row unavailable. Keeping comparison layout.")
                 return
             end
-            self.native[#self.native+1] = button
         end
     end
     self.pending = true
@@ -36,6 +36,12 @@ function D:Layout()
             self.changed[button] = true
             RegisterStateDriver(button,"visibility",special.." show; hide")
         end
+    end
+    -- Hide the row container as well when its buttons are created after login.
+    if #actions.bars == 3 and MultiBarBottomRight and MultiBarBottomRight.IsShown then
+        self.extra = MultiBarBottomRight
+        self.extraShown = self.extra:IsShown()
+        RegisterStateDriver(self.extra,"visibility",special.." show; hide")
     end
     -- Replace the native form strip only when every learned form has a button.
     local forms = E.modules.Forms
@@ -112,6 +118,11 @@ function D:Shutdown()
         frame:Show()
     end
     self.changed = nil
+    if self.extra then
+        UnregisterStateDriver(self.extra,"visibility")
+        self.extra:SetShown(self.extraShown)
+        self.extra=nil
+    end
     if self.player then
         UnregisterStateDriver(self.player,"visibility")
         RegisterUnitWatch(self.player)

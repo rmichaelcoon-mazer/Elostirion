@@ -82,7 +82,7 @@ local function addAuras(panel,filter,key,y)
 end
 
 local function targetDetails(panel)
-    panel.cast = meter(panel,75,17)
+    panel.cast = meter(panel,126,17)
     panel.cast:SetStatusBarColor(.48,.32,.13)
     panel.cast.label = E.Theme:Text(panel.cast,13)
     panel.cast.label:SetPoint("CENTER")
@@ -113,8 +113,8 @@ local function targetDetails(panel)
         elapsed=elapsed+dt
         if elapsed>=.08 then elapsed=0; update() end
     end)
-    if not pcall(addAuras,panel,"HARMFUL|PLAYER","egTargetDebuffs",32) or
-       not pcall(addAuras,panel,"HELPFUL","egTargetBuffs",57) then
+    if not pcall(addAuras,panel,"HARMFUL|PLAYER","egTargetDebuffs",36) or
+       not pcall(addAuras,panel,"HELPFUL","egTargetBuffs",11) then
         print("Evergreen UI: target auras unavailable. /egui compare restores native frames.")
     end
 end
