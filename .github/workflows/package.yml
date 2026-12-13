@@ -57,4 +57,9 @@ jobs:
         run: |
           version=$(sed -n 's/^## Version: *//p' Evergreen.toc | tr -d '\r')
           test -n "$version"
-          gh release create "v$version" release/Evergreen-install.zip release/EvergreenUpdater.exe --target "$GITHUB_SHA" --title "Evergreen v$version" --generate-notes
+          case "$GITHUB_REF_NAME" in
+            main) [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1; flags=(--latest) ;;
+            2.0-dev) [[ "$version" =~ ^2\.0\.0-dev\.[0-9]+$ ]] || exit 1; flags=(--prerelease --latest=false) ;;
+            *) echo "Unsupported release branch"; exit 1 ;;
+          esac
+          gh release create "v$version" "${flags[@]}" release/Evergreen-install.zip release/EvergreenUpdater.exe --target "$GITHUB_SHA" --title "Evergreen v$version" --generate-notes
