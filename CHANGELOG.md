@@ -1,3 +1,6 @@
+## 2.0.0-dev.25
+- Add independent Hide target frame and Replace player frame options under Nameplates. Drag the replacement outside combat. Position and settings are saved per character.
+
 ## 2.0.0-dev.24
 - Show five combo diamonds above the current enemy name when points are available. Keep personal debuffs above them and collapse the space at zero points.
 
