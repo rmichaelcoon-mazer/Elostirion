@@ -2,7 +2,7 @@
 local combat, events, buttons = true, nil, {}
 local methods = {}
 local function noop() end
-for name in ("SetAllPoints RegisterEvent RegisterUnitEvent SetHeight SetStatusBarTexture SetStatusBarColor SetMinMaxValues SetValue SetText SetJustifyH SetWordWrap RegisterForClicks SetFont SetFontObject SetTextColor SetBackdrop SetBackdropColor SetBackdropBorderColor UnregisterAllEvents"):gmatch("%S+") do
+for name in ("SetShadowOffset SetShadowColor SetRotation SetAllPoints RegisterEvent RegisterUnitEvent SetHeight SetStatusBarTexture SetStatusBarColor SetMinMaxValues SetValue SetText SetJustifyH SetWordWrap RegisterForClicks SetFont SetFontObject SetTextColor SetBackdrop SetBackdropColor SetBackdropBorderColor UnregisterAllEvents"):gmatch("%S+") do
     methods[name] = noop
 end
 function CreateFrame(_,name,parent,template)
@@ -37,6 +37,7 @@ function LibStub()
     end}
 end
 function InCombatLockdown() return combat end
+function UnitAffectingCombat() return false end
 function UnitExists() return true end
 function UnitName(u) return u end
 function UnitHealth() return 100 end
@@ -180,7 +181,37 @@ end
 function UnitCastingInfo() return "Test",nil,nil,1000,3000 end
 function UnitChannelInfo() end
 function GetTime() return 2 end
-function GetComboPoints() return 3 end
+local n=3
+function GetComboPoints(unit,target)
+    assert(unit=="player" and target=="target")
+    return n
+end
+local player=E.modules.UnitFrames.frames.player
+assert(not player.combat:IsShown())
+player:OnEvent("PLAYER_REGEN_DISABLED")
+assert(player.combat:IsShown())
+player:OnEvent("UNIT_HEALTH")
+assert(player.combat:IsShown())
+player:OnEvent("PLAYER_REGEN_ENABLED")
+assert(not player.combat:IsShown())
+for _,v in ipairs({0,1,2,3,4,5,0}) do
+    n=v
+    targetPanel:OnEvent("UNIT_POWER_FREQUENT")
+    for i,pip in ipairs(targetPanel.points) do
+        assert(pip.fill:IsShown()==(i<=v))
+        assert(pip.rim:IsShown()==(v>0))
+    end
+end
+n=3
+targetPanel:OnEvent("COMBO_TARGET_CHANGED")
+assert(targetPanel.points[3].fill:IsShown())
+n=0
+targetPanel:OnEvent("PLAYER_TARGET_CHANGED")
+assert(not targetPanel.points[1].fill:IsShown())
+local left,right=E.Layout:Get("Player"),E.Layout:Get("Target")
+assert(left.points[1][4]==-right.points[1][4])
+assert(right.points[1][4]>=E.modules.Forms.root.width/2+18)
+assert(left.points[1][2]==E.Layout:Get("Actions") and left.height==44)
 targetPanel:OnShow()
 assert(targetPanel.cast:IsShown())
 function UnitCastingInfo() end

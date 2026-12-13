@@ -71,6 +71,7 @@ function F:Layout()
         end
     end
     self.root:SetSize(math.max(1,count*(size+5)-5),size)
+    E.Layout:PlaceUnits()
     self:Refresh()
 end
 

@@ -25,17 +25,8 @@ function L:Layout()
         f:SetSize(math.max(1,width),math.max(1,height))
     end
     local base = E.db.previewBars and (self.docked and 16 or 142) or margin
-    local flank = math.min(275, math.floor((w-actionWidth)/2)-margin-14)
-    local inset = (w-actionWidth)/2-14-flank
-    local unitY = base+math.floor((actionHeight-64)/2)
-    if self.docked then unitY = 64 end
-    if flank < 180 or not self.docked then
-        flank, inset, unitY = side, margin, base+actionHeight+14
-        if self.docked then unitY = math.max(154,unitY) end
-    end
     place("Actions","BOTTOM",0,base,actionWidth,actionHeight)
-    place("Player","BOTTOMLEFT",inset,unitY,flank,64)
-    place("Target","BOTTOMRIGHT",-inset,unitY,flank,64)
+    self:PlaceUnits()
     place("Chat","BOTTOMLEFT",margin,base+actionHeight+102,side,math.min(200,h*.25))
     place("Map","TOPRIGHT",-margin,-margin,180,180)
     place("Tracker","TOPRIGHT",-margin,-margin-238,side,math.min(360,h*.36))
@@ -43,6 +34,24 @@ function L:Layout()
     place("Utility","BOTTOMRIGHT",-margin,margin,side,actionHeight)
     self.buttonSize = button
 end
+function L:PlaceUnits()
+    local actions = self.regions.Actions
+    local forms = E.modules.Forms.root
+    local gap = math.max(42,(forms and forms:GetWidth() or 0)/2+18)
+    local width = math.min(260,math.floor(UIParent:GetWidth()/2-gap-20))
+    local y = 7
+    if width < 190 then
+        gap,width,y = 12,math.min(240,math.floor(UIParent:GetWidth()/2)-30),55
+    end
+    for _,name in ipairs({"Player","Target"}) do
+        local f = self.regions[name]
+        local left = name=="Player"
+        f:ClearAllPoints()
+        f:SetPoint(left and "BOTTOMRIGHT" or "BOTTOMLEFT",actions,"TOP",left and -gap or gap,y)
+        f:SetSize(width,44)
+    end
+end
+
 function L:Get(name)
     local region = self.regions[name]
     assert(region, "Unknown layout region: "..name)

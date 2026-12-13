@@ -1,3 +1,6 @@
+## 2.0.0-dev.19
+- Place slimmer player and target frames beside the stance buttons. Add a player combat label and event-driven target combo diamonds.
+
 ## 2.0.0-dev.18
 - Move the native action containers under a secure visibility parent. Keep the menu and bag controls grouped in opposite corners. Add watched faction progress below XP.
 
