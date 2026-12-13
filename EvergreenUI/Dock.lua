@@ -32,17 +32,30 @@ function D:Layout()
     -- Native special pages take precedence even on clients exposing page IDs.
     UnregisterStateDriver(actions.container,"visibility")
     RegisterStateDriver(actions.container,"visibility",special.." hide; show")
+    -- Let Blizzard update its own buttons, backgrounds and end caps under
+    -- one secure visibility parent. Do not change native event registrations.
+    self.gate = CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
+    self.gate:SetAllPoints(UIParent)
+    self.gate:Hide()
+    RegisterStateDriver(self.gate,"visibility",special.." show; hide")
+    self.parents = {}
+    local function wrap(frame)
+        if not frame or frame:GetParent() ~= UIParent then return end
+        self.parents[frame] = UIParent
+        frame:SetParent(self.gate)
+    end
+    wrap(MainActionBar)
+    wrap(MultiBarBottomLeft)
+    if #actions.bars == 3 then wrap(MultiBarBottomRight) end
     for _,button in ipairs(self.native) do
-        if button:IsShown() then
+        local ancestor = button:GetParent()
+        while ancestor and ancestor ~= UIParent and ancestor ~= self.gate do
+            ancestor=ancestor:GetParent()
+        end
+        if ancestor ~= self.gate and button:IsShown() then
             self.changed[button] = true
             RegisterStateDriver(button,"visibility",special.." show; hide")
         end
-    end
-    -- Hide the row container as well when its buttons are created after login.
-    if #actions.bars == 3 and MultiBarBottomRight and MultiBarBottomRight.IsShown then
-        self.extra = MultiBarBottomRight
-        self.extraShown = self.extra:IsShown()
-        RegisterStateDriver(self.extra,"visibility",special.." show; hide")
     end
     -- Replace the native form strip only when every learned form has a button.
     local forms = E.modules.Forms
@@ -66,30 +79,6 @@ function D:Layout()
                 for i=1,count do hideForm(_G["StanceButton"..i] or _G["ShapeshiftButton"..i]) end
             end
         end
-    end
-    -- Suppress decorative end caps only, leaving XP, bags and menus usable.
-    local art = MainMenuBarArtFrame
-    local main = MainActionBar
-    local function trim(texture)
-        if texture and texture.GetNumPoints and texture.Hide then
-            E.Ownership:Capture(texture,self)
-            texture:Hide()
-        end
-    end
-    trim(MainMenuBarLeftEndCap)
-    trim(MainMenuBarRightEndCap)
-    if art then
-        trim(art.LeftEndCap)
-        trim(art.RightEndCap)
-    end
-    if main then
-        local caps = main.EndCaps
-        if caps then
-            trim(caps.LeftEndCap)
-            trim(caps.RightEndCap)
-        end
-        trim(main.LeftEndCap)
-        trim(main.RightEndCap)
     end
     -- TargetFrame can be hidden at login and shown again by native unit events.
     -- Keep it under a hidden parent even when Blizzard calls Show().
@@ -120,10 +109,11 @@ function D:Shutdown()
         frame:Show()
     end
     self.changed = nil
-    if self.extra then
-        UnregisterStateDriver(self.extra,"visibility")
-        self.extra:SetShown(self.extraShown)
-        self.extra=nil
+    if self.gate then
+        UnregisterStateDriver(self.gate,"visibility")
+        for frame,parent in pairs(self.parents or {}) do frame:SetParent(parent) end
+        self.gate:Hide()
+        self.gate=nil
     end
     if self.player then
         UnregisterStateDriver(self.player,"visibility")

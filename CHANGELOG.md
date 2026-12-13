@@ -1,3 +1,6 @@
+## 2.0.0-dev.18
+- Move the native action containers under a secure visibility parent. Keep the menu and bag controls grouped in opposite corners. Add watched faction progress below XP.
+
 ## 2.0.0-dev.17
 - Fix XP bar creation disabling the dock and restoring duplicate native bars.
 

@@ -211,10 +211,17 @@ dock:Initialize()
 dock:Layout()
 assert(not E.Layout.docked)
 E.db.compare=false
-CharacterMicroButton=CreateFrame(nil,nil,UIParent)
+MicroMenuContainer=CreateFrame(nil,nil,UIParent)
+BagsBar=CreateFrame(nil,nil,UIParent)
+MainActionBar=CreateFrame(nil,nil,UIParent)
+MainActionBar.EndCaps=CreateFrame(nil,nil,MainActionBar)
+ActionButton1:SetParent(MainActionBar)
+StatusTrackingBarManager=CreateFrame(nil,nil,UIParent)
 MainMenuBarBackpackButton=CreateFrame(nil,nil,UIParent)
 MainMenuBarTexture0=CreateFrame(nil,nil,UIParent)
 MainMenuExpBar=CreateFrame(nil,nil,UIParent)
+local watched
+C_Reputation={GetWatchedFactionData=function() return watched end}
 function UnitXPMax() return 100 end
 function UnitXP() return 50 end
 MultiBarBottomRight=CreateFrame()
@@ -224,10 +231,18 @@ A.bars={}
 A:Initialize()
 dock:Initialize()
 dock:Layout()
-assert(CharacterMicroButton:GetPoint(1)=="BOTTOMLEFT")
-assert(MainMenuBarBackpackButton:GetPoint(1)=="BOTTOMRIGHT")
-assert(not MainMenuBarTexture0:IsShown() and not MainMenuExpBar:IsShown() and E.Utility.xp:IsShown())
-assert(#A.bars==3 and MultiBarBottomRightButton12.visibility==ActionButton1.visibility)
+assert(MicroMenuContainer:GetPoint(1)=="BOTTOMLEFT")
+assert(BagsBar:GetPoint(1)=="BOTTOMRIGHT")
+assert(not E.Utility.rep:IsShown())
+watched={currentStanding=750,currentReactionThreshold=0,nextReactionThreshold=3000}
+E.Utility.rep:OnEvent("UPDATE_FACTION")
+assert(E.Utility.rep:IsShown())
+MainActionBar:Show()
+MainActionBar.EndCaps:Show()
+StatusTrackingBarManager:Show()
+assert(MainActionBar:GetParent()==dock.gate and dock.gate.visibility:find("show; hide",1,true))
+assert(StatusTrackingBarManager:GetParent()==E.Ownership.hidden and E.Utility.xp:IsShown())
+assert(#A.bars==3 and MultiBarBottomRightButton12.visibility==dock.gate.visibility)
 for i=1,12 do assert(buttons["MULTIACTIONBAR2BUTTON"..i][0]==48+i) end
 assert(E.Layout:Get("Actions").height==2*(E.Layout.buttonSize+3)-3)
 local pitch=E.Layout.buttonSize+3
@@ -249,5 +264,5 @@ end
 assert(A:Check()=="36 slots match, 0 differ, 0 unavailable.")
 dock:Shutdown()
 assert(not MultiBarBottomRight:IsShown())
-assert(MainMenuBarTexture0:IsShown() and MainMenuExpBar:IsShown() and not E.Utility.xp:IsShown())
+assert(MainActionBar:GetParent()==UIParent and StatusTrackingBarManager:GetParent()==UIParent and not E.Utility.xp:IsShown())
 print("UI smoke checks passed")
