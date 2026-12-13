@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Evergreen
 ## Notes: An adventurer's companion for WoW Forever.
-## Version: 2.0.0-dev.27
+## Version: 2.0.0-dev.28
 ## OptionalDeps: QuestieDB
 ## SavedVariables: EvergreenAbilityDB
 ## SavedVariablesPerCharacter: EvergreenDB

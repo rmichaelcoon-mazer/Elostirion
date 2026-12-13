@@ -1,3 +1,6 @@
+## 2.0.0-dev.28
+- Track Mark of the Wild, Gift of the Wild and Thorns from any caster on rounded party frames. Keep personal healing effects in their own slots.
+
 ## 2.0.0-dev.27
 - Add an independently movable target replacement under Nameplates. Show current and maximum health and power on both standalone frames.
 

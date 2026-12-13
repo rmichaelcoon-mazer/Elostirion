@@ -217,7 +217,9 @@ end
 local hotRanks={139,6074,6075,6076,6077,6078,10927,10928,10929,25315,774,1058,1430,2090,2091,3627,8910,9839,9840,9841,25299,8936,8938,8939,8940,8941,9750,9856,9857,9858,740,8918,9862,9863,33763,48438,61295}
 local hotIDs={}; for _,id in ipairs(hotRanks) do hotIDs[id]=true end
 local partyIDs={}; for id in pairs(hotIDs) do partyIDs[id]=true end
-for _,id in ipairs({1126,5232,6756,5234,8907,9884,9885,21849,21850,467,782,1075,8914,9756,9910,1243,1244,1245,2791,10937,10938,21562,21564,1459,1460,1461,10156,10157,23028}) do partyIDs[id]=true end
+local druidBuffIDs={}
+for _,id in ipairs({1126,5232,6756,5234,8907,9884,9885,21849,21850,467,782,1075,8914,9756,9910}) do druidBuffIDs[id]=true end
+for _,id in ipairs({1243,1244,1245,2791,10937,10938,21562,21564,1459,1460,1461,10156,10157,23028}) do partyIDs[id]=true end
 configureHots=function(b,u)
  if not u then if b.hots then b.hots:Hide() end; return end
  local ok,err=pcall(function()
@@ -237,7 +239,7 @@ configureHots=function(b,u)
   b.hots=c; anchorHots(b,c)
   c:SetUnit(u)
   if not c.eloReady then
-   c:AddAuraGroup('eloHot','HELPFUL|PLAYER',{maxFrameCount=mode=='party' and 4 or 4,layout={elementWidth=size,elementHeight=size,elementSpacing=1,lineSpacing=1,groupSpacing=0},candidateFilters={includeSpellIDs=mode=='party' and partyIDs or hotIDs},initializeFrame=function(btn)
+   local function initializeIcon(btn)
     btn:SetSize(size,size)
     if btn.SetMouseClickEnabled then btn:SetMouseClickEnabled(false) end
     if btn.SetMouseMotionEnabled then btn:SetMouseMotionEnabled(false) end
@@ -247,7 +249,18 @@ configureHots=function(b,u)
      local cd=CreateFrame('Cooldown',nil,btn,'CooldownFrameTemplate'); cd:SetAllPoints(btn); cd:SetReverse(true); cd:SetDrawEdge(false); if cd.SetDrawSwipe then cd:SetDrawSwipe(true) end; if cd.SetHideCountdownNumbers then cd:SetHideCountdownNumbers(true) end
      btn:SetDurationCooldown(cd); btn.eloHotCD=cd
     end
-   end}); c.eloReady=true
+   end
+   local function addGroup(key,filter,ids,limit)
+    c:AddAuraGroup(key,filter,{
+     maxFrameCount=limit,
+     layout={elementWidth=size,elementHeight=size,elementSpacing=1,lineSpacing=1,groupSpacing=1},
+     candidateFilters={includeSpellIDs=ids},initializeFrame=initializeIcon
+    })
+   end
+   -- Keep two separate slots for Wild and Thorns from any caster.
+   if mode=='party' then addGroup('eloDruidBuffs','HELPFUL',druidBuffIDs,2) end
+   addGroup('eloHot','HELPFUL|PLAYER',mode=='party' and partyIDs or hotIDs,4)
+   c.eloReady=true
   end
   c:SetEnabled(true); c:Show()
  end)
