@@ -1,7 +1,7 @@
 EvergreenUI={}
 local U=EvergreenUI
 U.colors={window={.055,.06,.055,1},nav={.075,.085,.075,1},paper={.10,.115,.10,1},border={.48,.45,.36,1},body={.94,.94,.90},muted={.74,.77,.71},heading={.87,.85,.72},section={.87,.85,.72},link={.62,.79,.94},selected={.24,.36,.24,.85},chapter={.16,.22,.16,1},rule={.48,.45,.36,.8}}
-U.face="Interface\\AddOns\\Evergreen\\Fonts\\Belleza-Regular.ttf"
+U.face="Interface\\AddOns\\Evergreen\\Fonts\\Philosopher-Bold.ttf"
 function U.type(font,size)
  local old=font:GetFont()
  if not font:SetFont(U.face,math.max(size,13),"") then font:SetFont(old or STANDARD_TEXT_FONT,size,"") end
