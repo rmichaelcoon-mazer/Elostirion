@@ -16,6 +16,7 @@ root.title("Evergreen Updater")
 root.geometry("650x440")
 root.minsize(500, 340)
 folder = tk.StringVar(value=saved.get("folder", ""))
+channel = tk.StringVar(value="Development" if saved.get("channel") == "Development" else "Stable")
 status = tk.StringVar(value="Choose your WoW AddOns folder.")
 installed = tk.StringVar(value="Installed: unknown")
 available = tk.StringVar(value="Latest: unknown")
@@ -63,7 +64,7 @@ def discover():
 def save_folder(p):
     if not valid_folder(Path(p)): raise ValueError("Select the existing _forever_/Interface/AddOns folder.")
     folder.set(str(p))
-    SETTINGS.write_text(json.dumps({"folder":str(p)}))
+    SETTINGS.write_text(json.dumps({"folder":str(p),"channel":channel.get()}))
     refresh()
 
 def target():
@@ -102,10 +103,12 @@ def run(work, done):
     if busy: return
     busy = True
     for b in buttons: b.configure(state="disabled")
+    channel_picker.configure(state="disabled")
     def finish(result, error):
         global busy
         busy = False
         for b in buttons: b.configure(state="normal")
+        channel_picker.configure(state="readonly")
         if error:
             status.set("Operation failed.")
             messagebox.showerror("Evergreen", error)
@@ -145,9 +148,20 @@ def find_folder():
     run(discover,done)
 
 def check():
+    global release
+    release = None
+    selected_channel = channel.get()
     status.set("Checking GitHub...")
     def work():
-        with request(API) as response: elo = json.load(response)
+        if selected_channel == "Development":
+            with request(API.rsplit("/",1)[0] + "?per_page=100") as response:
+                candidates = [r for r in json.load(response) if r.get("prerelease") and not r.get("draft") and re.fullmatch(r"v2\.0\.0-dev\.\d+",r.get("tag_name",""))]
+            if not candidates: raise ValueError("No development builds published yet.")
+            elo = max(candidates,key=lambda r:int(r["tag_name"].rsplit(".",1)[1]))
+        else:
+            with request(API) as response: elo = json.load(response)
+            if elo.get("prerelease") or not re.fullmatch(r"v\d+\.\d+\.\d+",elo.get("tag_name","")):
+                raise ValueError("Unexpected stable release.")
         try:
             with request("https://api.github.com/repos/Questie/QuestieDB/releases/latest") as response: quest = json.load(response)
         except Exception: quest = None
@@ -170,6 +184,8 @@ def install(quest=False):
         dest = target()
         selected = quest_release if quest else release
         if not selected: raise ValueError("Check for updates first.")
+        if not quest and bool(selected.get("prerelease")) != (channel.get() == "Development"):
+            raise ValueError("Release channel changed. Check for updates again.")
         if quest: dest = dest.parent / "QuestieDB"
         asset = next(a for a in selected["assets"] if (re.fullmatch(r"QuestieDB-.*-Forever\.zip", a["name"]) if quest else a["name"] == "Evergreen-install.zip"))
         tag = selected["tag_name"].lstrip("v")
@@ -248,6 +264,20 @@ ttk.Label(frame,textvariable=available).pack(anchor="w")
 ttk.Label(frame,textvariable=quest_status).pack(anchor="w")
 notes=tk.Text(frame,height=6,wrap="word"); notes.pack(fill="both",expand=True,pady=8)
 row=ttk.Frame(frame); row.pack(fill="x")
+def change_channel(event=None):
+    global release
+    release = None
+    SETTINGS.write_text(json.dumps({"folder":folder.get(),"channel":channel.get()}))
+    available.set("Latest: unknown")
+    notes.delete("1.0","end")
+    check()
+
+channel_row = ttk.Frame(frame)
+channel_row.pack(fill="x",before=notes)
+ttk.Label(channel_row,text="Release channel:").pack(side="left")
+channel_picker = ttk.Combobox(channel_row,textvariable=channel,values=("Stable","Development"),state="readonly",width=15)
+channel_picker.pack(side="left",padx=6)
+channel_picker.bind("<<ComboboxSelected>>",change_channel)
 buttons=[browse,find]
 for label,cmd in [("Check for updates",check),("Install Evergreen",install),("Install QuestieDB",lambda:install(True)),("Restore previous",rollback)]:
     b=ttk.Button(row,text=label,command=cmd); b.pack(side="left",padx=3); buttons.append(b)
