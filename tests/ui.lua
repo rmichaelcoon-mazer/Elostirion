@@ -126,7 +126,10 @@ end
 combat=true
 transition({},1)
 transition({["bonusbar:1"]=true},7)
-transition({["bonusbar:1"]=true,stealth=true},8)
+transition({["bonusbar:1"]=true,stealth=true},7)
+for i=1,12 do assert(primary.buttons[i].action==72+i) end
+transition({["bonusbar:1"]=true},7)
+transition({["bonusbar:2"]=true},8)
 transition({["bonusbar:3"]=true},9)
 transition({["bonusbar:3"]=true,["bar:4"]=true},4)
 transition({["bar:2"]=true,vehicleui=true},16)

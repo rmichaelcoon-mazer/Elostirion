@@ -1,3 +1,6 @@
+## 2.0.0-dev.13
+- Keep Cat actions on slots 73–84 when entering Prowl with bonus bar 1. Follow actual bonus bar changes.
+
 ## 2.0.0-dev.12
 - Include the enabled bottom-right action row in the dock and slot check. Hide duplicate stance controls when all forms are represented.
 - Leave room for coordinates above the minimap zone label.

@@ -29,11 +29,8 @@ function A:Paging()
     rule("[possessbar]",vehicle)
     rule("[shapeshift]",resolvePage("GetTempShapeshiftBarIndex"))
     for page=2,6 do rule("[bar:"..page.."]",page) end
-    local _, class = UnitClass("player")
-    if class == "DRUID" then
-        -- Prowl can retain the Cat bonus index while using its own action slots.
-        rule("[bonusbar:1,stealth]",8)
-    end
+    -- Forever keeps Prowl on Cat slots 73-84 while bonusbar:1 is active.
+    -- Only a real bonus index change should select another form page.
     for bonus=1,5 do rule("[bonusbar:"..bonus.."]",6+bonus) end
     for page=1,12 do pages[page] = true end
     return table.concat(rules,"; ").."; 1", pages, table.concat(visibility,"; ").."; show"
