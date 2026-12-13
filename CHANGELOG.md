@@ -1,3 +1,6 @@
+## 2.0.0-dev.21
+- Enlarge the minimap and add zone, coordinates, money and free bag slots. Bags opens inventory. Menu toggles native shortcuts and equipped bags.
+
 ## 2.0.0-dev.20
 - Space player and target frames farther apart and restore a dark backing with rounded corners.
 

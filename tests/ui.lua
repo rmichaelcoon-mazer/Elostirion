@@ -298,4 +298,40 @@ assert(A:Check()=="36 slots match, 0 differ, 0 unavailable.")
 dock:Shutdown()
 assert(not MultiBarBottomRight:IsShown())
 assert(MainActionBar:GetParent()==UIParent and StatusTrackingBarManager:GetParent()==UIParent and not E.Utility.xp:IsShown())
+function methods:SetText(value) self.text=value end
+methods.SetFrameStrata=noop
+function methods:SetFrameRef(k,v) self[k]=v end
+function methods:GetFrameRef(k) return self[k] end
+function GetMinimapZoneText() return "Barrens" end
+function GetMoney() return 20304 end
+local opened=false
+function ToggleAllBags() opened=true end
+C_Container={GetContainerNumFreeSlots=function(i) return i,0 end}
+C_Map={GetBestMapForUnit=function() return 1 end,GetPlayerMapPosition=function()
+    return {GetXY=function() return .125,.75 end}
+end}
+local map=E.modules.Minimap
+map.failed=false
+map:Initialize()
+local panel=E.modules.MapPanel
+panel:Initialize()
+dock:Initialize()
+dock:Layout()
+panel:Layout()
+assert(panel.active and not map.zone:IsShown())
+assert(panel.coords.text=="12.5, 75.0" and panel.space.text=="Bags · 10 free")
+assert(panel.cash.text=="2g 03s 04c")
+panel.bags:OnClick()
+assert(opened and MicroMenuContainer.parent==panel.drawer and BagsBar.parent==panel.drawer)
+local toggle=assert(loadstring("return function(self) "..panel.menu._onclick.." end"))()
+toggle(panel.menu)
+assert(panel.drawer:IsShown())
+toggle(panel.menu)
+assert(not panel.drawer:IsShown())
+C_Map.GetBestMapForUnit=function() return nil end
+panel:Position()
+assert(panel.coords.text=="—")
+panel:Shutdown()
+E.Ownership:Restore(panel)
+assert(MicroMenuContainer.parent==UIParent and BagsBar.parent==UIParent)
 print("UI smoke checks passed")
