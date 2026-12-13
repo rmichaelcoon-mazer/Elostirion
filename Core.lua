@@ -488,18 +488,24 @@ local function makeSettings()
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
  EvergreenInventoryOptions(pages[1],db)
  checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
- checkbox(pages[4],'Hide target frame',14,-82,'hideTargetFrame',EvergreenUI.applyPersonalFrames)
+ local hideTarget,replaceTarget
+ local function selectTargetMode(key,other,button)
+  if db[key] then db[other]=false; button:SetChecked(false) end
+  EvergreenUI.applyPersonalFrames()
+ end
+ hideTarget=checkbox(pages[4],'Hide target frame',14,-82,'hideTargetFrame',function() selectTargetMode('hideTargetFrame','replaceTargetFrame',replaceTarget) end)
+ replaceTarget=checkbox(pages[4],'Replace target frame',226,-82,'replaceTargetFrame',function() selectTargetMode('replaceTargetFrame','hideTargetFrame',hideTarget) end)
  checkbox(pages[4],'Replace player frame',14,-124,'replacePlayerFrame',EvergreenUI.applyPersonalFrames)
  local hint=font(pages[4],'GameFontHighlightSmall')
  hint:SetPoint('TOPLEFT',pages[4],'TOPLEFT',20,-168)
- hint:SetText('Drag your player frame with the left mouse button outside combat.')
+ hint:SetText('Left-drag either replacement frame outside combat to move it.')
  local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); EvergreenUI.button(close); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'EvergreenSettings') end
  selectTab(1)
 end
 local function init()
- EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  if not db.frameWidths101 then
   if db.darkWidth==220 then db.darkWidth=260 end
   if db.darkRaidWidth==170 then db.darkRaidWidth=200 end

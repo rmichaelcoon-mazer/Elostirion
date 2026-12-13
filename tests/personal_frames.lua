@@ -1,3 +1,4 @@
+local unpack=unpack or table.unpack
 local combat=false
 local methods={}
 local created={}
@@ -8,6 +9,8 @@ function CreateFrame(_,name,parent)
  return f
 end
 for k in ("SetSize SetMovable SetClampedToScreen SetAttribute RegisterForClicks RegisterForDrag SetHeight SetStatusBarTexture SetAllPoints SetColorTexture SetStatusBarColor SetText SetTextColor SetJustifyH SetWordWrap RegisterUnitEvent RegisterEvent SetMinMaxValues SetValue"):gmatch("%S+") do methods[k]=function() end end
+function methods:SetText(v) self.caption=v end
+function methods:SetFormattedText(fmt,...) self.caption=string.format(fmt,...) end
 function methods:SetScript(k,v) self[k]=v end
 function methods:SetPoint(...) self.anchor={...} end
 function methods:GetParent() return self.parent end
@@ -76,4 +79,33 @@ assert(not f.visible and PlayerFrame.parent==UIParent)
 EvergreenDB.replacePlayerFrame=true
 login()
 assert(EvergreenPersonalPlayer.anchor[4]==-180 and EvergreenPersonalPlayer.anchor[5]==-210)
+local exists=false
+function UnitExists() return exists end
+function RegisterUnitWatch(f) f:SetShown(exists) end
+function UnregisterUnitWatch(f) f.unwatched=true end
+function UnitHealth(unit) return unit=="target" and 25 or 40 end
+function UnitName(unit) return unit=="target" and "Wolf" or "Player" end
+EvergreenDB.replaceTargetFrame=true
+EvergreenUI.applyPersonalFrames()
+local t=EvergreenPersonalTarget
+assert(not t.visible and TargetFrame.parent~=UIParent)
+exists=true
+t:Show()
+t:OnShow()
+assert(t.name.caption=="Wolf" and t.hp.text.caption=="25 / 50" and t.value.caption=="50%")
+assert(EvergreenPersonalPlayer.hp.text.caption=="40 / 50" and t.power.text.caption=="50 / 50")
+function UnitPowerMax() return 0 end
+function UnitName() return "Bear" end
+combat=true
+t:OnEvent("PLAYER_TARGET_CHANGED")
+assert(t.name.caption=="Bear" and t.power.text.caption=="")
+t:OnDragStart()
+assert(not t.drag)
+combat=false
+t:OnDragStart()
+t:OnDragStop()
+assert(EvergreenDB.personalTargetPosition[1]==-180 and EvergreenDB.personalTargetPosition~=EvergreenDB.personalPosition)
+EvergreenDB.replaceTargetFrame=false
+EvergreenUI.applyPersonalFrames()
+assert(t.unwatched and not t.visible and TargetFrame.parent==UIParent)
 print("Personal frame checks passed")

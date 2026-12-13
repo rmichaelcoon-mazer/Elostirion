@@ -5,7 +5,7 @@ local events = CreateFrame("Frame")
 local hidden = CreateFrame("Frame",nil,UIParent)
 hidden:Hide()
 local parents = {}
-local player, moving, pending
+local player, target, moving, pending
 
 local function suppress(frame,enabled)
     if not frame then return end
@@ -37,18 +37,34 @@ local function label(parent,size)
 end
 
 local function refresh(f,event)
-    f.hp:SetMinMaxValues(0,UnitHealthMax("player"))
-    f.hp:SetValue(UnitHealth("player"))
-    f.power:SetMinMaxValues(0,UnitPowerMax("player"))
-    f.power:SetValue(UnitPower("player"))
-    local kind=UnitPowerType("player")
+    local unit=f.unitToken
+    if unit=="target" and not UnitExists(unit) then return end
+    f.name:SetText(UnitName(unit))
+    local hp,maxHP=UnitHealth(unit),UnitHealthMax(unit)
+    local power,maxPower=UnitPower(unit),UnitPowerMax(unit)
+    f.hp:SetMinMaxValues(0,maxHP)
+    f.hp:SetValue(hp)
+    f.hp.text:SetFormattedText("%d / %d",hp,maxHP)
+    f.power:SetMinMaxValues(0,maxPower)
+    f.power:SetValue(power)
+    if (issecretvalue and issecretvalue(maxPower)) or maxPower>0 then
+        f.power.text:SetFormattedText("%d / %d",power,maxPower)
+    else
+        f.power.text:SetText("")
+        f.power:SetMinMaxValues(0,1)
+        f.power:SetValue(0)
+    end
+    local kind=UnitPowerType(unit)
     local c
     if not issecretvalue or not issecretvalue(kind) then c=PowerBarColor and PowerBarColor[kind] end
     if c then f.power:SetStatusBarColor(c.r,c.g,c.b)
     else f.power:SetStatusBarColor(.3,.55,.9) end
     if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-        f.value:SetFormattedText("%.0f%%",UnitHealthPercent("player",true,CurveConstants.ScaleTo100))
-    else f.value:SetText(UnitHealth("player")) end
+        f.value:SetFormattedText("%.0f%%",UnitHealthPercent(unit,true,CurveConstants.ScaleTo100))
+    elseif (not issecretvalue or (not issecretvalue(hp) and not issecretvalue(maxHP))) and maxHP>0 then
+        f.value:SetFormattedText("%.0f%%",100*hp/maxHP)
+    else f.value:SetText("") end
+    if not f.combat then return end
     if event=="PLAYER_REGEN_DISABLED" then f.combat:Show()
     elseif event=="PLAYER_REGEN_ENABLED" then f.combat:Hide()
     elseif not event or event=="PLAYER_ENTERING_WORLD" then
@@ -57,55 +73,67 @@ local function refresh(f,event)
 end
 
 local function stopDrag(f)
-    if not moving then return end
+    if moving~=f then return end
     if InCombatLockdown() then pending=true; return end
     f:StopMovingOrSizing()
     moving=false
     local x,y=f:GetCenter()
     if x and y then
-        EvergreenDB.personalPosition={x-UIParent:GetWidth()/2,y-UIParent:GetHeight()/2}
+        EvergreenDB[f.positionKey]={x-UIParent:GetWidth()/2,y-UIParent:GetHeight()/2}
     end
 end
 
-local function createPlayer()
-    local f=CreateFrame("Button","EvergreenPersonalPlayer",UIParent,"SecureUnitButtonTemplate")
+local function createUnit(unit)
+    local isPlayer=unit=="player"
+    local f=CreateFrame("Button",isPlayer and "EvergreenPersonalPlayer" or "EvergreenPersonalTarget",UIParent,"SecureUnitButtonTemplate")
+    f.unitToken=unit
+    f.positionKey=isPlayer and "personalPosition" or "personalTargetPosition"
     f:Hide()
     f:SetSize(282,56)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
-    local pos=EvergreenDB.personalPosition
+    local pos=EvergreenDB[f.positionKey]
     if pos then f:SetPoint("CENTER",UIParent,"CENTER",pos[1],pos[2])
-    else f:SetPoint("CENTER",UIParent,"CENTER",-340,-100) end
-    f:SetAttribute("unit","player")
+    else f:SetPoint("CENTER",UIParent,"CENTER",isPlayer and -340 or 340,-100) end
+    f:SetAttribute("unit",unit)
     f:SetAttribute("*type1","target")
     f:SetAttribute("*type2","togglemenu")
     f:RegisterForClicks("AnyUp")
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart",function(self)
-        if not InCombatLockdown() then self:StartMoving(); moving=true end
+        if not InCombatLockdown() then self:StartMoving(); moving=self end
     end)
     f:SetScript("OnDragStop",stopDrag)
     U.combatSurface(f,0,0,0,0)
-    f.hp=meter(f,15,14)
+    f.hp=meter(f,20,14)
     f.hp:SetStatusBarColor(.23,.58,.41)
-    f.power=meter(f,6,6)
+    f.power=meter(f,5,13)
+    for _,bar in ipairs({f.hp,f.power}) do
+        bar.text=label(bar,12)
+        bar.text:SetPoint("CENTER")
+    end
     f.value=label(f,14)
-    f.value:SetPoint("TOPRIGHT",f,"TOPRIGHT",-13,-7)
-    f.combat=label(f,12)
-    f.combat:SetText("IN COMBAT")
-    f.combat:SetTextColor(1,.77,.37)
-    f.combat:SetPoint("RIGHT",f.value,"LEFT",-10,0)
+    f.value:SetPoint("TOPRIGHT",f,"TOPRIGHT",-13,-4)
+    if isPlayer then
+        f.combat=label(f,12)
+        f.combat:SetText("IN COMBAT")
+        f.combat:SetTextColor(1,.77,.37)
+        f.combat:SetPoint("RIGHT",f.value,"LEFT",-10,0)
+        f:RegisterEvent("PLAYER_REGEN_DISABLED")
+        f:RegisterEvent("PLAYER_REGEN_ENABLED")
+    else
+        f:RegisterEvent("PLAYER_TARGET_CHANGED")
+        f:SetScript("OnShow",function(self) refresh(self) end)
+    end
     local name=label(f,15)
-    name:SetPoint("TOPLEFT",f,"TOPLEFT",13,-7)
-    name:SetPoint("RIGHT",f.combat,"LEFT",-6,0)
+    name:SetPoint("TOPLEFT",f,"TOPLEFT",13,-4)
+    name:SetPoint("RIGHT",f.combat or f.value,"LEFT",-6,0)
     name:SetJustifyH("LEFT")
     name:SetWordWrap(false)
-    name:SetText(UnitName("player"))
-    for _,event in ipairs({"UNIT_HEALTH","UNIT_MAXHEALTH","UNIT_POWER_UPDATE","UNIT_MAXPOWER","UNIT_DISPLAYPOWER"}) do
-        f:RegisterUnitEvent(event,"player")
+    f.name=name
+    for _,event in ipairs({"UNIT_HEALTH","UNIT_MAXHEALTH","UNIT_POWER_UPDATE","UNIT_MAXPOWER","UNIT_DISPLAYPOWER","UNIT_NAME_UPDATE"}) do
+        f:RegisterUnitEvent(event,unit)
     end
-    f:RegisterEvent("PLAYER_REGEN_DISABLED")
-    f:RegisterEvent("PLAYER_REGEN_ENABLED")
     f:SetScript("OnEvent",function(self,event) if self:IsShown() then refresh(self,event) end end)
     return f
 end
@@ -114,13 +142,27 @@ function U.applyPersonalFrames()
     if not EvergreenDB then return end
     if InCombatLockdown() then pending=true; return end
     pending=false
-    local hide=EvergreenDB.hideTargetFrame
+    local useTarget=EvergreenDB.replaceTargetFrame
+    if useTarget then
+        target=target or createUnit("target")
+        if not target.watching then
+            RegisterUnitWatch(target)
+            target.watching=true
+        end
+        refresh(target)
+    elseif target and target.watching then
+        stopDrag(target)
+        UnregisterUnitWatch(target)
+        target.watching=false
+        target:Hide()
+    end
+    local hide=useTarget or EvergreenDB.hideTargetFrame
     suppress(TargetFrame,hide)
     suppress(ComboFrame,hide)
     suppress(EvergreenUITarget,hide)
     local replace=EvergreenDB.replacePlayerFrame
     if replace then
-        player=player or createPlayer()
+        player=player or createUnit("player")
         refresh(player)
         player:Show()
     elseif player then
@@ -135,7 +177,7 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:SetScript("OnEvent",function(_,event)
     if event=="PLAYER_ENTERING_WORLD" or pending or moving then
-        if moving then stopDrag(player) end
+        if moving then stopDrag(moving) end
         U.applyPersonalFrames()
     end
 end)

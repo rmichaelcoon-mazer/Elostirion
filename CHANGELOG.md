@@ -1,3 +1,6 @@
+## 2.0.0-dev.27
+- Add an independently movable target replacement under Nameplates. Show current and maximum health and power on both standalone frames.
+
 ## 2.0.0-dev.26
 - Fit smaller party buffs and dispel indicators inside the rounded party frame. Reduce minimum dark party row height to 74.
 
