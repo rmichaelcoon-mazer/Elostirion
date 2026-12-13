@@ -37,9 +37,10 @@ end
 function L:PlaceUnits()
     local actions = self.regions.Actions
     local forms = E.modules.Forms.root
-    local gap = math.max(42,(forms and forms:GetWidth() or 0)/2+18)
+    local clearance = (forms and forms:GetWidth() or 0)/2+30
+    local gap = math.max(clearance,math.min(218,math.floor(actions:GetWidth()*.26)))
     local width = math.min(260,math.floor(UIParent:GetWidth()/2-gap-20))
-    local y = 7
+    local y = 12
     if width < 190 then
         gap,width,y = 12,math.min(240,math.floor(UIParent:GetWidth()/2)-30),55
     end

@@ -93,7 +93,7 @@ local function addAuras(panel,filter,key,y)
 end
 
 local function targetDetails(panel)
-    panel.cast = meter(panel,119,17)
+    panel.cast = meter(panel,123,17)
     panel.cast:SetStatusBarColor(.48,.32,.13)
     panel.cast.label = E.Theme:Text(panel.cast,13)
     panel.cast.label:SetPoint("CENTER")
@@ -103,7 +103,7 @@ local function targetDetails(panel)
     for i=1,5 do
         local rim=panel:CreateTexture(nil,"ARTWORK")
         rim:SetSize(13,13)
-        rim:SetPoint("BOTTOM",panel,"TOP",(i-3)*21,6)
+        rim:SetPoint("BOTTOM",panel,"TOP",(i-3)*21,10)
         rim:SetColorTexture(.09,.055,.02,.95)
         rim:SetRotation(math.pi/4)
         rim:Hide()
@@ -142,8 +142,8 @@ local function targetDetails(panel)
         elapsed=elapsed+dt
         if elapsed>=.08 then elapsed=0; update() end
     end)
-    if not pcall(addAuras,panel,"HARMFUL|PLAYER","egTargetDebuffs",53) or
-       not pcall(addAuras,panel,"HELPFUL","egTargetBuffs",28) then
+    if not pcall(addAuras,panel,"HARMFUL|PLAYER","egTargetDebuffs",57) or
+       not pcall(addAuras,panel,"HELPFUL","egTargetBuffs",32) then
         print("Evergreen UI: target auras unavailable. /egui compare restores native frames.")
     end
 end
@@ -164,16 +164,7 @@ function U:Initialize()
         local panel = CreateFrame("Frame",nil,f)
         panel:SetAllPoints()
         f.panel=panel
-        -- Fade the backing toward the name, leaving the bars unboxed.
-        local shade=panel:CreateTexture(nil,"BACKGROUND")
-        shade:SetPoint("TOPLEFT",panel,"TOPLEFT",-5,2)
-        shade:SetPoint("BOTTOMRIGHT",panel,"BOTTOMRIGHT",5,22)
-        shade:SetColorTexture(.025,.04,.03,.62)
-        if shade.SetGradient and CreateColor then
-            local outer=CreateColor(.03,.045,.04,.16)
-            local inner=CreateColor(.03,.045,.04,.82)
-            shade:SetGradient("HORIZONTAL",unit=="player" and outer or inner,unit=="player" and inner or outer)
-        end
+        E.Theme:UnitBacking(panel)
         if unit=="target" then targetDetails(panel) end
         f.name = E.Theme:Text(panel,15)
         f.value = E.Theme:Text(panel,14)

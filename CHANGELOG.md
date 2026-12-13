@@ -1,3 +1,6 @@
+## 2.0.0-dev.20
+- Space player and target frames farther apart and restore a dark backing with rounded corners.
+
 ## 2.0.0-dev.19
 - Place slimmer player and target frames beside the stance buttons. Add a player combat label and event-driven target combo diamonds.
 
