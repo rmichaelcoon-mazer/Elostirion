@@ -1,17 +1,18 @@
 EvergreenUI={}
 local U=EvergreenUI
 U.colors={window={.055,.06,.055,1},nav={.075,.085,.075,1},paper={.10,.115,.10,1},border={.48,.45,.36,1},body={.94,.94,.90},muted={.74,.77,.71},heading={.87,.85,.72},section={.87,.85,.72},link={.62,.79,.94},selected={.24,.36,.24,.85},chapter={.16,.22,.16,1},rule={.48,.45,.36,.8}}
-U.face="Fonts\\ARIALN.TTF"
+U.face="Interface\\AddOns\\Evergreen\\Fonts\\Belleza-Regular.ttf"
 function U.type(font,size)
  local old=font:GetFont()
- if not font:SetFont(U.face,size,"") then font:SetFont(old or STANDARD_TEXT_FONT,size,"") end
+ if not font:SetFont(U.face,math.max(size,13),"") then font:SetFont(old or STANDARD_TEXT_FONT,size,"") end
 end
 function U.ink(font,size,role)
  U.type(font,size); font:SetShadowOffset(0,0)
  if role then font:SetTextColor(unpack(U.colors[role])) end
 end
 function U.surface(frame)
- local t=frame:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",5,-26); t:SetPoint("BOTTOMRIGHT",-5,5); t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); t:SetVertexColor(.28,.31,.28,1); return t
+ local base=frame:CreateTexture(nil,"BACKGROUND",nil,0); base:SetAllPoints(); base:SetColorTexture(.055,.065,.055,1)
+ local t=frame:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",5,-26); t:SetPoint("BOTTOMRIGHT",-5,5); t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); t:SetVertexColor(.52,.57,.50,1); return t
 end
 function U.panel(parent,x,y,w,h,paper)
  local border=CreateFrame("Frame",nil,parent,"BackdropTemplate")
@@ -31,19 +32,20 @@ end
 
 function U.button(b)
  local function texture(layer,r,g,bl,a)
-  local t=b:CreateTexture(nil,layer); t:SetColorTexture(r,g,bl,a); return t
+  local t=b:CreateTexture(nil,layer); t:SetTexture("Interface\\TargetingFrame\\UI-StatusBar"); t:SetVertexColor(r,g,bl,a); return t
  end
- b:SetNormalTexture(texture("BACKGROUND",.17,.23,.17,1))
- b:SetPushedTexture(texture("BACKGROUND",.10,.15,.10,1))
+ b:SetNormalTexture(texture("BACKGROUND",.35,.44,.34,1))
+ b:SetPushedTexture(texture("BACKGROUND",.20,.28,.20,1))
  b:SetHighlightTexture(texture("HIGHLIGHT",.65,.72,.58,.18))
  local label=b:GetFontString()
- if label then U.ink(label,13,"body") end
+ if label then U.ink(label,14,"body") end
 end
 function U.check(b)
  local n=b:GetNormalTexture()
  if n then n:SetVertexColor(.70,.76,.68) end
  local h=b:GetHighlightTexture()
  if h then h:SetVertexColor(.65,.78,.65) end
+ if b.text then U.ink(b.text,14,"body") end
 end
 function U.dropdown(d)
  local name=d:GetName()
