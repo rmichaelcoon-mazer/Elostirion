@@ -36,7 +36,7 @@ function M:Initialize()
     end
     hide(MinimapZoneTextButton)
     self.zone = E.Theme:Text(self.shell,14)
-    self.zone:SetPoint("TOP",self.shell,"BOTTOM",0,-5)
+    self.zone:SetPoint("TOP",self.shell,"BOTTOM",0,-24)
     local event = CreateFrame("Frame",nil,self.shell)
     self.events = event
     local function update() self.zone:SetText(GetMinimapZoneText() or "") end

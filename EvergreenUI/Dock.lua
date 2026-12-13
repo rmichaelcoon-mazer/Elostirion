@@ -8,7 +8,8 @@ local actions = E.modules.ActionBars
 function D:Initialize()
     if not E.db.previewBars or E.db.compare or not actions.container or actions.failed then return end
     self.native = {}
-    for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton"}) do
+    for row=1,#actions.bars do
+        local prefix = actions.prefixes[row]
         for i=1,12 do
             local button = _G[prefix..i]
             if not button or not button.IsShown then
@@ -36,6 +37,29 @@ function D:Layout()
             RegisterStateDriver(button,"visibility",special.." show; hide")
         end
     end
+    -- Replace the native form strip only when every learned form has a button.
+    local forms = E.modules.Forms
+    if forms.root and not forms.failed then
+        local count = GetNumShapeshiftForms()
+        local complete = count > 0
+        for i=1,count do
+            if not forms.buttons[i] or not forms.buttons[i].spellID then complete=false end
+        end
+        if complete then
+            local function hideForm(frame)
+                if frame and frame:IsShown() then
+                    self.changed[frame] = true
+                    RegisterStateDriver(frame,"visibility",special.." show; hide")
+                end
+            end
+            local strip = StanceBar or StanceBarFrame or ShapeshiftBarFrame
+            if strip then
+                hideForm(strip)
+            else
+                for i=1,count do hideForm(_G["StanceButton"..i] or _G["ShapeshiftButton"..i]) end
+            end
+        end
+    end
     -- Suppress decorative end caps only, leaving XP, bags and menus usable.
     local art = MainMenuBarArtFrame
     local main = MainActionBar
@@ -52,6 +76,11 @@ function D:Layout()
         trim(art.RightEndCap)
     end
     if main then
+        local caps = main.EndCaps
+        if caps then
+            trim(caps.LeftEndCap)
+            trim(caps.RightEndCap)
+        end
         trim(main.LeftEndCap)
         trim(main.RightEndCap)
     end

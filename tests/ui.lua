@@ -165,6 +165,7 @@ for _,prefix in ipairs({"ActionButton","MultiBarBottomLeftButton"}) do
     for i=1,12 do _G[prefix..i]=CreateFrame() end
 end
 PlayerFrame=CreateFrame()
+StanceBarFrame=CreateFrame()
 local dock=E.modules.Dock
 dock:Initialize()
 dock:Layout()
@@ -172,6 +173,7 @@ assert(E.Layout.docked and E.Layout:Get("Actions").points[1][5]==68)
 assert(ActionButton1.visibility:find("show; hide",1,true))
 assert(MultiBarBottomLeftButton12.visibility==ActionButton1.visibility)
 assert(A.container.visibility:find("hide; show",1,true))
+assert(StanceBarFrame.visibility==ActionButton1.visibility)
 assert(PlayerFrame.visibility==ActionButton1.visibility)
 dock:Shutdown()
 assert(not E.Layout.docked and E.Layout:Get("Actions").points[1][5]==142)
@@ -180,4 +182,14 @@ E.db.compare=true
 dock:Initialize()
 dock:Layout()
 assert(not E.Layout.docked)
+E.db.compare=false
+MultiBarBottomRight=CreateFrame()
+for i=1,12 do _G["MultiBarBottomRightButton"..i]=CreateFrame() end
+A.bars={}
+A:Initialize()
+dock:Initialize()
+dock:Layout()
+assert(#A.bars==3 and MultiBarBottomRightButton12.visibility==ActionButton1.visibility)
+for i=1,12 do assert(buttons["MULTIACTIONBAR2BUTTON"..i][0]==48+i) end
+assert(E.Layout:Get("Actions").height==3*(E.Layout.buttonSize+3)-3)
 print("UI smoke checks passed")

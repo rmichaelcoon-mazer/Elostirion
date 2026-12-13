@@ -1,3 +1,7 @@
+## 2.0.0-dev.12
+- Include the enabled bottom-right action row in the dock and slot check. Hide duplicate stance controls when all forms are represented.
+- Leave room for coordinates above the minimap zone label.
+
 ## 2.0.0-dev.11
 - Dock the action rows and player/target panels. Keep empty slots visible. Hide duplicate native action buttons and player frame during ordinary play.
 - Return to native actions in special modes. /egui compare toggles the side-by-side layout. /egui bars still toggles the action interface.
