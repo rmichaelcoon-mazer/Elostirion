@@ -8,3 +8,4 @@ Engine.lua
 Theme.lua
 Ownership.lua
 Layout.lua
+Minimap.lua
