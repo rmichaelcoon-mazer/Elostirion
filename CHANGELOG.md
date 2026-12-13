@@ -1,3 +1,8 @@
+## 2.0.0-dev.10
+- Download the new EvergreenUpdater.exe once. Development installs now include Evergreen UI alongside Evergreen. Close WoW before installing and restart it afterward.
+- Use /egui to enable the optional interface, then /egui bars for the preview. /egui check compares action slots.
+- Restore previous now handles both managed folders.
+
 ## 2.0.0-dev.9 (development only)
 - Add a form selector and Druid Prowl paging to the action preview.
 - Resolve vehicle, possession, override and temporary pages from client APIs. Hide preview controls for unsupported modes.

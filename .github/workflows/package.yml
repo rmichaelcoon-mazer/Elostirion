@@ -1,8 +1,11 @@
 name: Package Evergreen
 on:
   workflow_dispatch:
+  push:
+    branches: [2.0-dev]
+    paths: ['updater/**', 'tests/packages_test.py', '.github/workflows/package.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -23,8 +26,14 @@ jobs:
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/OFL.txt -o dist/Evergreen/Fonts/OFL.txt
           test -s dist/Evergreen/Fonts/Philosopher-Bold.ttf
           test -s dist/Evergreen/Fonts/OFL.txt
-          cd dist
-          zip -r Evergreen-install.zip Evergreen
+          if [[ "$GITHUB_REF_NAME" == "2.0-dev" ]]; then
+            bash tools/build-ui.sh
+            unzip -q dist/EvergreenUI-preview.zip -d dist
+            (cd dist && zip -qr Evergreen-install.zip Evergreen EvergreenUI)
+            python tests/packages_test.py dist/Evergreen-install.zip
+          else
+            (cd dist && zip -qr Evergreen-install.zip Evergreen)
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Evergreen-install
@@ -37,13 +46,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install pyinstaller==6.11.1
-      - run: python -m py_compile updater/EvergreenUpdater.py
+      - run: python -m py_compile updater/EvergreenUpdater.py updater/packages.py
+      - run: python tests/packages_test.py
       - run: python -m PyInstaller --onefile --windowed --name EvergreenUpdater updater/EvergreenUpdater.py
       - uses: actions/upload-artifact@v4
         with:
           name: EvergreenUpdater
           path: dist/EvergreenUpdater.exe
   release:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
     needs: [package, updater]
     runs-on: ubuntu-latest
     steps:
@@ -67,4 +80,7 @@ jobs:
             2.0-dev) [[ "$version" =~ ^2\.0\.0-dev\.[0-9]+$ ]] || exit 1; flags=(--prerelease --latest=false) ;;
             *) echo "Unsupported release branch"; exit 1 ;;
           esac
+          if [[ "$GITHUB_REF_NAME" == "2.0-dev" ]]; then
+            flags+=(--notes "Download EvergreenUpdater.exe from this release once for two-folder support. Close WoW, select Development, install Evergreen, then restart WoW. Use /egui to enable the UI, /egui bars to preview actions and /egui check to compare slots.")
+          fi
           gh release create "v$version" "${flags[@]}" release/Evergreen-install.zip release/EvergreenUpdater.exe --target "$GITHUB_SHA" --title "Evergreen v$version" --generate-notes

@@ -1,4 +1,5 @@
-import ctypes, json, os, re, shutil, tempfile, threading, urllib.request, zipfile
+import ctypes, json, os, re, shutil, tempfile, threading, urllib.request
+from packages import version, install_archive, restore
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -73,18 +74,8 @@ def target():
         raise ValueError("Select the existing _forever_/Interface/AddOns folder.")
     return p / "Evergreen"
 
-def version(p):
-    toc = p / (p.name + ".toc")
-    if p.name == "QuestieDB":
-        candidates = sorted(p.glob("*Forever*.toc"))
-        if candidates: toc = candidates[0]
-    if toc.is_file():
-        m = re.search(r"^## Version:\s*(.+)$", toc.read_text(encoding="utf-8-sig"), re.M)
-        if m: return m.group(1).strip()
-    return "not installed"
-
 def refresh():
-    try: installed.set("Installed: " + version(target()))
+    try: installed.set("Installed: " + version(target()) + "   |   Evergreen UI: " + version(target().parent / "EvergreenUI"))
     except Exception: installed.set("Installed: unknown")
 
 def quest_version():
@@ -188,10 +179,11 @@ def install(quest=False):
             raise ValueError("Release channel changed. Check for updates again.")
         if quest: dest = dest.parent / "QuestieDB"
         asset = next(a for a in selected["assets"] if (re.fullmatch(r"QuestieDB-.*-Forever\.zip", a["name"]) if quest else a["name"] == "Evergreen-install.zip"))
+        development = not quest and channel.get() == "Development"
         tag = selected["tag_name"].lstrip("v")
     except Exception as e:
         messagebox.showerror("Update",str(e)); return
-    if not messagebox.askokcancel("Install","Close WoW before continuing. Install "+dest.name+" "+tag+"?"): return
+    if not messagebox.askokcancel("Install","Close WoW before continuing. Install "+("Evergreen + Evergreen UI" if development else dest.name)+" "+tag+"?"): return
     status.set("Downloading and validating...")
     def work():
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -199,39 +191,7 @@ def install(quest=False):
             archive = tmp / "addon.zip"
             with request(asset["browser_download_url"]) as src, archive.open("wb") as out:
                 shutil.copyfileobj(src,out)
-            with zipfile.ZipFile(archive) as z:
-                for info in z.infolist():
-                    name = info.filename
-                    if not name.startswith(dest.name+"/") or ".." in name.split("/") or "\\" in name or ":" in name:
-                        raise ValueError("Unexpected archive path")
-                z.extractall(tmp)
-            staged = tmp / dest.name
-            if version(staged) != tag: raise ValueError("Package version mismatch")
-            required = [] if quest else ["Icon.tga"] + [
-                line.strip() for line in (staged / "Evergreen.toc").read_text(encoding="utf-8-sig").splitlines()
-                if line.strip().lower().endswith(".lua") and not line.lstrip().startswith("#")
-            ]
-            for name in required:
-                if not (staged/name).is_file(): raise ValueError("Missing "+name)
-            backup = dest.parent.parent / (dest.name+".previous")
-            legacy = dest.parent / "Elostirion"
-            legacy_backup = dest.parent.parent / "Elostirion.pre-Evergreen"
-            if not quest and legacy.exists() and legacy_backup.exists():
-                raise ValueError("Move the existing Elostirion.pre-Evergreen backup before installing.")
-            old = tmp / "old"
-            if dest.exists(): dest.rename(old)
-            try:
-                staged.rename(dest)
-                if not quest and legacy.exists():
-                    legacy.rename(legacy_backup)
-                if old.exists():
-                    if backup.exists(): shutil.rmtree(backup)
-                    old.rename(backup)
-            except Exception:
-                if not quest and legacy_backup.exists() and not legacy.exists(): legacy_backup.rename(legacy)
-                if dest.exists(): shutil.rmtree(dest)
-                if old.exists(): old.rename(dest)
-                raise
+            install_archive(archive, dest, tag, development)
         return tag
     run(work,lambda v:(refresh(),quest_status.set("QuestieDB installed: "+quest_version()) if quest else None,status.set("Installed "+dest.name+" "+v+". Launch WoW.")))
 
@@ -243,14 +203,7 @@ def rollback():
     except Exception as e: messagebox.showerror("Restore",str(e)); return
     if not messagebox.askokcancel("Restore","Close WoW. Restore the previous version?"): return
     def work():
-        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-            old=Path(tmp)/"old"
-            if dest.exists(): dest.rename(old)
-            try: backup.rename(dest)
-            except Exception:
-                if old.exists(): old.rename(dest)
-                raise
-        return version(dest)
+        return restore(dest)
     run(work,lambda v:(refresh(),status.set("Restored "+v)))
 
 frame=ttk.Frame(root,padding=18); frame.pack(fill="both",expand=True)
