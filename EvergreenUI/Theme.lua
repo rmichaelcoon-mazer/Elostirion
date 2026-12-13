@@ -13,3 +13,12 @@ function E.Theme:Text(parent, size)
     text:SetTextColor(unpack(self.colors.text))
     return text
 end
+
+function E.Theme:Panel(parent)
+    local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    panel:SetAllPoints()
+    panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=12})
+    panel:SetBackdropColor(.07,.09,.07,.96)
+    panel:SetBackdropBorderColor(.65,.55,.36,1)
+    return panel
+end

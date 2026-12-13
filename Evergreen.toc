@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Evergreen
 ## Notes: An adventurer's companion for WoW Forever.
-## Version: 2.0.0-dev.7
+## Version: 2.0.0-dev.8
 ## OptionalDeps: QuestieDB
 ## SavedVariables: EvergreenAbilityDB
 ## SavedVariablesPerCharacter: EvergreenDB
@@ -18,4 +18,4 @@ Nameplates.lua
 
 Reference.lua
 
-Interface.lua
+

@@ -1,3 +1,6 @@
+## 2.0.0-dev.8 (development only)
+- Retire the embedded UI prototype. The optional EvergreenUI companion owns /egui and supports /egui bars for a separate action preview. Native hotkeys remain active.
+
 ## 1.0.3
 - Restore secure targeting button remapping while retaining the general secure action template.
 

@@ -4,9 +4,13 @@
 ## Version: 2.0.0-dev.8
 ## OptionalDeps: Evergreen, LibActionButton-1.0
 ## SavedVariablesPerCharacter: EvergreenUILayoutDB
+Libs/LibStub.lua
+Libs/CallbackHandler-1.0.lua
+Libs/LibActionButton-1.0.lua
 Engine.lua
 Theme.lua
 Ownership.lua
 Layout.lua
 Minimap.lua
 ActionBars.lua
+UnitFrames.lua

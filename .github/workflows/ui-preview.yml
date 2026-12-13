@@ -1,0 +1,20 @@
+name: Validate Evergreen UI
+on:
+  workflow_dispatch:
+  push:
+    branches: [2.0-dev]
+    paths: ['EvergreenUI/**', 'tools/build-ui.sh', 'tests/ui.lua', '.github/workflows/ui-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: lua5.1 tests/ui.lua
+      - run: bash tools/build-ui.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EvergreenUI-preview
+          path: dist/EvergreenUI-preview.zip
