@@ -1,17 +1,22 @@
 EvergreenUI={}
 local U=EvergreenUI
-U.colors={window={.12,.085,.06,1},nav={.10,.075,.05,1},paper={.19,.135,.09,1},border={.58,.42,.24,1},body={.94,.88,.78},muted={.79,.72,.61},heading={1,.82,.48},section={1,.79,.39},link={.62,.79,.94},selected={.65,.45,.18,.55},chapter={.29,.19,.105,1},rule={.65,.43,.21,.8}}
+U.colors={window={.055,.06,.055,1},nav={.075,.085,.075,1},paper={.10,.115,.10,1},border={.48,.45,.36,1},body={.94,.94,.90},muted={.74,.77,.71},heading={.87,.85,.72},section={.87,.85,.72},link={.62,.79,.94},selected={.24,.36,.24,.85},chapter={.16,.22,.16,1},rule={.48,.45,.36,.8}}
+U.face="Fonts\\ARIALN.TTF"
+function U.type(font,size)
+ local old=font:GetFont()
+ if not font:SetFont(U.face,size,"") then font:SetFont(old or STANDARD_TEXT_FONT,size,"") end
+end
 function U.ink(font,size,role)
- font:SetFont(STANDARD_TEXT_FONT,size,""); font:SetShadowOffset(0,0)
+ U.type(font,size); font:SetShadowOffset(0,0)
  if role then font:SetTextColor(unpack(U.colors[role])) end
 end
 function U.surface(frame)
- local t=frame:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",5,-26); t:SetPoint("BOTTOMRIGHT",-5,5); t:SetColorTexture(unpack(U.colors.window)); return t
+ local t=frame:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",5,-26); t:SetPoint("BOTTOMRIGHT",-5,5); t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); t:SetVertexColor(.28,.31,.28,1); return t
 end
 function U.panel(parent,x,y,w,h,paper)
  local border=CreateFrame("Frame",nil,parent,"BackdropTemplate")
  border:SetPoint("TOPLEFT",x,y); border:SetSize(w,h)
- border:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
+ border:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
  border:SetBackdropColor(unpack(U.colors[paper and "paper" or "nav"])); border:SetBackdropBorderColor(unpack(U.colors.border))
  return border
 end
@@ -23,3 +28,28 @@ function U.pane(parent,name,x,y,w,h,paper)
  return scroll,child
 end
 
+
+function U.button(b)
+ local function texture(layer,r,g,bl,a)
+  local t=b:CreateTexture(nil,layer); t:SetColorTexture(r,g,bl,a); return t
+ end
+ b:SetNormalTexture(texture("BACKGROUND",.17,.23,.17,1))
+ b:SetPushedTexture(texture("BACKGROUND",.10,.15,.10,1))
+ b:SetHighlightTexture(texture("HIGHLIGHT",.65,.72,.58,.18))
+ local label=b:GetFontString()
+ if label then U.ink(label,13,"body") end
+end
+function U.check(b)
+ local n=b:GetNormalTexture()
+ if n then n:SetVertexColor(.70,.76,.68) end
+ local h=b:GetHighlightTexture()
+ if h then h:SetVertexColor(.65,.78,.65) end
+end
+function U.dropdown(d)
+ local name=d:GetName()
+ if not name then return end
+ for _,suffix in ipairs({"Left","Middle","Right"}) do
+  local t=_G[name..suffix]; if t then t:SetVertexColor(.48,.58,.48) end
+ end
+ local label=_G[name.."Text"]; if label then U.ink(label,13,"body") end
+end
