@@ -29,7 +29,26 @@ function P:Refresh()
     self:Position()
 end
 
+-- Move the tracking holder intact so its dropdown retains its native parent.
+-- The addon compartment normally follows the calendar, so give it a separate
+-- anchor at the edge of the map instead of letting it cover the tracker.
+function P:MapControls()
+    local function attach(frame,anchor,x,y)
+        if not frame then return end
+        E.Ownership:Capture(frame,self)
+        frame:SetParent(self.panel)
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER",self.panel,anchor,x,y)
+    end
+    attach(MinimapCluster and MinimapCluster.Tracking,"BOTTOMRIGHT",-51,16)
+    attach(GameTimeFrame,"BOTTOMRIGHT",-20,16)
+    if GameTimeFrame and AddonCompartmentFrame then
+        attach(AddonCompartmentFrame,"TOPRIGHT",-16,20)
+    end
+end
+
 function P:Arrange()
+    self:MapControls()
     for _,f in ipairs({MicroMenuContainer,BagsBar}) do
         E.Ownership:Capture(f,self)
         f:SetParent(self.drawer)
@@ -50,11 +69,12 @@ function P:Initialize()
     root:SetPoint("TOPRIGHT",map.shell,"BOTTOMRIGHT",0,3)
     root:SetHeight(66)
     local panel=E.Theme:Panel(root)
+    self.panel=panel
     panel:SetBackdropColor(.055,.075,.06,1)
     self.coords=E.Theme:Text(panel,13)
-    self.coords:SetPoint("TOPRIGHT",panel,"TOPRIGHT",-10,-8)
+    self.coords:SetPoint("TOPRIGHT",panel,"TOPRIGHT",-10,-6)
     self.zone=E.Theme:Text(panel,14)
-    self.zone:SetPoint("TOPLEFT",panel,"TOPLEFT",10,-8)
+    self.zone:SetPoint("TOPLEFT",panel,"TOPLEFT",10,-6)
     self.zone:SetPoint("RIGHT",self.coords,"LEFT",-6,0)
     self.zone:SetJustifyH("LEFT")
     self.zone:SetWordWrap(false)
@@ -63,8 +83,8 @@ function P:Initialize()
     self.cash:SetTextColor(1,.81,.43)
 
     local bags=CreateFrame("Button",nil,panel)
-    bags:SetPoint("LEFT",panel,"LEFT",6,0)
-    bags:SetSize(133,23)
+    bags:SetPoint("LEFT",panel,"LEFT",6,3)
+    bags:SetSize(133,19)
     bags:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
     self.space=E.Theme:Text(bags,14)
     self.space:SetPoint("LEFT",bags,"LEFT",4,0)
@@ -73,8 +93,8 @@ function P:Initialize()
     end)
     self.bags=bags
     local menu=CreateFrame("Button",nil,panel,"SecureHandlerClickTemplate")
-    menu:SetPoint("BOTTOMRIGHT",panel,"BOTTOMRIGHT",-7,7)
-    menu:SetSize(61,36)
+    menu:SetPoint("RIGHT",panel,"RIGHT",-5,3)
+    menu:SetSize(61,18)
     menu:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
     local label=E.Theme:Text(menu,15)
     label:SetPoint("CENTER")

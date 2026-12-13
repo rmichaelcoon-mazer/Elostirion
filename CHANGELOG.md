@@ -1,3 +1,6 @@
+## 2.0.0-dev.22
+- Move tracking and calendar controls into the minimap footer and keep the addon compartment clear of the quest tracker.
+
 ## 2.0.0-dev.21
 - Enlarge the minimap and add zone, coordinates, money and free bag slots. Bags opens inventory. Menu toggles native shortcuts and equipped bags.
 
