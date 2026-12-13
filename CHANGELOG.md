@@ -1,3 +1,6 @@
+## 2.0.0-dev.17
+- Fix XP bar creation disabling the dock and restoring duplicate native bars.
+
 ## 2.0.0-dev.16
 - Arrange 36 slots in two rows with a six-column block on the right. Move menus and bags to opposite corners, replace the native artwork and put XP under the buttons.
 

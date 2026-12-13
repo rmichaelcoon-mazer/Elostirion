@@ -5,7 +5,8 @@ local function noop() end
 for name in ("SetAllPoints RegisterEvent RegisterUnitEvent SetHeight SetStatusBarTexture SetStatusBarColor SetMinMaxValues SetValue SetText SetJustifyH SetWordWrap RegisterForClicks SetFont SetFontObject SetTextColor SetBackdrop SetBackdropColor SetBackdropBorderColor UnregisterAllEvents"):gmatch("%S+") do
     methods[name] = noop
 end
-function CreateFrame(_,name,parent)
+function CreateFrame(_,name,parent,template)
+    assert(not template or not template:match("^Unknown layout region"), "unexpected inherited template")
     local f = setmetatable({parent=parent,points={},width=144,height=144},{__index=methods})
     events = events or f
     return f
@@ -86,6 +87,8 @@ events:OnEvent("PLAYER_LOGIN")
 assert(not E.ready and not next(buttons))
 combat=false
 events:OnEvent("PLAYER_REGEN_ENABLED")
+assert(select("#", E.Layout:Get("Actions"))==1)
+assert(not pcall(E.Layout.Get,E.Layout,"Missing"))
 assert(E.ready and E.modules.Minimap.failed and not E.Ownership.claims.Minimap)
 assert(Minimap.parent==UIParent and Minimap.mask=="original" and Minimap:IsShown())
 assert(Minimap:GetPoint(1)=="TOP" and MinimapBorder:IsShown())

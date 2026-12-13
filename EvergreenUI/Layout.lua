@@ -43,5 +43,9 @@ function L:Layout()
     place("Utility","BOTTOMRIGHT",-margin,margin,side,actionHeight)
     self.buttonSize = button
 end
-function L:Get(name) return assert(self.regions[name], "Unknown layout region: "..name) end
+function L:Get(name)
+    local region = self.regions[name]
+    assert(region, "Unknown layout region: "..name)
+    return region
+end
 E:Register("Layout", L)
