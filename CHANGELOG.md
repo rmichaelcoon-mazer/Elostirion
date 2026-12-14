@@ -1,3 +1,6 @@
+## 2.0.0-dev.29
+- Optional Evergreen quest tracker under Map. Group watched quests by quest log heading with saved collapse state, zone entry expansion and a dark scrolling panel.
+
 ## 2.0.0-dev.28
 - Track Mark of the Wild, Gift of the Wild and Thorns from any caster on rounded party frames. Keep personal healing effects in their own slots.
 

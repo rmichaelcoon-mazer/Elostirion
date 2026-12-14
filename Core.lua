@@ -496,6 +496,7 @@ local function makeSettings()
  local sparkle=checkbox(mapPage,'Enable quest object sparkles',14,-175,'questSparkles',function()
   if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
+ checkbox(mapPage,'Evergreen quest tracker',14,-217,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
  local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference')
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
@@ -518,7 +519,7 @@ local function makeSettings()
  selectTab(1)
 end
 local function init()
- EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  if not db.frameWidths101 then
   if db.darkWidth==220 then db.darkWidth=260 end
   if db.darkRaidWidth==170 then db.darkRaidWidth=200 end
