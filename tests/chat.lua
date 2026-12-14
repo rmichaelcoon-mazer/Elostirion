@@ -39,10 +39,32 @@ ChatFrame1LeftTexture:Hide()
 GENERAL_CHAT_DOCK={primary=main,frames={main,tab}}
 EvergreenDB={}
 EvergreenUI={combatSurface=function(frame,_,_,_,_,alpha)
-    assert(alpha==.84 and not frame.created)
+    assert((alpha==.84 or alpha==.94) and not frame.created)
     frame.created=true
     return function(v) frame.back=v end
 end}
+EvergreenUI.face="Philosopher"
+function EvergreenUI.type(label,size) label:SetFont(EvergreenUI.face,size,"") end
+function methods:CreateTexture() self.rule=CreateFrame(); return self.rule end
+function methods:GetTextColor() return 1,1,1,1 end
+function methods:SetTextColor(...) self.ink={...} end
+function methods:SetColorTexture() end
+function methods:SetHeight(v) self.height=v end
+function methods:SetPoint(...) self.point={...} end
+function methods:GetPoint() return "CENTER",self,"CENTER",0,-5 end
+function methods:ClearAllPoints() self.point=nil end
+function methods:SetAlpha(v) self.alpha=v end
+function methods:GetAlpha() return self.alpha or 1 end
+function FCFTab_UpdateColors() end
+local function button()
+    local b=CreateFrame()
+    b.Text=CreateFrame()
+    b.Text.height=8
+    b.ActiveLeft=CreateFrame()
+    return b
+end
+ChatFrame1Tab,ChatFrame2Tab=button(),button()
+GENERAL_CHAT_DOCK.selected=main
 dofile("Chat.lua")
 local apply=EvergreenUI.applyChat
 apply()
@@ -54,8 +76,15 @@ for _,line in ipairs({15,16.5,17,18,19}) do
     assert(math.floor(main.height/(line+main.spacing))==14 and main.width==440)
 end
 assert(main.back and tab.back and tab.font[2]==15 and not ChatFrame1Background.visible)
+assert(main.font[1]=="Philosopher" and ChatFrame1Tab.Text.font[2]==14)
+assert(ChatFrame1Tab.rule.visible and not ChatFrame2Tab.rule.visible)
+hooks.FCFTab_UpdateColors(ChatFrame1Tab,false)
+hooks.FCFTab_UpdateColors(ChatFrame2Tab,true)
+assert(not ChatFrame1Tab.rule.visible and ChatFrame2Tab.rule.visible)
 GENERAL_CHAT_DOCK.frames[2]=nil
 hooks.FCFDock_RemoveChatFrame()
+assert(not ChatFrame2Tab.back and not ChatFrame2Tab.rule.visible and ChatFrame2Tab.ActiveLeft.alpha==1)
+assert(ChatFrame2Tab.Text.height==8 and ChatFrame2Tab.Text.point[5]==-5)
 assert(not tab.back and tab.font[2]==12 and main.back)
 combat=true
 EvergreenDB.readableChat=false
