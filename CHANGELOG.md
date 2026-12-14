@@ -1,3 +1,6 @@
+## 2.0.0-dev.35
+- Add live coordinates and character money to the square minimap. Keep the lower edge clear of the Evergreen button.
+
 ## 2.0.0-dev.34
 - Add an optional square Evergreen minimap under Map. Retain native controls and use the original compass when rotation is enabled.
 

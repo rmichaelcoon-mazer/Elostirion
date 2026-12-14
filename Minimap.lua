@@ -10,10 +10,74 @@ local function edge(side,first,last,x1,y1,x2,y2)
     if side=="horizontal" then strip:SetHeight(5) else strip:SetWidth(5) end
 end
 
+local function coordinates()
+    local id=C_Map.GetBestMapForUnit("player")
+    local pos=id and C_Map.GetPlayerMapPosition(id,"player")
+    if not pos then return end
+    local x,y=pos:GetXY()
+    if issecretvalue and (issecretvalue(x) or issecretvalue(y)) then return end
+    if x and y then return ("%.1f, %.1f"):format(x*100,y*100) end
+end
+
+local function createStrip()
+    local strip=CreateFrame("Frame",nil,rim)
+    strip:SetPoint("TOPLEFT",Minimap,"BOTTOMLEFT",-5,-3)
+    strip:SetPoint("TOPRIGHT",Minimap,"BOTTOMRIGHT",5,-3)
+    strip:SetHeight(23)
+    strip:EnableMouse(false)
+    U.combatSurface(strip,0,0,0,0)
+    local coords=strip:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    U.combatText(coords,13)
+    coords:SetPoint("LEFT",7,0)
+    local holder=CreateFrame("Frame",nil,strip)
+    holder:SetPoint("RIGHT",strip,"RIGHT",-7,0)
+    holder:SetSize(1,1)
+    local cash=holder:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    U.combatText(cash,13)
+    cash:SetPoint("RIGHT")
+    local function fit()
+        -- Keep exact coin values even when the gold count grows.
+        local room=strip:GetWidth()-20-coords:GetStringWidth()
+        if room>0 then holder:SetScale(math.min(1,room/math.max(1,cash:GetStringWidth()))) end
+    end
+    local last
+    local function locate()
+        local ok,value=pcall(coordinates)
+        local text=ok and value or "—"
+        if text~=last then
+            last=text
+            coords:SetText(text)
+            fit()
+        end
+    end
+    local function refresh()
+        local amount=GetMoney()
+        local icons=C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString
+        if icons and not (CVarCallbackRegistry and CVarCallbackRegistry:GetCVarValueBool("colorblindMode")) then
+            cash:SetText(icons(amount,12))
+        else
+            cash:SetText(GetMoneyString(amount))
+        end
+        locate()
+        fit()
+    end
+    local elapsed=0
+    strip:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed>=.3 then elapsed=0; locate() end
+    end)
+    strip:SetScript("OnSizeChanged",fit)
+    strip:SetScript("OnShow",refresh)
+    strip:RegisterEvent("PLAYER_MONEY")
+    strip:SetScript("OnEvent",function(self) if self:IsVisible() then refresh() end end)
+    refresh()
+end
+
 local function create(cluster)
     rim=CreateFrame("Frame",nil,Minimap)
     rim:SetAllPoints()
     rim:EnableMouse(false)
+    createStrip()
     edge("horizontal","TOPLEFT","TOPRIGHT",-4,5,4,5)
     edge("horizontal","BOTTOMLEFT","BOTTOMRIGHT",-4,-5,4,-5)
     edge("vertical","TOPLEFT","BOTTOMLEFT",-5,3,-5,-3)

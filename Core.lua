@@ -435,8 +435,14 @@ local function makeMinimap()
   local angle=math.rad(db.minimapAngle or 225)
   local x,y=math.cos(angle),math.sin(angle)
   local scale=EvergreenUI.squareMapActive and math.max(math.abs(x),math.abs(y)) or 1
+  local dx,dy=x/scale*(Minimap:GetWidth()/2+5),y/scale*(Minimap:GetHeight()/2+5)
+  -- Reserve the lower edge for coordinates and money.
+  if EvergreenUI.squareMapActive and dy < -Minimap:GetHeight()/2+16 then
+   dx=(x<0 and -1 or 1)*(Minimap:GetWidth()/2+5)
+   dy=-Minimap:GetHeight()/2+16
+  end
   button:ClearAllPoints()
-  button:SetPoint('CENTER',Minimap,'CENTER',x/scale*(Minimap:GetWidth()/2+5),y/scale*(Minimap:GetHeight()/2+5))
+  button:SetPoint('CENTER',Minimap,'CENTER',dx,dy)
  end
  button:RegisterForClicks('LeftButtonUp','RightButtonUp'); button:RegisterForDrag('LeftButton'); button:SetScript('OnClick',function(_,key) if key=='RightButton' then EvergreenToggleReference() elseif IsShiftKeyDown() then EvergreenToggleDiscovery() else toggleSettings() end end)
  button:SetScript('OnDragStart',function(self) self.dragging=true; GameTooltip:Hide(); self:SetScript('OnUpdate',function() local x,y=GetCursorPosition(); local scale=Minimap:GetEffectiveScale(); local cx,cy=Minimap:GetCenter(); db.minimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx)); position() end) end)
