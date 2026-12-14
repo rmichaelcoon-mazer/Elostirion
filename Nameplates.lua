@@ -91,17 +91,17 @@ local function build(base)
     p.name:SetWordWrap(false)
     
     p.level=p:CreateFontString(nil,"OVERLAY")
-    p.level:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE")
+    if not p.level:SetFont(EvergreenUI.face,11,"OUTLINE") then p.level:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
     p.level:SetPoint("LEFT",p,"RIGHT",14,0)
     p.percent=bar:CreateFontString(nil,"OVERLAY")
     EvergreenUI.combatText(p.percent,13)
     p.percent:SetPoint("CENTER")
     p.threat=p:CreateFontString(nil,"OVERLAY")
-    p.threat:SetFont(STANDARD_TEXT_FONT,12,"OUTLINE")
+    if not p.threat:SetFont(EvergreenUI.face,12,"OUTLINE") then p.threat:SetFont(STANDARD_TEXT_FONT,12,"OUTLINE") end
     p.threat:SetPoint("RIGHT",p,"LEFT",-14,0)
     p.threat:SetTextColor(1,.94,.82)
     p.target=p:CreateFontString(nil,"OVERLAY")
-    p.target:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE")
+    if not p.target:SetFont(EvergreenUI.face,11,"OUTLINE") then p.target:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
     p.target:SetPoint("TOP",p,"BOTTOM",0,-26)
     p.target:SetTextColor(1,.85,.45)
     local cast=CreateFrame("StatusBar",nil,p)

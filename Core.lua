@@ -451,7 +451,7 @@ local function makeSettings()
  EvergreenUI.surface(settings)
  local nav=EvergreenUI.panel(settings,12,-35,165,485,false)
  EvergreenUI.panel(settings,182,-35,585,490,true)
- local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules')
+ local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules'); EvergreenUI.type(heading,15,true)
  local pages,tabs={},{}
  local labels={'Inventory','Map','Group Frames','Nameplates','Chat'}
  local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
@@ -459,7 +459,7 @@ local function makeSettings()
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
   scroll:SetVerticalScroll(0)
-  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
+  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); EvergreenUI.type(tabs[i].label,14,i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
  end
  for i,label in ipairs(labels) do
   local index=i
@@ -497,7 +497,7 @@ local function makeSettings()
   if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
  checkbox(mapPage,'Evergreen quest tracker',14,-217,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
- local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference')
+ local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference'); EvergreenUI.type(mapTitle,16,true)
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
  EvergreenInventoryOptions(pages[1],db)

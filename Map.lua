@@ -51,12 +51,13 @@ local function makePanel()
  local bg=panel:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.075,.065,.055,.98)
  if panel.SetBackdrop then panel:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=14}) end
  panel.title=panel:CreateFontString(nil,'OVERLAY','GameFontNormalLarge'); panel.title:SetPoint('TOPLEFT',12,-12); panel.title:SetWidth(WIDTH-24); panel.title:SetJustifyH('LEFT')
+ EvergreenUI.type(panel.title,16,true)
  panel.lines={}
  for i=1,30 do
   local r=CreateFrame('Frame',nil,panel); r:SetSize(WIDTH-24,20)
   r.icon=r:CreateTexture(nil,'ARTWORK'); r.icon:SetSize(16,16); r.icon:SetPoint('LEFT',0,0)
-  r.label=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.label:SetPoint('LEFT',0,0); r.label:SetJustifyH('LEFT'); r.label:SetFont(STANDARD_TEXT_FONT,14,''); r.label:SetShadowOffset(1,-1)
-  r.skill=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.skill:SetPoint('RIGHT',0,0); r.skill:SetFont(STANDARD_TEXT_FONT,14,''); r.skill:SetShadowOffset(1,-1)
+  r.label=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.label:SetPoint('LEFT',0,0); r.label:SetJustifyH('LEFT'); r.label:SetShadowOffset(1,-1)
+  r.skill=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.skill:SetPoint('RIGHT',0,0); r.skill:SetShadowOffset(1,-1)
   r.rule=r:CreateTexture(nil,'ARTWORK'); r.rule:SetColorTexture(.45,.36,.22,.8); r.rule:SetHeight(1); r.rule:SetPoint('TOPLEFT',0,0); r.rule:SetPoint('TOPRIGHT',0,0)
   panel.lines[i]=r
  end
@@ -71,6 +72,7 @@ local function render(id,info)
   if heading then y=y+5 end
   r:ClearAllPoints(); r:SetPoint('TOPLEFT',panel,'TOPLEFT',12,-y); r:Show()
   r.label:ClearAllPoints(); r.label:SetPoint('LEFT',item and 23 or 0,heading and -2 or 0)
+  EvergreenUI.type(r.label,14,heading); EvergreenUI.type(r.skill,14,heading)
   r.label:SetText(label); r.label:SetTextColor(heading and 1 or foot and .65 or .94,heading and .79 or foot and .65 or .91,heading and .38 or foot and .65 or .84)
   r.skill:SetText(skill or ''); r.skill:SetTextColor(.86,.80,.67)
   r.rule:SetShown(heading); r.icon:SetShown(item)

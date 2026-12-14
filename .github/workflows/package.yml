@@ -23,8 +23,10 @@ jobs:
           cp "${lua_files[@]}" Evergreen.toc Icon.tga BagMenu.tga dist/Evergreen/
           mkdir -p dist/Evergreen/Fonts
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Bold.ttf -o dist/Evergreen/Fonts/Philosopher-Bold.ttf
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Regular.ttf -o dist/Evergreen/Fonts/Philosopher-Regular.ttf
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/OFL.txt -o dist/Evergreen/Fonts/OFL.txt
           test -s dist/Evergreen/Fonts/Philosopher-Bold.ttf
+          test -s dist/Evergreen/Fonts/Philosopher-Regular.ttf
           test -s dist/Evergreen/Fonts/OFL.txt
           if [[ "$GITHUB_REF_NAME" == "2.0-dev" ]]; then
             bash tools/build-ui.sh

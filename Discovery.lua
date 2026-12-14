@@ -541,6 +541,7 @@ end
 EvergreenShowReferenceLocation=showQuestLocation
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
+ EvergreenUI.type(t,14,style=="GameFontNormalLarge")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
 local function make()
@@ -669,7 +670,7 @@ local function make()
  local function ink(font,size)
   EvergreenUI.ink(font,size)
  end
- ink(heading,19)
+ EvergreenUI.type(heading,19,true)
  heading:SetTextColor(1,.82,.48); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
  ink(category,12); category:SetTextColor(unpack(EvergreenUI.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
@@ -812,11 +813,11 @@ local function make()
    for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) and matches(q) then matching[#matching+1]=q end end
    table.sort(matching,compare); count=count+#matching
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
-    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); b.title:SetTextColor(1,.79,.39); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
+    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); EvergreenUI.type(b.title,14,true); b.title:SetTextColor(1,.79,.39); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
     if not collapsed[section] then
      for _,q in ipairs(matching) do
       i=i+1; local r=row(i)
-      r.chapter:Hide(); r.title:SetTextColor(.96,.89,.75); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
+      r.chapter:Hide(); EvergreenUI.type(r.title,14); r.title:SetTextColor(.96,.89,.75); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
       local h=math.max(28,r.title:GetStringHeight()+12); r:SetHeight(h)
       r:SetScript("OnClick",function() history={}; selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
       visible[#visible+1]={row=r,quest=q}; first=first or q

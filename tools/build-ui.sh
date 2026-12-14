@@ -18,6 +18,7 @@ fetch "$ace/CallbackHandler-1.0/CallbackHandler-1.0.lua" Libs/CallbackHandler-1.
 fetch "$ace/LICENSE.txt" Libs/Ace3-LICENSE.txt
 fetch "$lab/LibActionButton-1.0.lua" Libs/LibActionButton-1.0.lua
 fetch "$font/Philosopher-Bold.ttf" Media/Philosopher-Bold.ttf
+fetch "$font/Philosopher-Regular.ttf" Media/Philosopher-Regular.ttf
 fetch "$font/OFL.txt" Media/OFL.txt
 while read -r file; do
     luac5.1 -p "$ui/$file"

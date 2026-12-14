@@ -10,6 +10,7 @@ local tabs={}
 local function selectTab(tab,selected)
     local skin=tabs[tab]
     if not skin or not skin.original then return end
+    U.type(skin.text,14,selected)
     skin.rule:SetShown(selected)
     if not tab.selectedColorTable then
         if selected then skin.text:SetTextColor(1,.91,.71)
@@ -48,7 +49,6 @@ local function styleTab(frame,state)
     skin.text:SetHeight(18)
     skin.text:ClearAllPoints()
     skin.text:SetPoint("CENTER",tab,"CENTER",0,0)
-    U.type(skin.text,14)
     selectTab(tab,GENERAL_CHAT_DOCK.selected==frame)
 end
 

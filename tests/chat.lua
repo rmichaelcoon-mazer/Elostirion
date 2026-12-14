@@ -44,7 +44,7 @@ EvergreenUI={combatSurface=function(frame,_,_,_,_,alpha)
     return function(v) frame.back=v end
 end}
 EvergreenUI.face="Philosopher"
-function EvergreenUI.type(label,size) label:SetFont(EvergreenUI.face,size,"") end
+function EvergreenUI.type(label,size,bold) label:SetFont(bold and "Bold" or EvergreenUI.face,size,"") end
 function methods:CreateTexture() self.rule=CreateFrame(); return self.rule end
 function methods:GetTextColor() return 1,1,1,1 end
 function methods:SetTextColor(...) self.ink={...} end
@@ -77,9 +77,11 @@ for _,line in ipairs({15,16.5,17,18,19}) do
 end
 assert(main.back and tab.back and tab.font[2]==15 and not ChatFrame1Background.visible)
 assert(main.font[1]=="Philosopher" and ChatFrame1Tab.Text.font[2]==14)
+assert(ChatFrame1Tab.Text.font[1]=="Bold" and ChatFrame2Tab.Text.font[1]=="Philosopher")
 assert(ChatFrame1Tab.rule.visible and not ChatFrame2Tab.rule.visible)
 hooks.FCFTab_UpdateColors(ChatFrame1Tab,false)
 hooks.FCFTab_UpdateColors(ChatFrame2Tab,true)
+assert(ChatFrame2Tab.Text.font[1]=="Bold" and ChatFrame1Tab.Text.font[1]=="Philosopher")
 assert(not ChatFrame1Tab.rule.visible and ChatFrame2Tab.rule.visible)
 GENERAL_CHAT_DOCK.frames[2]=nil
 hooks.FCFDock_RemoveChatFrame()

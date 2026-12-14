@@ -1,3 +1,6 @@
+## 2.0.0-dev.33
+- Use Philosopher Regular for everyday text across Evergreen and Evergreen UI. Keep headings and active tabs bold.
+
 ## 2.0.0-dev.32
 - Style docked Readable chat tabs with rounded backgrounds and a brass selection underline. Use Philosopher for tab labels and chat messages.
 

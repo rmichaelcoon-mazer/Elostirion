@@ -160,10 +160,12 @@ local function make()
  frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); local p,_,r,x,y=self:GetPoint(); prefs.position={p,r,x,y} end)
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
+ EvergreenUI.type(heading,15,true)
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
  local function pane(x,y,w,h,paper) return EvergreenUI.pane(frame,nil,x,y,w,h,paper) end
  local navScroll,nav=pane(15,-65,190,445,false)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+ EvergreenUI.type(status,13)
  status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
  local function column(parent,x,y,w,value)
   local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); EvergreenUI.ink(t,14); return t
@@ -207,7 +209,7 @@ local function make()
     buttons[n]=b
    end
    b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+25
-   b.label:SetFont(STANDARD_TEXT_FONT,header and 12 or 14,""); b.label:SetWordWrap(false); b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
+   EvergreenUI.type(b.label,14,header or (choice~=nil and choice==selected)); b.label:SetWordWrap(false); b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
    b.bg:SetShown(choice~=nil and choice==selected)
    b:SetScript("OnClick",action or function() selected=choice; refresh() end)
    b:EnableMouse(not header or action~=nil); b:Show()
