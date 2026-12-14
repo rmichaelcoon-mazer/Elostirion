@@ -1,3 +1,6 @@
+## 2.0.0-dev.30
+- Add optional compact satchel and compass buttons under Inventory. Toggle all bags, check free slots and open the native menu and equipped bag controls.
+
 ## 2.0.0-dev.29
 - Optional Evergreen quest tracker under Map. Group watched quests by quest log heading with saved collapse state, zone entry expansion and a dark scrolling panel.
 

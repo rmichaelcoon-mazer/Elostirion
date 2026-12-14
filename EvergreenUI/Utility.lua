@@ -9,6 +9,7 @@ local function place(owner,button,side,x,y)
 end
 
 function U:Arrange(owner)
+    if EvergreenMenuDrawer and BagsBar and BagsBar:GetParent()==EvergreenMenuDrawer then return end
     if E.modules.MapPanel.root and not E.modules.MapPanel.failed then return end
     local room = (UIParent:GetWidth()-E.Layout:Get("Actions"):GetWidth())/2-24
     local y = room < 340 and 16+E.Layout:Get("Actions"):GetHeight()+5 or 4

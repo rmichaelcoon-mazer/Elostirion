@@ -20,7 +20,7 @@ jobs:
           for f in "${lua_files[@]}"; do luac5.1 -p "$f"; done
           lua5.1 -e 'dofile("GearModels.lua"); local n=0; for _,r in pairs(EvergreenWeights) do for _,m in ipairs({"solo","dungeon","raid"}) do assert(type(r.profiles[m])=="table"); n=n+1 end end; assert(n==84)'
           mkdir -p dist/Evergreen
-          cp "${lua_files[@]}" Evergreen.toc Icon.tga dist/Evergreen/
+          cp "${lua_files[@]}" Evergreen.toc Icon.tga BagMenu.tga dist/Evergreen/
           mkdir -p dist/Evergreen/Fonts
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Bold.ttf -o dist/Evergreen/Fonts/Philosopher-Bold.ttf
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/OFL.txt -o dist/Evergreen/Fonts/OFL.txt
