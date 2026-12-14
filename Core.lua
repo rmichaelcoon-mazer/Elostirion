@@ -432,13 +432,18 @@ local function makeMinimap()
  local border=button:CreateTexture(nil,'OVERLAY'); border:SetSize(52,52); border:SetPoint('TOPLEFT'); border:SetTexture('Interface\\Minimap\\MiniMap-TrackingBorder')
  button:SetHighlightTexture('Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight')
  local function position()
-  local angle=math.rad(db.minimapAngle or 225); button:ClearAllPoints(); button:SetPoint('CENTER',Minimap,'CENTER',math.cos(angle)*(Minimap:GetWidth()/2+5),math.sin(angle)*(Minimap:GetHeight()/2+5))
+  local angle=math.rad(db.minimapAngle or 225)
+  local x,y=math.cos(angle),math.sin(angle)
+  local scale=EvergreenUI.squareMapActive and math.max(math.abs(x),math.abs(y)) or 1
+  button:ClearAllPoints()
+  button:SetPoint('CENTER',Minimap,'CENTER',x/scale*(Minimap:GetWidth()/2+5),y/scale*(Minimap:GetHeight()/2+5))
  end
  button:RegisterForClicks('LeftButtonUp','RightButtonUp'); button:RegisterForDrag('LeftButton'); button:SetScript('OnClick',function(_,key) if key=='RightButton' then EvergreenToggleReference() elseif IsShiftKeyDown() then EvergreenToggleDiscovery() else toggleSettings() end end)
  button:SetScript('OnDragStart',function(self) self.dragging=true; GameTooltip:Hide(); self:SetScript('OnUpdate',function() local x,y=GetCursorPosition(); local scale=Minimap:GetEffectiveScale(); local cx,cy=Minimap:GetCenter(); db.minimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx)); position() end) end)
  button:SetScript('OnDragStop',function(self) self.dragging=false; self:SetScript('OnUpdate',nil) end)
  button:SetScript('OnEnter',function(self) if self.dragging then return end; GameTooltip:SetOwner(self,'ANCHOR_LEFT'); GameTooltip:AddLine('Evergreen'); GameTooltip:AddLine('Left-click: options',1,1,1); GameTooltip:AddLine('Right-click: Character Reference',1,1,1); GameTooltip:AddLine('Shift + Left-click: Quest Discovery',1,1,1); GameTooltip:AddLine('Drag to reposition',.8,.8,.8); GameTooltip:Show() end)
  button:SetScript('OnLeave',function() GameTooltip:Hide() end)
+ EvergreenUI.positionMapButton=position
  position(); button:SetShown(not db.hideMinimap)
 end
 local function makeSettings()
@@ -497,6 +502,7 @@ local function makeSettings()
   if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
  checkbox(mapPage,'Evergreen quest tracker',14,-217,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
+ checkbox(mapPage,'Square Evergreen minimap',14,-259,'squareMinimap',EvergreenUI.applyMinimap)
  local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference'); EvergreenUI.type(mapTitle,16,true)
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
@@ -521,7 +527,7 @@ local function makeSettings()
  selectTab(1)
 end
 local function init()
- EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={readableChat=false,compactBagMenu=false,zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={squareMinimap=false,readableChat=false,compactBagMenu=false,zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  if not db.frameWidths101 then
   if db.darkWidth==220 then db.darkWidth=260 end
   if db.darkRaidWidth==170 then db.darkRaidWidth=200 end

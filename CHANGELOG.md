@@ -1,3 +1,6 @@
+## 2.0.0-dev.34
+- Add an optional square Evergreen minimap under Map. Retain native controls and use the original compass when rotation is enabled.
+
 ## 2.0.0-dev.33
 - Use Philosopher Regular for everyday text across Evergreen and Evergreen UI. Keep headings and active tabs bold.
 
