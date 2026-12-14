@@ -43,6 +43,9 @@ function InCombatLockdown() return combat end
 function hooksecurefunc(_,_,fn) hook=fn end
 CVarCallbackRegistry={GetCVarValueBool=function() return rotating end}
 MinimapCluster={MinimapContainer=CreateFrame(),ZoneTextButton={StateTexture=CreateFrame()},UpdateMinimapConfig=noop}
+local nativeCoords=CreateFrame()
+nativeCoords.alpha=.75
+MinimapCluster.MinimapContainer.PlayerCoords=nativeCoords
 Minimap=CreateFrame(nil,nil,MinimapCluster.MinimapContainer)
 Minimap.mask="circle"
 MinimapZoneText=CreateFrame()
@@ -57,6 +60,7 @@ assert(Minimap.mask=="circle")
 EvergreenDB.squareMinimap=true
 apply()
 assert(Minimap.mask:find("WHITE8X8") and MinimapCompassTexture.alpha==0)
+assert(nativeCoords.alpha==0)
 assert(coords.text=="52.4, 31.7" and cash.text=="coins123456")
 pos=nil
 strip:OnUpdate(.31)
@@ -75,6 +79,7 @@ assert(Minimap.mask:find("WHITE8X8"))
 rotating=true
 hook()
 assert(not strip:IsVisible())
+assert(nativeCoords.alpha==.75)
 assert(Minimap.mask=="circle" and MinimapCompassTexture.alpha==.8 and not EvergreenUI.squareMapActive)
 rotating=false
 hook()
@@ -84,6 +89,7 @@ apply()
 assert(EvergreenUI.squareMapActive)
 combat=false
 driver(nil,"PLAYER_REGEN_ENABLED")
+assert(nativeCoords.alpha==.75)
 assert(Minimap.mask=="circle" and MinimapZoneText.height==12 and MinimapZoneText.font=="default")
 Minimap.parent=CreateFrame()
 EvergreenDB.squareMinimap=true

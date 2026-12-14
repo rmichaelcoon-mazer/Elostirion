@@ -127,6 +127,8 @@ function U.applyMinimap()
         end
         mute(MinimapCompassTexture)
         mute(MinimapCompassTextureUnderlay)
+        -- Forever centers its own coordinates over the money strip.
+        mute(cluster.MinimapContainer.PlayerCoords)
         if cluster.ZoneTextButton then mute(cluster.ZoneTextButton.StateTexture) end
         if MinimapZoneText then
             original.font={MinimapZoneText:GetFont()}

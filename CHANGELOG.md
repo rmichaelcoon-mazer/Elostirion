@@ -1,3 +1,6 @@
+## 2.0.0-dev.36
+- Prevent native coordinates from overlapping the square minimap money display. Restore the original coordinate visibility when returning to the round map.
+
 ## 2.0.0-dev.35
 - Add live coordinates and character money to the square minimap. Keep the lower edge clear of the Evergreen button.
 
