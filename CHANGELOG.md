@@ -1,3 +1,6 @@
+## 2.0.0-dev.31
+- Add Chat > Readable chat for docked tabs. Use a rounded dark background, 15-point text and a height based on 14 lines of the native chat font.
+
 ## 2.0.0-dev.30
 - Add optional compact satchel and compass buttons under Inventory. Toggle all bags, check free slots and open the native menu and equipped bag controls.
 

@@ -58,12 +58,12 @@ end
 
 -- Rounded combat surfaces, sized entirely by anchors so nameplate geometry
 -- never needs to be read. Reuse the same textures across roster changes.
-function U.combatSurface(parent,left,top,right,bottom)
+function U.combatSurface(parent,left,top,right,bottom,opacity)
  local parts={}
  local center=parent:CreateTexture(nil,"BACKGROUND")
  center:SetPoint("TOPLEFT",parent,"TOPLEFT",left,top-7)
  center:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",right,bottom+7)
- center:SetColorTexture(.07,.09,.07,.96)
+ center:SetColorTexture(.07,.09,.07,opacity or .96)
  parts[1]=center
  for i,inset in ipairs({5,3,2,1,1}) do
   local start=i-1
@@ -76,7 +76,7 @@ function U.combatSurface(parent,left,top,right,bottom)
   b:SetPoint("BOTTOMRIGHT",parent,"BOTTOMRIGHT",right-inset,bottom+start)
   for _,t in ipairs({a,b}) do
    t:SetHeight(finish-start)
-   t:SetColorTexture(.07,.09,.07,.96)
+   t:SetColorTexture(.07,.09,.07,opacity or .96)
    parts[#parts+1]=t
   end
  end
