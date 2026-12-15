@@ -1,3 +1,6 @@
+## 2.0.0-dev.38
+- Add Mouse 4 and Mouse 5 to group frame click casting with normal, Shift, Ctrl and Alt bindings. New slots start unassigned.
+
 ## 2.0.0-dev.37
 - Show a faction crest on the replacement player frame while flagged for PvP.
 

@@ -10,7 +10,9 @@ local lastError
 local configureAuras, configureHots, previewEffects
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local mods = {'','shift-','ctrl-','alt-'}
-local buttons = {'Left','Middle','Right'}
+-- Saved slots use left/middle/right order. WoW numbers right before middle.
+local buttons = {'Left','Middle','Right','Mouse 4','Mouse 5'}
+local buttonNumbers = {1,3,2,4,5}
 local function combat() return InCombatLockdown and InCombatLockdown() end
 local function say(s) print('|cffd8bd80Evergreen:|r '..s) end
 local function font(parent, size)
@@ -281,8 +283,8 @@ previewEffects=function(b,i,h)
 end
 local function bind(b)
  b:SetAttribute('checkselfcast',false); b:SetAttribute('checkfocuscast',false)
- for _,m in ipairs(mods) do for i=1,3 do
-  local k=m..i; local v=db.bindings[k]; local n=({1,3,2})[i]
+ for _,m in ipairs(mods) do for i=1,#buttons do
+  local k=m..i; local v=db.bindings[k]; local n=buttonNumbers[i]
   for _,attr in ipairs({'type','spell','helpbutton','harmbutton','type-target','macrotext'}) do b:SetAttribute(m..attr..n,nil) end
   if v=='Target unit' then
    b:SetAttribute(m..'helpbutton'..n,'target'..n)
@@ -469,6 +471,7 @@ local function makeSettings()
  local content=CreateFrame('Frame',nil,scroll); content:SetSize(545,480); scroll:SetScrollChild(content)
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
+  content:SetHeight(index==3 and 620 or 480)
   scroll:SetVerticalScroll(0)
   for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); EvergreenUI.type(tabs[i].label,14,i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
  end
@@ -487,10 +490,47 @@ local function makeSettings()
  checkbox(page,'Enable group frames',14,-40,'enabled',roster); checkbox(page,'Lock frame positions',265,-40,'locked',roster)
  checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
  local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',20,-105); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.')
- for i,label in ipairs(buttons) do local t=font(page,'GameFontNormal'); t:SetPoint('TOPLEFT',98+(i-1)*140,-156); t:SetText(label) end
- for r,m in ipairs(mods) do local t=font(page); t:SetPoint('TOPLEFT',18,-185-(r-1)*38); t:SetText(m=='' and 'None' or m:sub(1,-2)); for i=1,3 do local k=m..i; local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',68+(i-1)*140,-175-(r-1)*38); UIDropDownMenu_SetWidth(d,112); UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned'); selectors[k]=d; EvergreenUI.dropdown(d)
- UIDropDownMenu_Initialize(d,function() local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}; for _,s in ipairs(spells()) do options[#options+1]=s end; for _,v in ipairs(options) do local choice=v; local info=UIDropDownMenu_CreateInfo(); info.text=choice; info.checked=(db.bindings[k] or 'Unassigned')==choice; info.func=function() if combat() then say('Bindings cannot change in combat.'); return end; db.bindings[k]=choice; UIDropDownMenu_SetText(d,choice); roster() end; UIDropDownMenu_AddButton(info) end end)
- end end
+ local function bindingGrid(first,last,top)
+  for i=first,last do
+   local title=font(page,'GameFontNormal')
+   title:SetPoint('TOPLEFT',98+(i-first)*140,top)
+   title:SetText(buttons[i])
+  end
+  for r,m in ipairs(mods) do
+   local y=top-19-(r-1)*38
+   local label=font(page)
+   label:SetPoint('TOPLEFT',18,y-10)
+   label:SetText(m=='' and 'None' or m:sub(1,-2))
+   for i=first,last do
+    local k=m..i
+    local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate')
+    d:SetPoint('TOPLEFT',68+(i-first)*140,y)
+    UIDropDownMenu_SetWidth(d,112)
+    UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned')
+    selectors[k]=d
+    EvergreenUI.dropdown(d)
+    UIDropDownMenu_Initialize(d,function()
+     local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}
+     for _,spell in ipairs(spells()) do options[#options+1]=spell end
+     for _,v in ipairs(options) do
+      local choice=v
+      local info=UIDropDownMenu_CreateInfo()
+      info.text=choice
+      info.checked=(db.bindings[k] or 'Unassigned')==choice
+      info.func=function()
+       if combat() then say('Bindings cannot change in combat.'); return end
+       db.bindings[k]=choice
+       UIDropDownMenu_SetText(d,choice)
+       roster()
+      end
+      UIDropDownMenu_AddButton(info)
+     end
+    end)
+   end
+  end
+ end
+ bindingGrid(1,3,-156)
+ bindingGrid(4,#buttons,-336)
  local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); EvergreenUI.button(reset); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
  local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
  local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off'); EvergreenUI.dropdown(pd)
