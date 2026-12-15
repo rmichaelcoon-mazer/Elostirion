@@ -36,6 +36,39 @@ local function label(parent,size)
     return t
 end
 
+local function createPvPCrest(parent)
+    local badge=CreateFrame("Frame",nil,parent)
+    badge:SetSize(30,30)
+    badge:SetPoint("CENTER",parent,"LEFT",-5,0)
+    badge:EnableMouse(false)
+    local rim=badge:CreateTexture(nil,"BACKGROUND")
+    rim:SetAllPoints()
+    rim:SetColorTexture(.62,.49,.28,.95)
+    local inset=badge:CreateTexture(nil,"BORDER")
+    inset:SetPoint("TOPLEFT",1,-1)
+    inset:SetPoint("BOTTOMRIGHT",-1,1)
+    inset:SetColorTexture(.035,.065,.055,1)
+    badge.icon=badge:CreateTexture(nil,"ARTWORK")
+    badge.icon:SetSize(28,28)
+    badge.icon:SetPoint("CENTER")
+    badge.icon:SetTexCoord(0,.625,0,.625)
+    badge:Hide()
+    return badge
+end
+
+local function updatePvPCrest(badge)
+    local faction=UnitFactionGroup("player")
+    if faction~="Horde" and faction~="Alliance" then
+        badge:Hide()
+        return
+    end
+    if badge.faction~=faction then
+        badge.icon:SetTexture("Interface\\TargetingFrame\\UI-PVP-"..faction)
+        badge.faction=faction
+    end
+    badge:SetShown(UnitIsPVP("player") or (UnitIsPVPFreeForAll and UnitIsPVPFreeForAll("player")) or false)
+end
+
 local function refresh(f,event)
     local unit=f.unitToken
     if unit=="target" and not UnitExists(unit) then return end
@@ -65,6 +98,9 @@ local function refresh(f,event)
         f.value:SetFormattedText("%.0f%%",100*hp/maxHP)
     else f.value:SetText("") end
     if not f.combat then return end
+    if not event or event=="UNIT_FLAGS" or event=="UNIT_FACTION" or event=="PLAYER_ENTERING_WORLD" then
+        updatePvPCrest(f.pvp)
+    end
     if event=="PLAYER_REGEN_DISABLED" then f.combat:Show()
     elseif event=="PLAYER_REGEN_ENABLED" then f.combat:Hide()
     elseif not event or event=="PLAYER_ENTERING_WORLD" then
@@ -115,6 +151,9 @@ local function createUnit(unit)
     f.value=label(f,14)
     f.value:SetPoint("TOPRIGHT",f,"TOPRIGHT",-13,-4)
     if isPlayer then
+        f.pvp=createPvPCrest(f)
+        f:RegisterUnitEvent("UNIT_FLAGS",unit)
+        f:RegisterUnitEvent("UNIT_FACTION",unit)
         f.combat=label(f,12)
         f.combat:SetText("IN COMBAT")
         f.combat:SetTextColor(1,.77,.37)

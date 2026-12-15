@@ -1,3 +1,6 @@
+## 2.0.0-dev.37
+- Show a faction crest on the replacement player frame while flagged for PvP.
+
 ## 2.0.0-dev.36
 - Prevent native coordinates from overlapping the square minimap money display. Restore the original coordinate visibility when returning to the round map.
 
