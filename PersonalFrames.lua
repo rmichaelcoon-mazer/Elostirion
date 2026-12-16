@@ -119,6 +119,45 @@ local function stopDrag(f)
     end
 end
 
+local function refreshPet(f)
+    if not UnitExists("pet") then return end
+    local hp,maxHP=UnitHealth("pet"),UnitHealthMax("pet")
+    f.hp:SetMinMaxValues(0,maxHP)
+    f.hp:SetValue(hp)
+    f.value:SetFormattedText("%d / %d",hp,maxHP)
+    f.name:SetText(UnitName("pet") or PET)
+end
+
+local function createHunterPet(parent)
+    local f=CreateFrame("Button","EvergreenPersonalPet",parent,"SecureUnitButtonTemplate")
+    f:Hide()
+    f:SetPoint("TOPLEFT",parent,"BOTTOMLEFT",0,-1)
+    f:SetPoint("TOPRIGHT",parent,"BOTTOMRIGHT",0,-1)
+    f:SetHeight(24)
+    f:SetAttribute("unit","pet")
+    f:SetAttribute("*type1","target")
+    f:SetAttribute("*type2","togglemenu")
+    f:RegisterForClicks("AnyUp")
+    U.combatSurface(f,0,0,0,0)
+    f.hp=meter(f,4,16)
+    f.hp:SetStatusBarColor(.23,.58,.41)
+    f.value=label(f.hp,12)
+    f.value:SetPoint("RIGHT",f.hp,"RIGHT",-5,0)
+    f.name=label(f.hp,12)
+    f.name:SetPoint("LEFT",f.hp,"LEFT",5,0)
+    f.name:SetPoint("RIGHT",f.value,"LEFT",-6,0)
+    f.name:SetJustifyH("LEFT")
+    f.name:SetWordWrap(false)
+    for _,event in ipairs({"UNIT_HEALTH","UNIT_MAXHEALTH","UNIT_NAME_UPDATE"}) do
+        f:RegisterUnitEvent(event,"pet")
+    end
+    f:RegisterUnitEvent("UNIT_PET","player")
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:SetScript("OnEvent",refreshPet)
+    f:SetScript("OnShow",refreshPet)
+    RegisterUnitWatch(f)
+end
+
 local function createUnit(unit)
     local isPlayer=unit=="player"
     local f=CreateFrame("Button",isPlayer and "EvergreenPersonalPlayer" or "EvergreenPersonalTarget",UIParent,"SecureUnitButtonTemplate")
@@ -151,6 +190,7 @@ local function createUnit(unit)
     f.value=label(f,14)
     f.value:SetPoint("TOPRIGHT",f,"TOPRIGHT",-13,-4)
     if isPlayer then
+        if select(2,UnitClass("player"))=="HUNTER" then createHunterPet(f) end
         f.pvp=createPvPCrest(f)
         f:RegisterUnitEvent("UNIT_FLAGS",unit)
         f:RegisterUnitEvent("UNIT_FACTION",unit)

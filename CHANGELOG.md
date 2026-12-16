@@ -1,3 +1,6 @@
+## 2.0.0-dev.39
+- Attach a clickable hunter pet health bar below the replacement player frame.
+
 ## 2.0.0-dev.38
 - Add Mouse 4 and Mouse 5 to group frame click casting with normal, Shift, Ctrl and Alt bindings. New slots start unassigned.
 
