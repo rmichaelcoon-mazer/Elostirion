@@ -1,3 +1,6 @@
+## 2.0.0-dev.40
+- Mark elite, rare, rare elite and boss enemies beside nameplate levels and replacement target names.
+
 ## 2.0.0-dev.39
 - Attach a clickable hunter pet health bar below the replacement player frame.
 

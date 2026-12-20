@@ -92,3 +92,32 @@ function U.combatText(label,size,bold)
  label:SetShadowColor(0,0,0,1)
  label:SetShadowOffset(1,-1)
 end
+
+-- Four 16px cells, ordered elite, rare, rare elite, boss.
+local ranks={elite=0,rare=1,rareelite=2,worldboss=3}
+function U.rankIcon(parent)
+ local icon=parent:CreateTexture(nil,"OVERLAY")
+ icon:SetSize(16,16)
+ icon:SetTexture("Interface\\AddOns\\Evergreen\\Rank")
+ icon:Hide()
+ return icon
+end
+
+function U.refreshRank(icon,unit,level,name)
+ local kind=UnitClassification and UnitClassification(unit)
+ local cell
+ if not (issecretvalue and issecretvalue(kind)) then
+  cell=ranks[kind]
+  -- Some dungeon bosses are reported as skull-level elites.
+  if cell==0 and not (issecretvalue and issecretvalue(level)) and level==-1 then cell=3 end
+ end
+ if icon.rankCell==cell then return end
+ icon.rankCell=cell
+ if cell then
+  icon:SetTexCoord(cell/4,(cell+1)/4,0,1)
+  icon:Show()
+ else
+  icon:Hide()
+ end
+ if name then name:SetPoint("TOPLEFT",icon:GetParent(),"TOPLEFT",cell and 32 or 13,-4) end
+end

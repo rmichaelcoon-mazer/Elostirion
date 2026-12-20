@@ -72,6 +72,7 @@ end
 local function refresh(f,event)
     local unit=f.unitToken
     if unit=="target" and not UnitExists(unit) then return end
+    if f.rank then U.refreshRank(f.rank,unit,UnitLevel(unit),f.name) end
     f.name:SetText(UnitName(unit))
     local hp,maxHP=UnitHealth(unit),UnitHealthMax(unit)
     local power,maxPower=UnitPower(unit),UnitPowerMax(unit)
@@ -201,6 +202,9 @@ local function createUnit(unit)
         f:RegisterEvent("PLAYER_REGEN_DISABLED")
         f:RegisterEvent("PLAYER_REGEN_ENABLED")
     else
+        f.rank=U.rankIcon(f)
+        f.rank:SetPoint("TOPLEFT",f,"TOPLEFT",12,-3)
+        f:RegisterUnitEvent("UNIT_CLASSIFICATION_CHANGED",unit)
         f:RegisterEvent("PLAYER_TARGET_CHANGED")
         f:SetScript("OnShow",function(self) refresh(self) end)
     end
