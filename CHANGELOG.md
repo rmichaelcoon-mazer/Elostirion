@@ -1,3 +1,6 @@
+## 2.0.0-dev.41
+- Show target buffs above and debuffs below the replacement target frame, and hunter pet buffs below its health bar. Use compact native aura icons with duration sweeps.
+
 ## 2.0.0-dev.40
 - Mark elite, rare, rare elite and boss enemies beside nameplate levels and replacement target names.
 
