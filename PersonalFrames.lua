@@ -69,9 +69,41 @@ local function updatePvPCrest(badge)
     badge:SetShown(UnitIsPVP("player") or (UnitIsPVPFreeForAll and UnitIsPVPFreeForAll("player")) or false)
 end
 
+-- Native aura containers handle duration objects and restricted aura data.
+local function createAuras(parent,unit,filter,above)
+    local a=CreateFrame("AuraContainer",nil,parent,"CustomAuraContainerTemplate")
+    a:SetPoint(above and "BOTTOMLEFT" or "TOPLEFT",parent,above and "TOPLEFT" or "BOTTOMLEFT",12,above and 3 or -3)
+    a:AddAuraGroup("evergreenPersonal"..filter,filter,{
+        maxFrameCount=11,
+        layout={elementWidth=20,elementHeight=20,elementSpacing=3,lineSpacing=1,groupSpacing=0},
+        initializeFrame=function(btn)
+            btn:SetSize(20,20)
+            local icon=btn:CreateTexture(nil,"ARTWORK")
+            icon:SetAllPoints()
+            btn:SetIcon(icon)
+            local cd=CreateFrame("Cooldown",nil,btn,"CooldownFrameTemplate")
+            cd:SetAllPoints()
+            cd:SetDrawEdge(false)
+            cd:SetHideCountdownNumbers(true)
+            btn:SetDurationCooldown(cd)
+        end
+    })
+    a:SetUnit(unit)
+    a:SetEnabled(true)
+    a:Show()
+    return a
+end
+
+local function refreshAuras(f,unit)
+    for _,a in ipairs(f.auras or {}) do
+        a:SetUnit(unit)
+    end
+end
+
 local function refresh(f,event)
     local unit=f.unitToken
     if unit=="target" and not UnitExists(unit) then return end
+    if unit=="target" and (not event or event=="PLAYER_TARGET_CHANGED") then refreshAuras(f,unit) end
     if f.rank then U.refreshRank(f.rank,unit,UnitLevel(unit),f.name) end
     f.name:SetText(UnitName(unit))
     local hp,maxHP=UnitHealth(unit),UnitHealthMax(unit)
@@ -120,8 +152,9 @@ local function stopDrag(f)
     end
 end
 
-local function refreshPet(f)
+local function refreshPet(f,event)
     if not UnitExists("pet") then return end
+    if not event or event=="UNIT_PET" or event=="PLAYER_ENTERING_WORLD" then refreshAuras(f,"pet") end
     local hp,maxHP=UnitHealth("pet"),UnitHealthMax("pet")
     f.hp:SetMinMaxValues(0,maxHP)
     f.hp:SetValue(hp)
@@ -154,6 +187,7 @@ local function createHunterPet(parent)
     end
     f:RegisterUnitEvent("UNIT_PET","player")
     f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f.auras={createAuras(f,"pet","HELPFUL",false)}
     f:SetScript("OnEvent",refreshPet)
     f:SetScript("OnShow",refreshPet)
     RegisterUnitWatch(f)
@@ -202,6 +236,7 @@ local function createUnit(unit)
         f:RegisterEvent("PLAYER_REGEN_DISABLED")
         f:RegisterEvent("PLAYER_REGEN_ENABLED")
     else
+        f.auras={createAuras(f,unit,"HELPFUL",true),createAuras(f,unit,"HARMFUL",false)}
         f.rank=U.rankIcon(f)
         f.rank:SetPoint("TOPLEFT",f,"TOPLEFT",12,-3)
         f:RegisterUnitEvent("UNIT_CLASSIFICATION_CHANGED",unit)
