@@ -1,3 +1,6 @@
+## 2.0.0-dev.42
+- Show a muted gold Zzz indicator above the replacement player frame while resting.
+
 ## 2.0.0-dev.41
 - Show target buffs above and debuffs below the replacement target frame, and hunter pet buffs below its health bar. Use compact native aura icons with duration sweeps.
 
