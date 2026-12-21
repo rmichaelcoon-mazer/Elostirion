@@ -134,6 +134,9 @@ local function refresh(f,event)
     if not event or event=="UNIT_FLAGS" or event=="UNIT_FACTION" or event=="PLAYER_ENTERING_WORLD" then
         updatePvPCrest(f.pvp)
     end
+    if not event or event=="PLAYER_UPDATE_RESTING" or event=="PLAYER_ENTERING_WORLD" then
+        f.resting:SetShown(IsResting() and true or false)
+    end
     if event=="PLAYER_REGEN_DISABLED" then f.combat:Show()
     elseif event=="PLAYER_REGEN_ENABLED" then f.combat:Hide()
     elseif not event or event=="PLAYER_ENTERING_WORLD" then
@@ -227,6 +230,12 @@ local function createUnit(unit)
     if isPlayer then
         if select(2,UnitClass("player"))=="HUNTER" then createHunterPet(f) end
         f.pvp=createPvPCrest(f)
+        f.resting=label(f,16)
+        f.resting:SetText("Zzz")
+        f.resting:SetTextColor(.85,.72,.43)
+        f.resting:SetPoint("BOTTOMLEFT",f,"TOPLEFT",12,3)
+        f.resting:Hide()
+        f:RegisterEvent("PLAYER_UPDATE_RESTING")
         f:RegisterUnitEvent("UNIT_FLAGS",unit)
         f:RegisterUnitEvent("UNIT_FACTION",unit)
         f.combat=label(f,12)
