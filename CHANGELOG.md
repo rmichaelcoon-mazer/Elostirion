@@ -1,3 +1,6 @@
+## 2.0.0-dev.45
+- Simplify Quest Discovery header with grouped Filters dropdown, combined sort order selector and search clear X.
+
 ## 2.0.0-dev.44
 - Add an independent Include repeatable quests filter, off by default, and arrange Quest Discovery filters in two rows.
 
