@@ -940,14 +940,14 @@ local function make()
   classSnapshot=nil
   selectedZone=s.zone; selectedMaps=s.maps
   low:SetNumber(s.low); high:SetNumber(s.high)
-  solo:SetChecked(s.solo); accepted:SetChecked(s.accepted); completed:SetChecked(s.completed)
+  solo:SetChecked(s.solo); accepted:SetChecked(s.accepted); completed:SetChecked(s.completed); locked:SetChecked(s.locked); pvp:SetChecked(s.pvp); repeatable:SetChecked(s.repeatable)
   UIDropDownMenu_SetText(dropdown,s.zone=="all" and "All zones" or (type(s.zone)=="table" and s.zone.dungeon and dungeonAreas()[s.zone.dungeon]) or zoneSummary())
   search:SetText(s.search)
  end
  openClassQuests=function()
   if not classSnapshot then
    save()
-   classSnapshot={zone=selectedZone,maps=selectedMaps,low=low:GetNumber(),high=high:GetNumber(),solo=solo:GetChecked(),accepted=accepted:GetChecked(),completed=completed:GetChecked(),search=search:GetText()}
+   classSnapshot={zone=selectedZone,maps=selectedMaps,low=low:GetNumber(),high=high:GetNumber(),solo=solo:GetChecked(),accepted=accepted:GetChecked(),completed=completed:GetChecked(),locked=locked:GetChecked(),pvp=pvp:GetChecked(),repeatable=repeatable:GetChecked(),search=search:GetText()}
   end
   classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones")
   local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText("")
