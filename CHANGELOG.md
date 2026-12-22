@@ -1,3 +1,6 @@
+## 2.0.0-dev.43
+- Hide PvP quests in Quest Discovery by default, with a saved Include PvP quests checkbox.
+
 ## 2.0.0-dev.42
 - Show a muted gold Zzz indicator above the replacement player frame while resting.
 
