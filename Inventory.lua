@@ -6,7 +6,8 @@ local function scales()
  end
  table.sort(list,function(a,b) return a.id<b.id end); return list
 end
-function EvergreenInventoryOptions(page,db)
+function EvergreenInventoryOptions(page,db,economy)
+ economy=economy or page
  local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',20,-90); label:SetText('Specialization'); EvergreenUI.ink(label,15,'heading')
  local d=CreateFrame('Frame','EvergreenInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280); EvergreenUI.dropdown(d)
  local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-245); hint:SetWidth(470); hint:SetJustifyH('LEFT'); EvergreenUI.ink(hint,14,'body')
@@ -27,18 +28,19 @@ function EvergreenInventoryOptions(page,db)
   for _,key in ipairs({'solo','dungeon','raid'}) do local choice=key; local info=UIDropDownMenu_CreateInfo(); info.text=modes[choice]; info.checked=(db.gearMode or 'solo')==choice; info.func=function() db.gearMode=choice; syncMode() end; UIDropDownMenu_AddButton(info) end
  end)
  page:HookScript('OnShow',syncMode); syncMode()
- local function merchantOption(label,key,y,default)
-  local c=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label); EvergreenUI.check(c)
+ local function merchantOption(label,key,y,default,parent)
+  parent=parent or page
+  local c=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label); EvergreenUI.check(c)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
-  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and EvergreenRefreshRecipeMarks then EvergreenRefreshRecipeMarks() end end); page:HookScript('OnShow',sync); sync()
+  c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and EvergreenRefreshRecipeMarks then EvergreenRefreshRecipeMarks() end end); parent:HookScript('OnShow',sync); sync()
  end
- merchantOption('Automatically sell gray-quality items','autoJunk',-325,false)
- merchantOption('Automatically repair equipment','autoRepair',-360,false)
- merchantOption('Show owned item counts','ownedCounts',-395,true)
- merchantOption('Show low durability warnings','durabilityWarnings',-430,true)
- merchantOption('Show known recipe indicators','knownRecipes',-465,true)
- merchantOption('Show quest item drop rates','questDropRates',-500,true)
- page:SetHeight(math.max(page:GetHeight(),545))
+ merchantOption('Automatically sell gray-quality items','autoJunk',-40,false,economy)
+ merchantOption('Automatically repair equipment','autoRepair',-82,false,economy)
+ merchantOption('Show owned item counts','ownedCounts',-325,true)
+ merchantOption('Show low durability warnings','durabilityWarnings',-124,true,economy)
+ merchantOption('Show known recipe indicators','knownRecipes',-365,true)
+ merchantOption('Show quest item drop rates','questDropRates',-405,true)
+
  page:HookScript('OnShow',function() q:SetChecked(db.questGear~=false); refresh() end); refresh()
 end
 local slots={INVTYPE_HEAD=1,INVTYPE_NECK=2,INVTYPE_SHOULDER=3,INVTYPE_CHEST=5,INVTYPE_ROBE=5,INVTYPE_WAIST=6,INVTYPE_LEGS=7,INVTYPE_FEET=8,INVTYPE_WRIST=9,INVTYPE_HAND=10,INVTYPE_CLOAK=15}
