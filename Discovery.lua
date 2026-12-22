@@ -53,7 +53,7 @@ local function dungeonAreas()
  end
  return result
 end
-local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,classOnly)
+local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,classOnly,includePvP)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
  local ok,msg=lib.RequireContract(4)
@@ -78,6 +78,16 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
  end
  local function field(key,id)
   if QuestDB[key] then return QuestDB[key](id) end
+ end
+ -- Quest flags and battleground categories are available without loading quest data.
+ local battlegrounds={[2597]=true,[3277]=true,[3358]=true}
+ local function isPvP(id)
+  local flags=field("questFlags",id)
+  if type(flags)=="number" and math.floor(flags/8192)%2==1 then return true end
+  local area=field("zoneOrSort",id)
+  if area==-25 or battlegrounds[area] then return true end
+  local tag=C_QuestLog.GetQuestTagInfo and C_QuestLog.GetQuestTagInfo(id)
+  return tag and tag.tagID==41 or false
  end
  local dungeon=type(selectedZone)=="table" and selectedZone.dungeon
  local function dungeonMatch(id)
@@ -476,7 +486,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
   local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
   local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
   if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
-   and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
+   and (includePvP or not isPvP(id)) and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
    if allZones then result[#result+1]=record(id) else
    local start=QuestDB.startedBy(id) or {}
    local names={}
@@ -557,7 +567,7 @@ local function make()
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"EvergreenDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
- local status=label(frame,"GameFontHighlightSmall",720,-108,"")
+ local status=label(frame,"GameFontHighlightSmall",20,-125,"")
  local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
  help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -580,6 +590,7 @@ local function make()
  local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
  local accepted=check(390,"Include accepted",-68)
  local completed=check(590,"Include completed",-68)
+ local pvp=check(755,"Include PvP quests",-103)
  local classFilter=check(16,"Class quests only",-137); classFilter:ClearAllPoints(); classFilter:SetPoint("TOPLEFT",755,-68); classFilter:SetScript("OnClick",function(self) classOnly=self:GetChecked(); refresh() end)
  local classOnly=false
  local selectedZone="current"
@@ -842,7 +853,7 @@ local function make()
   if dungeon then solo:SetChecked(false); solo:Disable() else solo:Enable() end
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   local a,z=low:GetNumber(),high:GetNumber()
-  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly)
+  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly,pvp:GetChecked())
   lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   if ok then render() else render(); status:SetText("Database error"); print("Evergreen: "..tostring(records)) end
@@ -851,7 +862,7 @@ local function make()
  low:SetNumber(type(prefs.low)=="number" and math.max(1,math.min(60,prefs.low)) or math.max(1,l-5))
  high:SetNumber(type(prefs.high)=="number" and math.max(1,math.min(60,prefs.high)) or math.min(60,l+2))
  solo:SetChecked(prefs.solo==true); locked:SetChecked(prefs.locked~=false)
- accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true)
+ accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true); pvp:SetChecked(prefs.pvp==true)
  if type(prefs.x)=="number" and type(prefs.y)=="number" then
   frame:ClearAllPoints(); frame:SetPoint("CENTER",UIParent,"CENTER",prefs.x,prefs.y)
  end
@@ -859,6 +870,7 @@ local function make()
   prefs.low=low:GetNumber(); prefs.high=high:GetNumber()
   prefs.solo=solo:GetChecked() and true or false; prefs.locked=locked:GetChecked() and true or false
   prefs.accepted=accepted:GetChecked() and true or false; prefs.completed=completed:GetChecked() and true or false
+  prefs.pvp=pvp:GetChecked() and true or false
   prefs.sort=sortMode; prefs.ascending=ascending; prefs.collapsed=collapsed
   prefs.dungeon=nil; prefs.maps=nil
   if type(selectedZone)=="table" then
