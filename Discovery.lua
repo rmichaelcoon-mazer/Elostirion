@@ -53,7 +53,7 @@ local function dungeonAreas()
  end
  return result
 end
-local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,classOnly,includePvP)
+local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,classOnly,includePvP,includeRepeatable)
  local lib=LibQuestieDB
  if not lib or not QuestDB then return {}, "QuestieDB missing or disabled. Install the Forever edition." end
  local ok,msg=lib.RequireContract(4)
@@ -81,6 +81,13 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
  end
  -- Quest flags and battleground categories are available without loading quest data.
  local battlegrounds={[2597]=true,[3277]=true,[3358]=true}
+ local function isRepeatable(id)
+  local special=field("specialFlags",id)
+  local flags=field("questFlags",id)
+  -- QuestieDB special flag 1 is repeatable; quest flags 4096/32768 are daily/weekly.
+  return (type(special)=="number" and special%2==1)
+   or (type(flags)=="number" and (math.floor(flags/4096)%2==1 or math.floor(flags/32768)%2==1))
+ end
  local function isPvP(id)
   local flags=field("questFlags",id)
   if type(flags)=="number" and math.floor(flags/8192)%2==1 then return true end
@@ -486,7 +493,7 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
   local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
   local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
   if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
-   and (includePvP or not isPvP(id)) and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
+   and (includeRepeatable or not isRepeatable(id)) and (includePvP or not isPvP(id)) and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
    if allZones then result[#result+1]=record(id) else
    local start=QuestDB.startedBy(id) or {}
    local names={}
@@ -559,7 +566,7 @@ local function make()
  local prefs=EvergreenDB.discovery
  local save
  frame=CreateFrame("Frame","EvergreenDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(900,620); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(900,655); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
  EvergreenUI.surface(frame)
@@ -567,7 +574,7 @@ local function make()
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"EvergreenDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
- local status=label(frame,"GameFontHighlightSmall",20,-125,"")
+ local status=label(frame,"GameFontHighlightSmall",720,-143,"")
  local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
  help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -590,7 +597,8 @@ local function make()
  local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
  local accepted=check(390,"Include accepted",-68)
  local completed=check(590,"Include completed",-68)
- local pvp=check(755,"Include PvP quests",-103)
+ local pvp=check(16,"Include PvP quests",-100)
+ local repeatable=check(220,"Include repeatable quests",-100)
  local classFilter=check(16,"Class quests only",-137); classFilter:ClearAllPoints(); classFilter:SetPoint("TOPLEFT",755,-68); classFilter:SetScript("OnClick",function(self) classOnly=self:GetChecked(); refresh() end)
  local classOnly=false
  local selectedZone="current"
@@ -673,10 +681,10 @@ local function make()
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
- local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-137); rule:SetPoint("TOPRIGHT",-20,-137); rule:SetHeight(1)
+ local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-172); rule:SetPoint("TOPRIGHT",-20,-172); rule:SetHeight(1)
  local function pane(name,x,y,w,h,paper) return EvergreenUI.pane(frame,name,x,y,w,h,paper) end
- local scroll,child=pane("EvergreenDiscoveryScroll",20,-147,350,438)
- local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-147,500,438,true)
+ local scroll,child=pane("EvergreenDiscoveryScroll",20,-182,350,438)
+ local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-182,500,438,true)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
   EvergreenUI.ink(font,size)
@@ -732,21 +740,21 @@ local function make()
  end
  ink(body,14); body:SetTextColor(unpack(EvergreenUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
- local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-103); search:SetAutoFocus(false)
- label(frame,"GameFontNormal",20,-108,"Search")
+ local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-138); search:SetAutoFocus(false)
+ label(frame,"GameFontNormal",20,-143,"Search")
  local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
  local ascending=prefs.ascending~=false
- local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-99); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
+ local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-134); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
  local render
  UIDropDownMenu_Initialize(sortMenu,function(self,level)
   for _,mode in ipairs({"Level","Name","XP"}) do
    local info=UIDropDownMenu_CreateInfo(); info.text=mode; info.checked=sortMode==mode; info.func=function() sortMode=mode; UIDropDownMenu_SetText(sortMenu,mode); CloseDropDownMenus(); if render then render() end end; UIDropDownMenu_AddButton(info,level)
   end
  end)
- label(frame,"GameFontNormal",355,-108,"Sort")
- local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-103); direction:SetText(ascending and "Asc" or "Desc")
+ label(frame,"GameFontNormal",355,-143,"Sort")
+ local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-138); direction:SetText(ascending and "Asc" or "Desc")
  direction:SetScript("OnClick",function() ascending=not ascending; direction:SetText(ascending and "Asc" or "Desc"); if render then render() end end)
- local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-103); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
+ local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-138); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
  search:SetScript("OnTextChanged",function() if render then render() end end); search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end); search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
  local rows,collapsed={},type(prefs.collapsed)=="table" and prefs.collapsed or {} 
  local selectedId
@@ -853,7 +861,7 @@ local function make()
   if dungeon then solo:SetChecked(false); solo:Disable() else solo:Enable() end
   location:SetText((GetZoneText() or "Unknown zone").."  |  Level "..UnitLevel("player"))
   local a,z=low:GetNumber(),high:GetNumber()
-  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly,pvp:GetChecked())
+  local ok,records,message,resolver=pcall(readRecords,a,z,selectedZone,accepted:GetChecked(),completed:GetChecked(),classOnly,pvp:GetChecked(),repeatable:GetChecked())
   lookup=ok and resolver or nil
   samples=ok and records or {}; status:SetText(ok and message or ("Database error: "..tostring(records)))
   if ok then render() else render(); status:SetText("Database error"); print("Evergreen: "..tostring(records)) end
@@ -862,7 +870,7 @@ local function make()
  low:SetNumber(type(prefs.low)=="number" and math.max(1,math.min(60,prefs.low)) or math.max(1,l-5))
  high:SetNumber(type(prefs.high)=="number" and math.max(1,math.min(60,prefs.high)) or math.min(60,l+2))
  solo:SetChecked(prefs.solo==true); locked:SetChecked(prefs.locked~=false)
- accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true); pvp:SetChecked(prefs.pvp==true)
+ accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true); pvp:SetChecked(prefs.pvp==true); repeatable:SetChecked(prefs.repeatable==true)
  if type(prefs.x)=="number" and type(prefs.y)=="number" then
   frame:ClearAllPoints(); frame:SetPoint("CENTER",UIParent,"CENTER",prefs.x,prefs.y)
  end
@@ -871,6 +879,7 @@ local function make()
   prefs.solo=solo:GetChecked() and true or false; prefs.locked=locked:GetChecked() and true or false
   prefs.accepted=accepted:GetChecked() and true or false; prefs.completed=completed:GetChecked() and true or false
   prefs.pvp=pvp:GetChecked() and true or false
+  prefs.repeatable=repeatable:GetChecked() and true or false
   prefs.sort=sortMode; prefs.ascending=ascending; prefs.collapsed=collapsed
   prefs.dungeon=nil; prefs.maps=nil
   if type(selectedZone)=="table" then
