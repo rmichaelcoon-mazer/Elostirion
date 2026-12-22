@@ -11,6 +11,13 @@ function U.ink(font,size,role)
  U.type(font,size,role=="heading" or role=="section"); font:SetShadowOffset(0,0)
  if role then font:SetTextColor(unpack(U.colors[role])) end
 end
+U.windowWidth=900
+U.windowHeight=600
+function U.window(frame,title)
+ frame:SetSize(U.windowWidth,U.windowHeight)
+ if frame.SetTitle then frame:SetTitle(title) elseif frame.TitleText then frame.TitleText:SetText(title) end
+ U.surface(frame)
+end
 function U.surface(frame)
  local base=frame:CreateTexture(nil,"BACKGROUND",nil,0); base:SetAllPoints(); base:SetColorTexture(.055,.065,.055,1)
  local t=frame:CreateTexture(nil,"BACKGROUND",nil,1); t:SetPoint("TOPLEFT",5,-26); t:SetPoint("BOTTOMRIGHT",-5,5); t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background"); t:SetVertexColor(.52,.57,.50,1); return t
