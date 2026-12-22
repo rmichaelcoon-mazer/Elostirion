@@ -149,10 +149,10 @@ local function make()
  db.reference=db.reference or {}
  local prefs=db.reference
  frame=CreateFrame("Frame","EvergreenReference",UIParent,"ButtonFrameTemplate")
- frame:SetSize(740,530); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- EvergreenUI.surface(frame)
+ EvergreenUI.window(frame,"Evergreen | Character Reference")
  tinsert(UISpecialFrames,"EvergreenReference")
  if frame.SetTitle then frame:SetTitle("Evergreen | Character Reference") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
@@ -163,7 +163,7 @@ local function make()
  EvergreenUI.type(heading,15,true)
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
  local function pane(x,y,w,h,paper) return EvergreenUI.pane(frame,nil,x,y,w,h,paper) end
- local navScroll,nav=pane(15,-65,190,445,false)
+ local navScroll,nav=pane(15,-65,190,515,false)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
  EvergreenUI.type(status,13)
  status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
@@ -175,7 +175,7 @@ local function make()
  local nextRank=column(frame,220,-109,490,"")
  nextRank:SetTextColor(unpack(EvergreenUI.colors.muted))
  local col1=column(frame,228,-139,190,"Trainer"); local col2=column(frame,420,-139,165,"Title"); local col3=column(frame,590,-139,110,"Coordinates")
- local scroll,content=pane(215,-159,510,351,true)
+ local scroll,content=pane(215,-159,670,421,true)
  local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
  local rows,buttons={},{}
  local class=UnitClass("player")
