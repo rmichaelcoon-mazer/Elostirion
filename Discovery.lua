@@ -566,7 +566,7 @@ local function make()
  local prefs=EvergreenDB.discovery
  local save
  frame=CreateFrame("Frame","EvergreenDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(900,655); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(900,600); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
  EvergreenUI.surface(frame)
@@ -574,7 +574,7 @@ local function make()
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"EvergreenDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
- local status=label(frame,"GameFontHighlightSmall",720,-143,"")
+ local status=label(frame,"GameFontHighlightSmall",720,-83,"")
  local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
  help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -591,16 +591,43 @@ local function make()
  end
  button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
- local function check(x,name,y)
-  local b=CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate"); b:SetPoint("TOPLEFT",x,y or -68); b:SetChecked(false); label(b,"GameFontHighlight",30,-8,name); b:SetScript("OnClick",function() refresh() end); return b
- end
- local solo=check(16,"Solo only"); solo:SetChecked(false); local locked=check(185,"Include locked quests"); locked:SetChecked(true)
- local accepted=check(390,"Include accepted",-68)
- local completed=check(590,"Include completed",-68)
- local pvp=check(16,"Include PvP quests",-100)
- local repeatable=check(220,"Include repeatable quests",-100)
- local classFilter=check(16,"Class quests only",-137); classFilter:ClearAllPoints(); classFilter:SetPoint("TOPLEFT",755,-68); classFilter:SetScript("OnClick",function(self) classOnly=self:GetChecked(); refresh() end)
  local classOnly=false
+ -- Keep the existing checkbutton state objects for refresh and persistence.
+ local state=CreateFrame("Frame",nil,frame); state:Hide()
+ local function check()
+  local b=CreateFrame("CheckButton",nil,state,"UICheckButtonTemplate")
+  b:SetChecked(false); return b
+ end
+ local solo,locked,accepted,completed,pvp,repeatable,classFilter=check(),check(),check(),check(),check(),check(),check()
+ local filters=CreateFrame("Frame","EvergreenDiscoveryFiltersDropdown",frame,"UIDropDownMenuTemplate")
+ filters:SetPoint("TOPLEFT",550,-74)
+ UIDropDownMenu_SetWidth(filters,120)
+ UIDropDownMenu_SetText(filters,"Filters")
+ UIDropDownMenu_Initialize(filters,function(_,level)
+  if level~=1 then return end
+  local function heading(name)
+   local info=UIDropDownMenu_CreateInfo()
+   info.text=name; info.isTitle=true; info.notCheckable=true
+   UIDropDownMenu_AddButton(info,level)
+  end
+  local function option(name,b)
+   local info=UIDropDownMenu_CreateInfo()
+   info.text=name; info.isNotRadio=true; info.keepShownOnClick=true
+   info.checked=function() return b:GetChecked() end
+   info.disabled=not b:IsEnabled()
+   info.func=function()
+    b:SetChecked(not b:GetChecked())
+    if b==classFilter then classOnly=b:GetChecked() end
+    refresh()
+   end
+   UIDropDownMenu_AddButton(info,level)
+  end
+  heading("Quest type")
+  option("Solo only",solo); option("Class quests only",classFilter)
+  option("Include PvP quests",pvp); option("Include repeatable quests",repeatable)
+  heading("Quest status")
+  option("Include locked quests",locked); option("Include accepted",accepted); option("Include completed",completed)
+ end)
  local selectedZone="current"
  local selectedMaps={}
  if prefs.zone=="all" then selectedZone="all"
@@ -681,10 +708,10 @@ local function make()
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
- local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-172); rule:SetPoint("TOPRIGHT",-20,-172); rule:SetHeight(1)
+ local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-117); rule:SetPoint("TOPRIGHT",-20,-117); rule:SetHeight(1)
  local function pane(name,x,y,w,h,paper) return EvergreenUI.pane(frame,name,x,y,w,h,paper) end
- local scroll,child=pane("EvergreenDiscoveryScroll",20,-182,350,438)
- local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-182,500,438,true)
+ local scroll,child=pane("EvergreenDiscoveryScroll",20,-127,350,438)
+ local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-127,500,438,true)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
   EvergreenUI.ink(font,size)
@@ -740,21 +767,34 @@ local function make()
  end
  ink(body,14); body:SetTextColor(unpack(EvergreenUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
- local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-138); search:SetAutoFocus(false)
- label(frame,"GameFontNormal",20,-143,"Search")
+ local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-78); search:SetTextInsets(8,25,0,0); search:SetAutoFocus(false)
+ label(frame,"GameFontNormal",20,-83,"Search")
  local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
  local ascending=prefs.ascending~=false
- local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate"); sortMenu:SetPoint("TOPLEFT",390,-134); UIDropDownMenu_SetWidth(sortMenu,110); UIDropDownMenu_SetText(sortMenu,sortMode)
+ local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate")
+ sortMenu:SetPoint("TOPLEFT",390,-74); UIDropDownMenu_SetWidth(sortMenu,125)
+ local function sortCaption() return sortMode..(ascending and " (Asc)" or " (Desc)") end
+ UIDropDownMenu_SetText(sortMenu,sortCaption())
  local render
- UIDropDownMenu_Initialize(sortMenu,function(self,level)
+ UIDropDownMenu_Initialize(sortMenu,function(_,level)
   for _,mode in ipairs({"Level","Name","XP"}) do
-   local info=UIDropDownMenu_CreateInfo(); info.text=mode; info.checked=sortMode==mode; info.func=function() sortMode=mode; UIDropDownMenu_SetText(sortMenu,mode); CloseDropDownMenus(); if render then render() end end; UIDropDownMenu_AddButton(info,level)
+   for _,asc in ipairs({true,false}) do
+    local info=UIDropDownMenu_CreateInfo()
+    info.text=mode..(asc and " (Asc)" or " (Desc)")
+    info.checked=sortMode==mode and ascending==asc
+    info.func=function()
+     sortMode=mode; ascending=asc; UIDropDownMenu_SetText(sortMenu,sortCaption())
+     CloseDropDownMenus(); if render then render() end
+    end
+    UIDropDownMenu_AddButton(info,level)
+   end
   end
  end)
- label(frame,"GameFontNormal",355,-143,"Sort")
- local direction=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); direction:SetSize(65,24); direction:SetPoint("TOPLEFT",545,-138); direction:SetText(ascending and "Asc" or "Desc")
- direction:SetScript("OnClick",function() ascending=not ascending; direction:SetText(ascending and "Asc" or "Desc"); if render then render() end end)
- local clear=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); clear:SetSize(65,24); clear:SetPoint("TOPLEFT",625,-138); clear:SetText("Clear"); clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
+ label(frame,"GameFontNormal",355,-83,"Sort")
+ local clear=CreateFrame("Button",nil,search)
+ clear:SetSize(20,20); clear:SetPoint("RIGHT",search,"RIGHT",-3,0)
+ clear:SetNormalFontObject("GameFontHighlight"); clear:SetText("X")
+ clear:SetScript("OnClick",function() search:SetText(""); search:ClearFocus() end)
  search:SetScript("OnTextChanged",function() if render then render() end end); search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end); search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
  local rows,collapsed={},type(prefs.collapsed)=="table" and prefs.collapsed or {} 
  local selectedId
@@ -892,7 +932,7 @@ local function make()
  openClassQuests=function()
   classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
  end
- frame:SetScript("OnHide",function() save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
+ frame:SetScript("OnHide",function() CloseDropDownMenus(); save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
  pcall(frame.RegisterEvent,frame,"SKILL_LINES_CHANGED")
  pcall(frame.RegisterEvent,frame,"TRADE_SKILL_LIST_UPDATE")
