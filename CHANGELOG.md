@@ -1,3 +1,6 @@
+## 2.0.0-dev.44
+- Add an independent Include repeatable quests filter, off by default, and arrange Quest Discovery filters in two rows.
+
 ## 2.0.0-dev.43
 - Hide PvP quests in Quest Discovery by default, with a saved Include PvP quests checkbox.
 
