@@ -455,36 +455,40 @@ local function makeMinimap()
  position(); button:SetShown(not db.hideMinimap)
 end
 local function makeSettings()
- settings=frame('EvergreenSettings',UIParent); settings:SetSize(780,570); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
+ settings=frame('EvergreenSettings',UIParent); settings:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
  if settings.SetTitle then settings:SetTitle('Evergreen') elseif settings.TitleText then settings.TitleText:SetText('Evergreen') end
  if settings.Inset then settings.Inset:Hide() end
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
  backdrop(settings); settings:SetBackdropColor(.10,.12,.10,1); settings:SetBackdropBorderColor(unpack(EvergreenUI.colors.border))
  local windowTitle=font(settings,'GameFontHighlightLarge'); windowTitle:SetPoint('TOPLEFT',20,-10); windowTitle:SetText('Evergreen'); EvergreenUI.ink(windowTitle,18,'heading')
- EvergreenUI.surface(settings)
- local nav=EvergreenUI.panel(settings,12,-35,165,485,false)
- EvergreenUI.panel(settings,182,-35,585,490,true)
- local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Modules'); EvergreenUI.type(heading,15,true)
+ EvergreenUI.window(settings,'Evergreen | Settings')
+ local nav=EvergreenUI.panel(settings,12,-35,185,525,false)
+ EvergreenUI.panel(settings,202,-35,686,525,true)
+ local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Settings'); EvergreenUI.type(heading,15,true)
  local pages,tabs={},{}
- local labels={'Inventory','Map','Group Frames','Nameplates','Chat'}
- local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',190,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
- local content=CreateFrame('Frame',nil,scroll); content:SetSize(545,480); scroll:SetScrollChild(content)
+ local labels={'Inventory','Maps','Group frames','Nameplates','Chat','Unit frames','HUD & layout','Quests','Economy','Overview'}
+ local order={10,6,3,4,7,5,2,8,1,9}
+ local navY={[10]=-54,[6]=-112,[3]=-140,[4]=-168,[7]=-196,[5]=-224,[2]=-282,[8]=-310,[1]=-338,[9]=-366}
+ for _,entry in ipairs({{'GENERAL',-35},{'INTERFACE',-93},{'ADVENTURING',-263}}) do local t=font(nav,'GameFontNormalSmall'); t:SetPoint('TOPLEFT',12,entry[2]); t:SetText(entry[1]); EvergreenUI.ink(t,13,'muted') end
+ local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',210,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
+ local content=CreateFrame('Frame',nil,scroll); content:SetSize(645,510); scroll:SetScrollChild(content)
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
-  content:SetHeight(index==3 and 620 or 480)
+  content:SetHeight(index==3 and 620 or 510)
   scroll:SetVerticalScroll(0)
   for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); EvergreenUI.type(tabs[i].label,14,i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
  end
- for i,label in ipairs(labels) do
+ for _,i in ipairs(order) do
+  local label=labels[i]
   local index=i
-  local tab=CreateFrame('Button',nil,nav); tab:SetSize(153,28); tab:SetPoint('TOPLEFT',6,-32-(i-1)*30); tabs[i]=tab
+  local tab=CreateFrame('Button',nil,nav); tab:SetSize(173,28); tab:SetPoint('TOPLEFT',6,navY[i]); tabs[i]=tab
   tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(unpack(EvergreenUI.colors.selected)); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
   tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); EvergreenUI.ink(tab.label,14); tab:SetScript('OnClick',function() selectTab(index) end)
   local page=CreateFrame('Frame',nil,content); page:SetAllPoints(); pages[i]=page; page:Hide()
   local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label); EvergreenUI.ink(title,19,'heading')
   local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(unpack(EvergreenUI.colors.rule)); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
  end
- checkbox(nav,'Hide minimap icon',5,-410,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
+ checkbox(pages[7],'Hide minimap icon',14,-124,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
  local page=pages[3]
  checkbox(page,'Dark Warcraft appearance',14,-122,'darkWarcraft',roster)
  checkbox(page,'Enable group frames',14,-40,'enabled',roster); checkbox(page,'Lock frame positions',265,-40,'locked',roster)
@@ -544,33 +548,42 @@ local function makeSettings()
  end)
  local mapPage=pages[2]
  checkbox(mapPage,'Enable map reference',14,-40,'mapEnabled')
- local sparkle=checkbox(mapPage,'Enable quest object sparkles',14,-175,'questSparkles',function()
+ local sparkle=checkbox(pages[8],'Enable quest object sparkles',14,-40,'questSparkles',function()
   if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
- checkbox(mapPage,'Evergreen quest tracker',14,-217,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
- checkbox(mapPage,'Square Evergreen minimap',14,-259,'squareMinimap',EvergreenUI.applyMinimap)
+ checkbox(pages[8],'Evergreen quest tracker',14,-82,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
+ checkbox(pages[7],'Square Evergreen minimap',14,-40,'squareMinimap',EvergreenUI.applyMinimap)
  local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference'); EvergreenUI.type(mapTitle,16,true)
  local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
  checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
- EvergreenInventoryOptions(pages[1],db)
+ EvergreenInventoryOptions(pages[1],db,pages[9])
  checkbox(pages[5],'Readable chat',14,-40,'readableChat',EvergreenUI.applyChat)
- checkbox(pages[1],'Compact bags and menu',265,-40,'compactBagMenu',EvergreenUI.applyBagMenu)
+ checkbox(pages[7],'Compact bags and menu',14,-82,'compactBagMenu',EvergreenUI.applyBagMenu)
  checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
  local hideTarget,replaceTarget
  local function selectTargetMode(key,other,button)
   if db[key] then db[other]=false; button:SetChecked(false) end
   EvergreenUI.applyPersonalFrames()
  end
- hideTarget=checkbox(pages[4],'Hide target frame',14,-82,'hideTargetFrame',function() selectTargetMode('hideTargetFrame','replaceTargetFrame',replaceTarget) end)
- replaceTarget=checkbox(pages[4],'Replace target frame',226,-82,'replaceTargetFrame',function() selectTargetMode('replaceTargetFrame','hideTargetFrame',hideTarget) end)
- checkbox(pages[4],'Replace player frame',14,-124,'replacePlayerFrame',EvergreenUI.applyPersonalFrames)
- local hint=font(pages[4],'GameFontHighlightSmall')
- hint:SetPoint('TOPLEFT',pages[4],'TOPLEFT',20,-168)
+ hideTarget=checkbox(pages[6],'Hide target frame',14,-82,'hideTargetFrame',function() selectTargetMode('hideTargetFrame','replaceTargetFrame',replaceTarget) end)
+ replaceTarget=checkbox(pages[6],'Replace target frame',226,-82,'replaceTargetFrame',function() selectTargetMode('replaceTargetFrame','hideTargetFrame',hideTarget) end)
+ checkbox(pages[6],'Replace player frame',14,-124,'replacePlayerFrame',EvergreenUI.applyPersonalFrames)
+ local hint=font(pages[6],'GameFontHighlightSmall')
+ hint:SetPoint('TOPLEFT',pages[6],'TOPLEFT',20,-168)
  hint:SetText('Left-drag either replacement frame outside combat to move it.')
  local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
  local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); EvergreenUI.button(close); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'EvergreenSettings') end
- selectTab(1)
+ local overview=pages[10]
+ local intro=font(overview,'GameFontHighlight'); intro:SetPoint('TOPLEFT',20,-48); intro:SetWidth(580); intro:SetJustifyH('LEFT'); intro:SetText('Your adventuring companion. Choose the features you want without replacing the rest of your interface.'); EvergreenUI.ink(intro,15,'body')
+ local function shortcut(parent,title,description,y,action)
+  local b=CreateFrame('Button',nil,parent,'UIPanelButtonTemplate'); b:SetSize(220,28); b:SetPoint('TOPLEFT',20,y); b:SetText(title); EvergreenUI.button(b); b:SetScript('OnClick',action)
+  local t=font(parent,'GameFontHighlightSmall'); t:SetPoint('TOPLEFT',20,y-35); t:SetText(description); EvergreenUI.ink(t,14,'muted')
+ end
+ shortcut(overview,'Quest Discovery','Find quests, prerequisites and objective locations.',-110,function() settings:Hide(); EvergreenToggleDiscovery() end)
+ shortcut(overview,'Character Reference','Explore trainers and class quests.',-190,function() settings:Hide(); EvergreenToggleReference() end)
+ shortcut(pages[8],'Open Quest Discovery','Find quests by zone, level and type.',-145,function() settings:Hide(); EvergreenToggleDiscovery() end)
+ selectTab(10)
 end
 local function init()
  EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={squareMinimap=false,readableChat=false,compactBagMenu=false,zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
