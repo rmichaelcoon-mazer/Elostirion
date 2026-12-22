@@ -1,3 +1,6 @@
+## 2.0.0-dev.46
+- Introduce shared 900 x 600 major windows, reorganize settings by player-facing categories, and restore regular quest filters after the class quest shortcut.
+
 ## 2.0.0-dev.45
 - Simplify Quest Discovery header with grouped Filters dropdown, combined sort order selector and search clear X.
 
