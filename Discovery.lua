@@ -566,10 +566,10 @@ local function make()
  local prefs=EvergreenDB.discovery
  local save
  frame=CreateFrame("Frame","EvergreenDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(900,600); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- EvergreenUI.surface(frame)
+ EvergreenUI.window(frame,"Evergreen | Quest Discovery")
  if frame.SetTitle then frame:SetTitle("Evergreen | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Evergreen | Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"EvergreenDiscovery")
@@ -592,6 +592,7 @@ local function make()
  button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
  local classOnly=false
+ local classSnapshot,restoreClassSearch
  -- Keep the existing checkbutton state objects for refresh and persistence.
  local state=CreateFrame("Frame",nil,frame); state:Hide()
  local function check()
@@ -617,7 +618,10 @@ local function make()
    info.disabled=not b:IsEnabled()
    info.func=function()
     b:SetChecked(not b:GetChecked())
-    if b==classFilter then classOnly=b:GetChecked() end
+    if b==classFilter then
+     classOnly=b:GetChecked()
+     if not classOnly and restoreClassSearch then restoreClassSearch() end
+    end
     refresh()
    end
    UIDropDownMenu_AddButton(info,level)
@@ -915,6 +919,7 @@ local function make()
   frame:ClearAllPoints(); frame:SetPoint("CENTER",UIParent,"CENTER",prefs.x,prefs.y)
  end
  save=function()
+  if classSnapshot then return end
   prefs.low=low:GetNumber(); prefs.high=high:GetNumber()
   prefs.solo=solo:GetChecked() and true or false; prefs.locked=locked:GetChecked() and true or false
   prefs.accepted=accepted:GetChecked() and true or false; prefs.completed=completed:GetChecked() and true or false
@@ -929,10 +934,26 @@ local function make()
   local x,y=frame:GetCenter(); local ux,uy=UIParent:GetCenter()
   if x and y and ux and uy then prefs.x=x-ux; prefs.y=y-uy end
  end
- openClassQuests=function()
-  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones"); local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText(""); if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
+ restoreClassSearch=function()
+  local s=classSnapshot
+  if not s then return end
+  classSnapshot=nil
+  selectedZone=s.zone; selectedMaps=s.maps
+  low:SetNumber(s.low); high:SetNumber(s.high)
+  solo:SetChecked(s.solo); accepted:SetChecked(s.accepted); completed:SetChecked(s.completed)
+  UIDropDownMenu_SetText(dropdown,s.zone=="all" and "All zones" or (type(s.zone)=="table" and s.zone.dungeon and dungeonAreas()[s.zone.dungeon]) or zoneSummary())
+  search:SetText(s.search)
  end
- frame:SetScript("OnHide",function() CloseDropDownMenus(); save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
+ openClassQuests=function()
+  if not classSnapshot then
+   save()
+   classSnapshot={zone=selectedZone,maps=selectedMaps,low=low:GetNumber(),high=high:GetNumber(),solo=solo:GetChecked(),accepted=accepted:GetChecked(),completed=completed:GetChecked(),search=search:GetText()}
+  end
+  classOnly=true; classFilter:SetChecked(true); selectedZone="all"; selectedMaps={}; UIDropDownMenu_SetText(dropdown,"All zones")
+  local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); solo:SetChecked(false); accepted:SetChecked(true); completed:SetChecked(true); search:SetText("")
+  if frame:IsShown() then frame:Raise(); refresh() else frame:Show() end
+ end
+ frame:SetScript("OnHide",function() CloseDropDownMenus(); classOnly=false; classFilter:SetChecked(false); restoreClassSearch(); save(); search:SetText(""); search:ClearFocus(); history={}; selectedId=nil; currentDetail=nil end)
  frame:RegisterEvent("QUEST_LOG_UPDATE")
  pcall(frame.RegisterEvent,frame,"SKILL_LINES_CHANGED")
  pcall(frame.RegisterEvent,frame,"TRADE_SKILL_LIST_UPDATE")
