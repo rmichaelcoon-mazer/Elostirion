@@ -76,34 +76,34 @@ local function build(base)
     local p=CreateFrame("Frame",nil,base)
     p:SetSize(166,15)
     p:SetPoint("CENTER",base,"CENTER")
-    EvergreenUI.combatSurface(p,-10,21,10,-5)
+    EvergreenKit.combatSurface(p,-10,21,10,-5)
     local bar=CreateFrame("StatusBar",nil,p)
     bar:SetAllPoints()
     bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     local empty=bar:CreateTexture(nil,"BACKGROUND")
     empty:SetAllPoints()
-    empty:SetColorTexture(.025,.035,.032,.96)
+    empty:SetColorTexture(unpack(EvergreenKit.stone.colors.track))
     p.bar=bar
     p.name=p:CreateFontString(nil,"OVERLAY")
-    EvergreenUI.combatText(p.name,14)
+    EvergreenKit.combatText(p.name,14)
     p.name:SetPoint("BOTTOM",p,"TOP",0,3)
     p.name:SetWidth(174)
     p.name:SetWordWrap(false)
     
     p.level=p:CreateFontString(nil,"OVERLAY")
-    if not p.level:SetFont(EvergreenUI.face,11,"OUTLINE") then p.level:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
+    if not p.level:SetFont(EvergreenKit.face,11,"OUTLINE") then p.level:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
     p.level:SetPoint("LEFT",p,"RIGHT",14,0)
-    p.rank=EvergreenUI.rankIcon(p)
+    p.rank=EvergreenKit.rankIcon(p)
     p.rank:SetPoint("LEFT",p.level,"RIGHT",3,0)
     p.percent=bar:CreateFontString(nil,"OVERLAY")
-    EvergreenUI.combatText(p.percent,13)
+    EvergreenKit.combatText(p.percent,13)
     p.percent:SetPoint("CENTER")
     p.threat=p:CreateFontString(nil,"OVERLAY")
-    if not p.threat:SetFont(EvergreenUI.face,12,"OUTLINE") then p.threat:SetFont(STANDARD_TEXT_FONT,12,"OUTLINE") end
+    if not p.threat:SetFont(EvergreenKit.face,12,"OUTLINE") then p.threat:SetFont(STANDARD_TEXT_FONT,12,"OUTLINE") end
     p.threat:SetPoint("RIGHT",p,"LEFT",-14,0)
     p.threat:SetTextColor(1,.94,.82)
     p.target=p:CreateFontString(nil,"OVERLAY")
-    if not p.target:SetFont(EvergreenUI.face,11,"OUTLINE") then p.target:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
+    if not p.target:SetFont(EvergreenKit.face,11,"OUTLINE") then p.target:SetFont(STANDARD_TEXT_FONT,11,"OUTLINE") end
     p.target:SetPoint("TOP",p,"BOTTOM",0,-26)
     p.target:SetTextColor(1,.85,.45)
     local cast=CreateFrame("StatusBar",nil,p)
@@ -113,9 +113,9 @@ local function build(base)
     cast:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     cast:SetStatusBarColor(.48,.32,.13)
     local cbg=cast:CreateTexture(nil,"BACKGROUND")
-    cbg:SetAllPoints(); cbg:SetColorTexture(.025,.035,.032,.96)
+    cbg:SetAllPoints(); cbg:SetColorTexture(unpack(EvergreenKit.stone.colors.track))
     cast.label=cast:CreateFontString(nil,"OVERLAY")
-    EvergreenUI.combatText(cast.label,13)
+    EvergreenKit.combatText(cast.label,13)
     cast.label:SetWidth(162)
     cast.label:SetWordWrap(false)
     cast.label:SetPoint("CENTER")
@@ -152,7 +152,7 @@ local function paint(p,u)
     p.bar:SetValue(current)
     p.name:SetText(UnitName(u))
     local level=UnitLevel(u)
-    EvergreenUI.refreshRank(p.rank,u,level)
+    EvergreenKit.refreshRank(p.rank,u,level)
     if readable(level) and level and level>0 then p.level:SetText(level)
     else p.level:SetText("?") end
     p.percent:SetText("")
@@ -220,7 +220,7 @@ local function paintCast(p,u)
     p.cast:Show()
 end
 local function enabled()
-    return EvergreenDB and EvergreenDB.nameplatesEnabled==true
+    return EvergreenKit.look("nameplatesEnabled")
 end
 local function add(u)
     if not enabled() then return end
@@ -254,14 +254,10 @@ end
 function EvergreenRefreshNameplates()
     for token,p in pairs(active) do restore(p); active[token]=nil end
     if enabled() then
-        if GetCVar and SetCVar then
-            if EvergreenDB.previousFriendlyPlates==nil then EvergreenDB.previousFriendlyPlates=GetCVar("nameplateShowFriends") end
-            SetCVar("nameplateShowFriends","0")
-        end
+        EvergreenKit.lendSetting("nameplateShowFriends","previousFriendlyPlates","0")
         for i=1,40 do pcall(add,"nameplate"..i) end
-    elseif EvergreenDB and EvergreenDB.previousFriendlyPlates~=nil then
-        SetCVar("nameplateShowFriends",EvergreenDB.previousFriendlyPlates)
-        EvergreenDB.previousFriendlyPlates=nil
+    else
+        EvergreenKit.lendSetting("nameplateShowFriends","previousFriendlyPlates")
     end
 end
 driver:RegisterEvent("NAME_PLATE_UNIT_ADDED")

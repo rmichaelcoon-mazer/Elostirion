@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "updater"))
-from packages import install_archive, restore, version
+from packages import install_archive, needs_update, restore, version
 
 tag = next(line.split()[-1] for line in Path("Evergreen.toc").read_text().splitlines()
            if line.startswith("## Version:"))
@@ -67,3 +67,38 @@ with TemporaryDirectory() as tmp:
     assert version(core)=="1.0.3" and not ui.exists()
     assert restore(core)==version(ui)==tag
     print("Upgrade, invalid package, failure recovery, stable switch and rollback passed")
+
+for older, newer in [("1.0.3","2.0.0-dev.9"),("2.0.0-dev.9","2.0.0-dev.46"),("2.0.0-dev.56","2.0.0"),
+                     ("2.0.0","2.0.1"),("1.1.9","1.1.16"),("not installed","1.0.3")]:
+    assert needs_update(older,newer) and not needs_update(newer,newer), (older,newer)
+    if older != "not installed":
+        assert not needs_update(newer,older), (older,newer)
+
+with TemporaryDirectory() as tmp:
+    base = Path(tmp)
+    addons = base / "Interface" / "AddOns"
+    core = addons / "Evergreen"
+    for folder in (addons/"Elostirion", base/"Interface"/"Elostirion.pre-Evergreen"):
+        folder.mkdir(parents=True)
+        (folder/"Elostirion.toc").write_text("## Version: 0.8.8\n")
+    account = base / "WTF" / "Account" / "ME" / "SavedVariables"
+    first, second = [base / "WTF" / "Account" / "ME" / "Realm" / n / "SavedVariables" for n in ("One","Two")]
+    for folder in (account, first, second):
+        folder.mkdir(parents=True)
+    old_bank = b'\r\nElostirionDB = {\r\n["bankCounts"] = {\r\n[2589] = 40,\r\n},\r\n["note"] = "Elostirion \xc3\xa9",\r\n}\r\n'
+    (account/"Elostirion.lua").write_bytes(b"\r\nElostirionAbilityDB = {\r\n}\r\n")
+    (first/"Elostirion.lua").write_bytes(old_bank)
+    (second/"Elostirion.lua").write_bytes(old_bank)
+    (second/"Evergreen.lua").write_bytes(b"EvergreenDB = {}")
+    stable = package(base/"stable.zip","2.0.0")
+    install_archive(stable,core,"2.0.0")
+    assert version(core)=="2.0.0" and not (addons/"EvergreenUI").exists()
+    assert not (addons/"Elostirion").exists()
+    assert (base/"Interface"/"Elostirion.pre-Evergreen"/"Elostirion.toc").is_file()
+    assert (first/"Evergreen.lua").read_bytes()==old_bank.replace(b"ElostirionDB",b"EvergreenDB")
+    assert (account/"Evergreen.lua").read_bytes()==b"\r\nEvergreenAbilityDB = {\r\n}\r\n"
+    assert (second/"Evergreen.lua").read_bytes()==b"EvergreenDB = {}"
+    assert (first/"Elostirion.lua").read_bytes()==old_bank
+    install_archive(stable,core,"2.0.0")
+    assert [p.name for p in addons.iterdir()]==["Evergreen"]
+    print("Version order, old name and saved settings passed")

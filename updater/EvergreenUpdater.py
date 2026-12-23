@@ -1,5 +1,5 @@
-import ctypes, json, os, re, shutil, tempfile, threading, urllib.request
-from packages import version, install_archive, restore
+import ctypes, json, os, re, shutil, subprocess, tempfile, threading, urllib.error, urllib.request
+from packages import version, needs_update, install_archive, restore
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -14,16 +14,15 @@ except Exception:
     saved = {}
 root = tk.Tk()
 root.title("Evergreen Updater")
-root.geometry("650x440")
-root.minsize(500, 340)
+root.geometry("560x330")
+root.minsize(520, 300)
 folder = tk.StringVar(value=saved.get("folder", ""))
 channel = tk.StringVar(value="Development" if saved.get("channel") == "Development" else "Stable")
-status = tk.StringVar(value="Choose your WoW AddOns folder.")
-installed = tk.StringVar(value="Installed: unknown")
-available = tk.StringVar(value="Latest: unknown")
+status = tk.StringVar(value="Looking for WoW Forever...")
+installed = tk.StringVar(value="")
+quest_status = tk.StringVar(value="")
 release = None
 quest_release = None
-quest_status = tk.StringVar(value="QuestieDB: unknown")
 busy = False
 
 def request(url):
@@ -74,19 +73,44 @@ def target():
         raise ValueError("Select the existing _forever_/Interface/AddOns folder.")
     return p / "Evergreen"
 
-def refresh():
-    try: installed.set("Installed: " + version(target()) + "   |   Evergreen UI: " + version(target().parent / "EvergreenUI"))
-    except Exception: installed.set("Installed: unknown")
+def installed_versions():
+    addons = target().parent
+    return version(addons / "Evergreen"), version(addons / "QuestieDB")
 
-def quest_version():
-    return version(target().parent / "QuestieDB")
+def pending():
+    """What the Update button would install, as (release, is QuestieDB) pairs."""
+    core, quest = installed_versions()
+    todo = []
+    # Evergreen goes first: it works without QuestieDB, apart from Where Next.
+    if release and needs_update(core, release["tag_name"]): todo.append((release, False))
+    if quest_release and needs_update(quest, quest_release["tag_name"]): todo.append((quest_release, True))
+    return todo
+
+def refresh():
+    try: core, quest = installed_versions()
+    except Exception:
+        installed.set("")
+        quest_status.set("")
+        status.set("Press Find WoW Forever, or Browse to pick its AddOns folder.")
+        update.configure(state="disabled")
+        return
+    old = version(target().parent / "Elostirion")
+    if core == "not installed" and old != "not installed": core = old + " (Elostirion, the old name)"
+    installed.set("Evergreen: " + core + ("   |   newest: " + release["tag_name"].lstrip("v") if release else ""))
+    quest_status.set("QuestieDB: " + quest + ("   |   newest: " + quest_release["tag_name"].lstrip("v") if quest_release else ""))
+    ready = bool(pending())
+    update.configure(state="normal" if ready and not busy else "disabled")
+    if release:
+        if ready: status.set("An update is ready. Close WoW, then press Update.")
+        elif quest_release: status.set("Everything is up to date. You can close this window.")
+        else: status.set("Evergreen is up to date. QuestieDB couldn't be checked, so try again later.")
 
 def choose():
     p = filedialog.askdirectory(title="Select Interface/AddOns")
     if p:
         try:
             save_folder(p)
-            status.set("WoW Forever folder selected.")
+            check()
         except Exception as e: messagebox.showerror("Folder", str(e))
 
 def run(work, done):
@@ -100,8 +124,9 @@ def run(work, done):
         busy = False
         for b in buttons: b.configure(state="normal")
         channel_picker.configure(state="readonly")
+        refresh()
         if error:
-            status.set("Operation failed.")
+            status.set("That didn't work. You can try again.")
             messagebox.showerror("Evergreen", error)
         else: done(result)
     def worker():
@@ -115,7 +140,6 @@ def find_folder():
     def done(paths):
         if len(paths) == 1:
             save_folder(paths[0])
-            status.set("WoW Forever found.")
         elif paths:
             win = tk.Toplevel(root)
             win.title("Choose WoW Forever installation")
@@ -130,11 +154,11 @@ def find_folder():
                 if box.curselection():
                     save_folder(paths[box.curselection()[0]])
                     win.destroy()
-                    status.set("WoW Forever folder selected.")
             ttk.Button(win,text="Use selected installation",command=accept).pack(pady=8)
             win.wait_window()
         else:
-            status.set("WoW Forever not found. Use Browse to select its AddOns folder.")
+            status.set("WoW Forever wasn't found. Press Browse and pick its AddOns folder.")
+            return
         check()
     run(discover,done)
 
@@ -142,8 +166,11 @@ def check():
     global release
     release = None
     selected_channel = channel.get()
-    status.set("Checking GitHub...")
+    status.set("Checking for updates...")
     def work():
+        try: return latest()
+        except urllib.error.URLError: raise ValueError("Couldn't reach GitHub to check for updates. Check the internet connection and try again.")
+    def latest():
         if selected_channel == "Development":
             with request(API.rsplit("/",1)[0] + "?per_page=100") as response:
                 candidates = [r for r in json.load(response) if r.get("prerelease") and not r.get("draft") and re.fullmatch(r"v2\.0\.0-dev\.\d+",r.get("tag_name",""))]
@@ -161,39 +188,55 @@ def check():
         global release, quest_release
         data, quest_release = data
         release = data
-        try: quest_status.set("QuestieDB installed: "+quest_version()+" | Latest: "+(quest_release["tag_name"] if quest_release else "unavailable"))
-        except Exception: quest_status.set("QuestieDB: select AddOns folder")
-        available.set("Latest: " + data["tag_name"])
-        notes.delete("1.0","end")
-        notes.insert("1.0",data.get("body") or "")
         refresh()
-        status.set("Ready. Close WoW before installing.")
     run(work,done)
 
-def install(quest=False):
+def wow_running():
+    if os.name != "nt": return False
     try:
-        dest = target()
-        selected = quest_release if quest else release
-        if not selected: raise ValueError("Check for updates first.")
-        if not quest and bool(selected.get("prerelease")) != (channel.get() == "Development"):
-            raise ValueError("Release channel changed. Check for updates again.")
-        if quest: dest = dest.parent / "QuestieDB"
-        asset = next(a for a in selected["assets"] if (re.fullmatch(r"QuestieDB-.*-Forever\.zip", a["name"]) if quest else a["name"] == "Evergreen-install.zip"))
-        development = not quest and channel.get() == "Development"
-        tag = selected["tag_name"].lstrip("v")
+        names = subprocess.run(["tasklist","/fo","csv","/nh"],capture_output=True,text=True,timeout=15,
+                               creationflags=subprocess.CREATE_NO_WINDOW).stdout.lower()
+    except Exception: return False
+    return any(n.startswith("wow") and not n.startswith("wowup") for n in re.findall(r'^"([^"]+\.exe)"',names,re.M))
+
+def install(items):
+    try:
+        addons = target().parent
+        development = channel.get() == "Development"
+        steps = []
+        for selected, quest in items:
+            if not selected: raise ValueError("Check for updates first.")
+            if not quest and bool(selected.get("prerelease")) != development:
+                raise ValueError("Release channel changed. Check for updates again.")
+            pattern = r"QuestieDB-.*-Forever\.zip" if quest else r"Evergreen-install\.zip"
+            asset = next((a for a in selected["assets"] if re.fullmatch(pattern, a["name"])), None)
+            if not asset: raise ValueError("The download for "+selected["tag_name"]+" is missing. Try again later.")
+            steps.append((addons / ("QuestieDB" if quest else "Evergreen"), asset["browser_download_url"], selected["tag_name"].lstrip("v")))
     except Exception as e:
         messagebox.showerror("Update",str(e)); return
-    if not messagebox.askokcancel("Install","Close WoW before continuing. Install "+("Evergreen + Evergreen UI" if development else dest.name)+" "+tag+"?"): return
-    status.set("Downloading and validating...")
+    if wow_running() and not messagebox.askokcancel("Close WoW","WoW still seems to be open. Close it first, then press OK.",icon="warning"): return
+    status.set("Updating. This can take a minute...")
     def work():
-        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-            tmp = Path(tmp)
-            archive = tmp / "addon.zip"
-            with request(asset["browser_download_url"]) as src, archive.open("wb") as out:
-                shutil.copyfileobj(src,out)
-            install_archive(archive, dest, tag, development)
-        return tag
-    run(work,lambda v:(refresh(),quest_status.set("QuestieDB installed: "+quest_version()) if quest else None,status.set("Installed "+dest.name+" "+v+". Launch WoW.")))
+        for dest, url, tag in steps:
+            with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+                archive = Path(tmp) / "addon.zip"
+                with request(url) as src, archive.open("wb") as out:
+                    shutil.copyfileobj(src,out)
+                install_archive(archive, dest, tag, development)
+    def done(_):
+        refresh()
+        status.set("Done! You can start WoW now.")
+    run(work,done)
+
+def reinstall():
+    try: core = installed_versions()[0]
+    except Exception as e: messagebox.showerror("Reinstall",str(e)); return
+    if not release: messagebox.showerror("Reinstall","Check for updates first."); return
+    tag = release["tag_name"].lstrip("v")
+    question = "Install Evergreen "+tag+" again?"
+    if core not in ("not installed", tag) and not needs_update(core,tag):
+        question = "You have "+core+", which is NEWER than "+tag+". Replace it with the older version?"
+    if messagebox.askokcancel("Reinstall",question): install([(release,False)])
 
 def rollback():
     try:
@@ -204,37 +247,43 @@ def rollback():
     if not messagebox.askokcancel("Restore","Close WoW. Restore the previous version?"): return
     def work():
         return restore(dest)
-    run(work,lambda v:(refresh(),status.set("Restored "+v)))
+    run(work,lambda v:(refresh(),status.set("Went back to "+v+".")))
 
 frame=ttk.Frame(root,padding=18); frame.pack(fill="both",expand=True)
 ttk.Label(frame,text="Evergreen",font=("Segoe UI",20,"bold")).pack(anchor="w")
-row=ttk.Frame(frame); row.pack(fill="x",pady=8)
-ttk.Entry(row,textvariable=folder,state="readonly").pack(side="left",fill="x",expand=True)
-browse=ttk.Button(row,text="Browse",command=choose); browse.pack(side="left",padx=5)
-find=ttk.Button(row,text="Find WoW Forever",command=find_folder); find.pack(side="left")
-ttk.Label(frame,textvariable=installed).pack(anchor="w")
-ttk.Label(frame,textvariable=available).pack(anchor="w")
+ttk.Label(frame,textvariable=status,font=("Segoe UI",11),wraplength=510).pack(anchor="w",pady=(4,10))
+ttk.Style().configure("Big.TButton",font=("Segoe UI",13,"bold"),padding=10)
+update=ttk.Button(frame,text="Update",style="Big.TButton",state="disabled",command=lambda:install(pending()))
+update.pack(fill="x")
+ttk.Label(frame,textvariable=installed).pack(anchor="w",pady=(10,0))
 ttk.Label(frame,textvariable=quest_status).pack(anchor="w")
-notes=tk.Text(frame,height=6,wrap="word"); notes.pack(fill="both",expand=True,pady=8)
-row=ttk.Frame(frame); row.pack(fill="x")
+
 def change_channel(event=None):
-    global release
-    release = None
     SETTINGS.write_text(json.dumps({"folder":folder.get(),"channel":channel.get()}))
-    available.set("Latest: unknown")
-    notes.delete("1.0","end")
     check()
 
-channel_row = ttk.Frame(frame)
-channel_row.pack(fill="x",before=notes)
-ttk.Label(channel_row,text="Release channel:").pack(side="left")
-channel_picker = ttk.Combobox(channel_row,textvariable=channel,values=("Stable","Development"),state="readonly",width=15)
+def toggle_more():
+    if more.winfo_ismapped():
+        more.pack_forget(); more_button.configure(text="More options")
+    else:
+        more.pack(fill="x",pady=(6,0)); more_button.configure(text="Fewer options")
+        root.update_idletasks()
+        root.geometry("%dx%d" % (max(root.winfo_width(),root.winfo_reqwidth()),max(root.winfo_height(),root.winfo_reqheight())))
+
+row=ttk.Frame(frame); row.pack(fill="x",pady=(12,0))
+find=ttk.Button(row,text="Find WoW Forever",command=find_folder); find.pack(side="left")
+browse=ttk.Button(row,text="Browse",command=choose); browse.pack(side="left",padx=5)
+more_button=ttk.Button(row,text="More options",command=toggle_more); more_button.pack(side="right")
+more=ttk.Frame(frame)
+ttk.Entry(more,textvariable=folder,state="readonly").pack(fill="x",pady=(0,6))
+row=ttk.Frame(more); row.pack(fill="x")
+ttk.Label(row,text="Versions:").pack(side="left")
+channel_picker = ttk.Combobox(row,textvariable=channel,values=("Stable","Development"),state="readonly",width=13)
 channel_picker.pack(side="left",padx=6)
 channel_picker.bind("<<ComboboxSelected>>",change_channel)
-buttons=[browse,find]
-for label,cmd in [("Check for updates",check),("Install Evergreen",install),("Install QuestieDB",lambda:install(True)),("Restore previous",rollback)]:
+buttons=[find,browse,update]
+for label,cmd in [("Check again",check),("Reinstall",reinstall),("Go back a version",rollback)]:
     b=ttk.Button(row,text=label,command=cmd); b.pack(side="left",padx=3); buttons.append(b)
-ttk.Label(frame,textvariable=status,wraplength=510).pack(anchor="w",pady=8)
 refresh()
 root.after(200,check if folder.get() and valid_folder(Path(folder.get())) else find_folder)
 root.mainloop()

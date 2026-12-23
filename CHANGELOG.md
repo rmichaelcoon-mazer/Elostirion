@@ -1,3 +1,9 @@
+## 2.0.0-dev.56
+- Add Where Next, the stone and gold look, a movable quest tracker and bag window, and one bag window with the reagent bag.
+- Add Keep the normal WoW look. It starts on for new characters and for characters coming from a version before 2.0.
+- The updater has one Update button for Evergreen and QuestieDB, never replaces a newer copy by itself, and brings over settings and bank counts saved under the name Elostirion.
+- License Evergreen under the GPLv3, because Where Next uses quest lists from Questie.
+
 ## 2.0.0-dev.46
 - Introduce shared 900 x 600 major windows, reorganize settings by player-facing categories, and restore regular quest filters after the class quest shortcut.
 

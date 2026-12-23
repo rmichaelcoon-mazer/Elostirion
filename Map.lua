@@ -46,19 +46,19 @@ local panel,lastMap
 local WIDTH=260
 local items={["Peacebloom"]=2447,["Silverleaf"]=765,["Earthroot"]=2449,["Mageroyal"]=785,["Briarthorn"]=2450,["Stranglekelp"]=3820,["Bruiseweed"]=2453,["Wild Steelbloom"]=3355,["Grave Moss"]=3369,["Kingsblood"]=3356,["Liferoot"]=3357,["Fadeleaf"]=3818,["Goldthorn"]=3821,["Khadgar's Whisker"]=3358,["Wintersbite"]=3819,["Firebloom"]=4625,["Purple Lotus"]=8831,["Arthas' Tears"]=8836,["Sungrass"]=8838,["Blindweed"]=8839,["Ghost Mushroom"]=8845,["Gromsblood"]=8846,["Golden Sansam"]=13464,["Dreamfoil"]=13463,["Mountain Silversage"]=13465,["Plaguebloom"]=13466,["Icecap"]=13467,["Black Lotus"]=13468,["Copper"]=2770,["Tin"]=2771,["Silver"]=2775,["Iron"]=2772,["Gold"]=2776,["Mithril"]=3858,["Truesilver"]=7911,["Dark Iron"]=11370,["Small Thorium"]=10620,["Rich Thorium"]=10620,["Incendicite"]=3340,["Lesser Bloodstone"]=4278}
 local function makePanel()
- panel=CreateFrame('Frame','EvergreenMapReference',WorldMapFrame,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ panel=CreateFrame('Frame','EvergreenMapReference',WorldMapFrame)
  panel:SetSize(WIDTH,420); panel:SetFrameStrata(WorldMapFrame:GetFrameStrata()); panel:SetFrameLevel(WorldMapFrame:GetFrameLevel()+1); panel:EnableMouse(false)
- local bg=panel:CreateTexture(nil,'BACKGROUND'); bg:SetAllPoints(); bg:SetColorTexture(.075,.065,.055,.98)
- if panel.SetBackdrop then panel:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=14}) end
+ local stone=EvergreenKit.stone
+ stone.panel(panel)
  panel.title=panel:CreateFontString(nil,'OVERLAY','GameFontNormalLarge'); panel.title:SetPoint('TOPLEFT',12,-12); panel.title:SetWidth(WIDTH-24); panel.title:SetJustifyH('LEFT')
- EvergreenUI.type(panel.title,16,true)
+ EvergreenKit.type(panel.title,16,true)
  panel.lines={}
  for i=1,30 do
   local r=CreateFrame('Frame',nil,panel); r:SetSize(WIDTH-24,20)
   r.icon=r:CreateTexture(nil,'ARTWORK'); r.icon:SetSize(16,16); r.icon:SetPoint('LEFT',0,0)
   r.label=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.label:SetPoint('LEFT',0,0); r.label:SetJustifyH('LEFT'); r.label:SetShadowOffset(1,-1)
   r.skill=r:CreateFontString(nil,'OVERLAY','GameFontHighlight'); r.skill:SetPoint('RIGHT',0,0); r.skill:SetShadowOffset(1,-1)
-  r.rule=r:CreateTexture(nil,'ARTWORK'); r.rule:SetColorTexture(.45,.36,.22,.8); r.rule:SetHeight(1); r.rule:SetPoint('TOPLEFT',0,0); r.rule:SetPoint('TOPRIGHT',0,0)
+  r.rule=stone.rule(r); r.rule:SetHeight(1); r.rule:SetPoint('TOPLEFT',0,0); r.rule:SetPoint('TOPRIGHT',0,0)
   panel.lines[i]=r
  end
  panel:Hide()
@@ -72,9 +72,9 @@ local function render(id,info)
   if heading then y=y+5 end
   r:ClearAllPoints(); r:SetPoint('TOPLEFT',panel,'TOPLEFT',12,-y); r:Show()
   r.label:ClearAllPoints(); r.label:SetPoint('LEFT',item and 23 or 0,heading and -2 or 0)
-  EvergreenUI.type(r.label,14,heading); EvergreenUI.type(r.skill,14,heading)
-  r.label:SetText(label); r.label:SetTextColor(heading and 1 or foot and .65 or .94,heading and .79 or foot and .65 or .91,heading and .38 or foot and .65 or .84)
-  r.skill:SetText(skill or ''); r.skill:SetTextColor(.86,.80,.67)
+  EvergreenKit.type(r.label,14,heading); EvergreenKit.type(r.skill,14,heading)
+  r.label:SetText(label); local colors=EvergreenKit.stone.colors; r.label:SetTextColor(unpack(colors[heading and 'gold' or foot and 'muted' or 'text']))
+  r.skill:SetText(skill or ''); r.skill:SetTextColor(unpack(colors.muted))
   r.rule:SetShown(heading); r.icon:SetShown(item)
   if item then local itemID=items[label]; local texture=itemID and (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or GetItemIcon and GetItemIcon(itemID)); r.icon:SetTexture(texture or 'Interface\\Icons\\INV_Misc_QuestionMark') end
   y=y+(heading and 24 or 20)
@@ -93,7 +93,7 @@ local driver=CreateFrame('Frame')
 driver:SetScript('OnUpdate',function(_,dt)
  elapsed=elapsed+dt; if elapsed<.2 then return end; elapsed=0
  local map=WorldMapFrame
- if not map or not map:IsVisible() or not EvergreenDB or EvergreenDB.mapEnabled==false then if panel then panel:Hide() end; lastMap=nil; return end
+ if not map or not map:IsVisible() or not EvergreenKit.look('mapEnabled') then if panel then panel:Hide() end; lastMap=nil; return end
  if not map.GetMapID or not C_Map or not C_Map.GetMapInfo then return end
  local id=map:GetMapID(); local info=id and C_Map.GetMapInfo(id)
  if not panel then makePanel() end

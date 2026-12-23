@@ -1,10 +1,49 @@
 -- Render the quest portion only. Leave Blizzard's module in charge of
 -- visibility, other objective types, watch ordering and quest actions.
-local U=EvergreenUI
+local U=EvergreenKit
 local events=CreateFrame("Frame")
 local panel,scroll,body,active,lastZone,hooked
 local rows={}
 local width=270
+local moving=false
+
+-- Where the tracker sits: the spot it was dragged to, or the game's own place.
+-- It hangs from its top corner, so it grows downward as quests are added.
+local function place()
+    if moving then return end
+    local spot=EvergreenDB.questTrackerPos
+    panel:ClearAllPoints()
+    if spot then panel:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",spot[1],spot[2])
+    else panel:SetPoint("TOPRIGHT",panel:GetParent(),"TOPRIGHT",-5,0) end
+end
+
+local function stopMoving()
+    if not moving then return end
+    moving=false
+    panel:StopMovingOrSizing()
+    panel:SetUserPlaced(false)
+    local left,top=panel:GetLeft(),panel:GetTop()
+    if left and top then EvergreenDB.questTrackerPos={left,top} end
+    U.applyQuestTracker()
+end
+
+-- Headings, quests and the empty space around them all drag the whole panel.
+local function movable(region)
+    region:RegisterForDrag("LeftButton")
+    region:SetScript("OnDragStart",function()
+        if InCombatLockdown() then return end
+        moving=true
+        panel:StartMoving()
+    end)
+    region:SetScript("OnDragStop",stopMoving)
+end
+
+function U.resetQuestTracker()
+    if InCombatLockdown() or not EvergreenDB then return end
+    stopMoving()
+    EvergreenDB.questTrackerPos=nil
+    U.applyQuestTracker()
+end
 local function groups(module,zone)
     local list,byName={},{}
     for _,info in ipairs(module:BuildQuestWatchInfos()) do
@@ -26,8 +65,12 @@ end
 local function makePanel(module)
     panel=CreateFrame("Frame","EvergreenQuestTracker",module)
     panel:Hide()
-    panel:SetPoint("TOPRIGHT",module,"TOPRIGHT",-5,0)
     panel:SetWidth(width+20)
+    panel:SetMovable(true)
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+    movable(panel)
+    panel:SetScript("OnHide",stopMoving)
     U.combatSurface(panel,0,0,0,0)
     scroll=CreateFrame("ScrollFrame",nil,panel)
     scroll:SetPoint("TOPLEFT",10,-8)
@@ -37,7 +80,7 @@ local function makePanel(module)
     scroll:SetScrollChild(body)
     local thumb=panel:CreateTexture(nil,"ARTWORK")
     thumb:SetWidth(3)
-    thumb:SetColorTexture(.73,.78,.62,.85)
+    thumb:SetColorTexture(unpack(U.stone.colors.edge))
     function scroll:updateThumb()
         thumb:SetShown(self.maxScroll>0)
         if self.maxScroll==0 then return end
@@ -72,16 +115,15 @@ local function getRow(i,y)
         row:SetWidth(width)
         row:RegisterForClicks("LeftButtonUp","RightButtonUp")
         row:SetScript("OnClick",click)
-        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+        movable(row)
+        U.stone.hover(row)
         row.label=row:CreateFontString(nil,"OVERLAY","GameFontNormal")
         row.label:SetJustifyH("LEFT")
         row.label:SetWordWrap(true)
         row.arrow=row:CreateTexture(nil,"ARTWORK")
         row.arrow:SetSize(12,12)
         row.arrow:SetPoint("TOPLEFT",3,-7)
-        row.band=row:CreateTexture(nil,"BACKGROUND")
-        row.band:SetAllPoints()
-        row.band:SetColorTexture(.22,.33,.26,.65)
+        row.band=U.stone.bar(row,"raised")
     end
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT",0,-y)
@@ -110,7 +152,7 @@ local function questRow(row,quest)
     local tag=QuestObjectiveTracker:GetQuestTagText(id)
     local title=quest.title or C_QuestLog.GetTitleForQuestID(id) or "..."
     if tag then title=title.." "..tag end
-    local lines={"|cffffd585"..SetQuestTitleLevelAndDifficultyColor(id,title).."|r"}
+    local lines={"|cffffd100"..SetQuestTitleLevelAndDifficultyColor(id,title).."|r"}
     if C_QuestLog.IsFailed(id) then
         lines[2]="|cffff9988"..(FAILED or "Failed").."|r"
     elseif complete then
@@ -167,6 +209,27 @@ local function draw(list,cap)
     scroll:updateThumb()
 end
 
+-- The game shows its "All Objectives" bar again on every tracker update, even
+-- when the quest list itself has not changed, so hide it each time it is shown.
+-- A collapsed tracker keeps the bar, because it is the only way to expand it.
+local headerHooked
+local function wantsHeader()
+    return not U.look("zoneQuestTracker") or ObjectiveTrackerFrame:IsCollapsed()
+end
+
+local function updateHeader()
+    local root=ObjectiveTrackerFrame
+    if not root or not root.Header then return end
+    if not headerHooked then
+        if not U.look("zoneQuestTracker") then return end
+        headerHooked=true
+        hooksecurefunc(root.Header,"Show",function(header)
+            if not wantsHeader() then header:Hide() end
+        end)
+    end
+    root.Header:SetShown(wantsHeader() and (not root.ShouldShowHeader or root:ShouldShowHeader()))
+end
+
 local function restore(module)
     if not active then return end
     active=false
@@ -174,7 +237,6 @@ local function restore(module)
     module.Header:Show()
     module.ContentsFrame:SetShown(not module:IsCollapsed())
     module:ClearHeightModifier("Evergreen")
-    if panel.hidHeader then ObjectiveTrackerFrame.Header:Show(); panel.hidHeader=nil end
 end
 
 local function schedule()
@@ -187,7 +249,8 @@ end
 function U.applyQuestTracker()
     local module=QuestObjectiveTracker
     if not module or not EvergreenDB then return end
-    if not EvergreenDB.zoneQuestTracker then restore(module); return end
+    updateHeader()
+    if not U.look("zoneQuestTracker") then restore(module); return end
     if not hooked then
         hooksecurefunc(module,"EndLayout",schedule)
         hooked=true
@@ -208,20 +271,17 @@ function U.applyQuestTracker()
     local list=groups(module,zone)
     if #list==0 then restore(module); return end
     if not panel then makePanel(module) end
-    local cap=math.min(module.availableHeight or 450,UIParent:GetHeight()*.52)
+    local moved=EvergreenDB.questTrackerPos or moving
+    local cap=UIParent:GetHeight()*.52
+    if not moved then cap=math.min(cap,module.availableHeight or 450) end
     if cap<60 then restore(module); return end
     draw(list,math.floor(cap))
+    place()
     active=true
     module.Header:Hide()
     module.ContentsFrame:Hide()
-    module:SetHeightModifier("Evergreen",panel:GetHeight()-module.contentsHeight)
-    local root=ObjectiveTrackerFrame
-    local alone=module.parentContainer==root or not module.parentContainer
-    for _,other in ipairs(root.modules) do
-        if other~=module and other:IsShown() then alone=false; break end
-    end
-    if alone and root.Header:IsShown() then root.Header:Hide(); panel.hidHeader=true
-    elseif not alone and panel.hidHeader then root.Header:Show(); panel.hidHeader=nil end
+    -- Once moved, it leaves almost no gap in the game's own tracker.
+    module:SetHeightModifier("Evergreen",(moved and 1 or panel:GetHeight())-module.contentsHeight)
     panel:Show()
 end
 
@@ -229,5 +289,5 @@ for _,event in ipairs({"PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","ZONE_CHA
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent",function()
-    if EvergreenDB and EvergreenDB.zoneQuestTracker then schedule() end
+    if U.look("zoneQuestTracker") then schedule() end
 end)

@@ -8,9 +8,10 @@ local function scales()
 end
 function EvergreenInventoryOptions(page,db,economy)
  economy=economy or page
- local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',20,-90); label:SetText('Specialization'); EvergreenUI.ink(label,15,'heading')
- local d=CreateFrame('Frame','EvergreenInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',4,-110); UIDropDownMenu_SetWidth(d,280); EvergreenUI.dropdown(d)
- local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',20,-245); hint:SetWidth(470); hint:SetJustifyH('LEFT'); EvergreenUI.ink(hint,14,'body')
+ local label=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); label:SetPoint('TOPLEFT',16,-88); label:SetText('Specialization'); local stone=EvergreenKit.stone; stone.text(label,'label')
+ local activity=page:CreateFontString(nil,'ARTWORK','GameFontNormal'); activity:SetPoint('TOPLEFT',324,-88); activity:SetText('Activity'); stone.text(activity,'label')
+ local d=CreateFrame('Frame','EvergreenInventoryScale',page,'UIDropDownMenuTemplate'); d:SetPoint('TOPLEFT',-1,-106); UIDropDownMenu_SetWidth(d,260); stone.dropdown(d)
+ local hint=page:CreateFontString(nil,'ARTWORK','GameFontHighlight'); hint:SetPoint('TOPLEFT',16,-280); hint:SetWidth(580); hint:SetJustifyH('LEFT'); stone.text(hint,'small')
  local function refresh()
   local list=scales(); local selected
   for _,s in ipairs(list) do if s.key==db.inventoryScale then selected=s end end
@@ -20,8 +21,8 @@ function EvergreenInventoryOptions(page,db,economy)
  UIDropDownMenu_Initialize(d,function()
   for _,s in ipairs(scales()) do local choice=s; local info=UIDropDownMenu_CreateInfo(); info.text=choice.name; info.checked=db.inventoryScale==choice.key; info.func=function() db.inventoryScale=choice.key; refresh() end; UIDropDownMenu_AddButton(info) end
  end)
- local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',14,-205); q.text:SetText('Show quest reward comparisons'); EvergreenUI.check(q); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
- local mode=CreateFrame('Frame','EvergreenGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',4,-158); UIDropDownMenu_SetWidth(mode,280); EvergreenUI.dropdown(mode)
+ local q=CreateFrame('CheckButton',nil,page,'UICheckButtonTemplate'); q:SetPoint('TOPLEFT',12,-144); q.text:SetText('Show quest reward comparisons'); stone.check(q,q.text); q:SetChecked(db.questGear~=false); q:SetScript('OnClick',function(self) db.questGear=self:GetChecked() and true or false end)
+ local mode=CreateFrame('Frame','EvergreenGearMode',page,'UIDropDownMenuTemplate'); mode:SetPoint('TOPLEFT',307,-106); UIDropDownMenu_SetWidth(mode,260); stone.dropdown(mode)
  local modes={solo='Solo Leveling',dungeon='Dungeon',raid='Raid'}
  local function syncMode() UIDropDownMenu_SetText(mode,modes[db.gearMode] or modes.solo) end
  UIDropDownMenu_Initialize(mode,function()
@@ -30,16 +31,16 @@ function EvergreenInventoryOptions(page,db,economy)
  page:HookScript('OnShow',syncMode); syncMode()
  local function merchantOption(label,key,y,default,parent)
   parent=parent or page
-  local c=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',14,y); c.text:SetText(label); EvergreenUI.check(c)
+  local c=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); c:SetPoint('TOPLEFT',12,y); c.text:SetText(label); stone.check(c,c.text)
   local function sync() c:SetChecked(db[key]==nil and default or db[key]==true) end
   c:SetScript('OnClick',function(self) db[key]=self:GetChecked() and true or false; if key=='knownRecipes' and EvergreenRefreshRecipeMarks then EvergreenRefreshRecipeMarks() end end); parent:HookScript('OnShow',sync); sync()
  end
- merchantOption('Automatically sell gray-quality items','autoJunk',-40,false,economy)
- merchantOption('Automatically repair equipment','autoRepair',-82,false,economy)
- merchantOption('Show owned item counts','ownedCounts',-325,true)
- merchantOption('Show low durability warnings','durabilityWarnings',-124,true,economy)
- merchantOption('Show known recipe indicators','knownRecipes',-365,true)
- merchantOption('Show quest item drop rates','questDropRates',-405,true)
+ merchantOption('Automatically sell gray-quality items','autoJunk',-42,false,economy)
+ merchantOption('Automatically repair equipment','autoRepair',-74,false,economy)
+ merchantOption('Show owned item counts','ownedCounts',-176,true)
+ merchantOption('Show low durability warnings','durabilityWarnings',-106,true,economy)
+ merchantOption('Show known recipe indicators','knownRecipes',-208,true)
+ merchantOption('Show quest item drop rates','questDropRates',-240,true)
 
  page:HookScript('OnShow',function() q:SetChecked(db.questGear~=false); refresh() end); refresh()
 end

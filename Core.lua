@@ -16,10 +16,10 @@ local buttonNumbers = {1,3,2,4,5}
 local function combat() return InCombatLockdown and InCombatLockdown() end
 local function say(s) print('|cffd8bd80Evergreen:|r '..s) end
 local function font(parent, size)
- local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); local _,n=f:GetFont(); EvergreenUI.type(f,n or 12); f:SetTextColor(unpack(EvergreenUI.colors.body)); return f
+ local f=parent:CreateFontString(nil,'OVERLAY',size or 'GameFontNormalSmall'); local _,n=f:GetFont(); EvergreenKit.type(f,n or 12); f:SetTextColor(unpack(EvergreenKit.colors.body)); return f
 end
 local function backdrop(f)
- if f.SetBackdrop then f:SetBackdrop({bgFile='Interface\\DialogFrame\\UI-DialogBox-Background',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12,insets={left=3,right=3,top=3,bottom=3}}); f:SetBackdropColor(0.08,0.07,0.05,0.95) end
+ f.stone=EvergreenKit.combatSurface(f,0,0,0,0)
 end
 local function frame(name,parent,template)
  return CreateFrame('Frame',name,parent,template or (BackdropTemplateMixin and 'BackdropTemplate' or nil))
@@ -35,7 +35,7 @@ local function bar(parent,r,g,b)
 end
 local function classTint(b, class)
  if b.dark then
-  if b.partyEffects then b.hp:SetStatusBarColor(.23,.58,.41) else b.hp:SetStatusBarColor(.22,.65,.12) end
+  b.hp:SetStatusBarColor(.23,.58,.41)
   b.classIcon:Hide()
   return
  end
@@ -62,7 +62,7 @@ local function unitButton(parent,name,fake)
  b.nameText=font(b.labels,"GameFontHighlight"); b.nameText:SetPoint('LEFT',4,0); b.nameText:SetJustifyH('LEFT')
  b.value=font(b.labels,'GameFontHighlightSmall'); b.value:SetPoint('RIGHT',-5,0); b.nameText:SetPoint('RIGHT',b.value,'LEFT',-5,0); b.nameText:SetWordWrap(false); b.nameText:SetTextColor(1,1,1); b.value:SetTextColor(1,1,1)
  for _,label in ipairs({b.nameText,b.value}) do
-  local face,size=label:GetFont(); if face then EvergreenUI.type(label,math.max(size+2,12)) end
+  local face,size=label:GetFont(); if face then EvergreenKit.type(label,math.max(size+2,12)) end
   label:SetShadowColor(0,0,0,0.85); label:SetShadowOffset(1,-1)
  end
  b.role=b.labels:CreateTexture(nil,"OVERLAY"); b.role:SetSize(14,14); b.role:SetPoint("LEFT",3,0); b.role:Hide()
@@ -75,8 +75,6 @@ local function unitButton(parent,name,fake)
   end
  end
  b.classIcon=b:CreateTexture(nil,'ARTWORK'); b.classIcon:SetTexture('Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES'); b.classIcon:Hide()
- b.trim=frame(nil,b); b.trim:SetAllPoints(); b.trim:SetFrameLevel(b:GetFrameLevel()+4); b.trim:EnableMouse(false); b.trim:Hide()
- if b.trim.SetBackdrop then b.trim:SetBackdrop({edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10}); b.trim:SetBackdropBorderColor(.75,.65,.47,1) end
  return b
 end
 local partyIconSize=18
@@ -99,6 +97,10 @@ local function anchorHots(b,a)
   a:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-3,b.dark and 2 or 9)
  end
 end
+local function setSlab(b,shown)
+ if shown and not b.slab then b.slab=EvergreenKit.combatSurface(b,0,0,0,0) end
+ if b.slab then b.slab(shown) end
+end
 local function styleRow(b,dark,raid,width,height)
  b.dark=dark; b.raid=raid; b.partyEffects=dark and not raid
  local left=b.partyEffects and 10 or (dark and 5 or 1)
@@ -109,10 +111,10 @@ local function styleRow(b,dark,raid,width,height)
  b.power:ClearAllPoints(); b.power:SetPoint('BOTTOMLEFT',left,bottom); b.power:SetPoint('BOTTOMRIGHT',b,'BOTTOMRIGHT',-right,bottom); b.power:SetHeight(dark and 5 or 7)
  local tex=dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8'
  b.hp:SetStatusBarTexture(tex); b.power:SetStatusBarTexture(tex)
- b.trim:SetShown(dark and raid); b.classIcon:Hide()
- b.bg:SetShown(not b.partyEffects)
+ b.classIcon:Hide()
+ setSlab(b,dark and raid); b.bg:SetShown(not dark)
  if b.partyEffects and not b.surface then
-  b.surface=EvergreenUI.combatSurface(b,0,-2,0,0)
+  b.surface=EvergreenKit.combatSurface(b,0,-2,0,0)
   b.nameSize=select(2,b.nameText:GetFont()) or 13
   b.valueSize=select(2,b.value:GetFont()) or 13
  end
@@ -122,14 +124,14 @@ local function styleRow(b,dark,raid,width,height)
   b.labels:SetPoint("TOPLEFT",b,"TOPLEFT",7,-25)
   b.labels:SetPoint("TOPRIGHT",b,"TOPRIGHT",-7,-25)
   b.labels:SetHeight(18)
-  b.healthTrack:SetColorTexture(.025,.035,.032,.88)
-  EvergreenUI.combatText(b.nameText,15)
-  EvergreenUI.combatText(b.value,14)
+  b.healthTrack:SetColorTexture(unpack(EvergreenKit.stone.colors.track))
+  EvergreenKit.combatText(b.nameText,15)
+  EvergreenKit.combatText(b.value,14)
  else
   b.labels:SetAllPoints(b.hp)
   b.healthTrack:SetColorTexture(.19,.18,.17,1)
   if b.surface then
-   EvergreenUI.type(b.nameText,b.nameSize); EvergreenUI.type(b.value,b.valueSize)
+   EvergreenKit.type(b.nameText,b.nameSize); EvergreenKit.type(b.value,b.valueSize)
    b.nameText:SetTextColor(1,1,1); b.value:SetTextColor(1,1,1)
   end
  end
@@ -309,25 +311,24 @@ local function applyBlizzardFrames()
    local f=_G[name]
    if f then
     if hide and not originalParents[f] then
-     local parent=f:GetParent()
-     local ok,err=pcall(f.SetParent,f,hiddenParent)
-     if ok then originalParents[f]=parent else say('Could not hide '..name..': '..tostring(err)) end
+     local ok,state=pcall(EvergreenKit.stow,f,hiddenParent)
+     if ok then originalParents[f]=state else say('Could not hide '..name..': '..tostring(state)) end
     elseif not hide and originalParents[f] then
-     local ok,err=pcall(f.SetParent,f,originalParents[f])
+     local ok,err=pcall(EvergreenKit.unstow,f,originalParents[f])
      if ok then originalParents[f]=nil else say('Could not restore '..name..': '..tostring(err)) end
     end
    end
   end
  end
- apply(party,db.enabled and db.hideBlizzardParty)
- apply(raid,db.enabled and db.hideBlizzardRaid)
+ apply(party,EvergreenKit.look('enabled') and db.hideBlizzardParty)
+ apply(raid,EvergreenKit.look('enabled') and db.hideBlizzardRaid)
 end
 
 local function roster()
  if combat() then pending=true; return end
  local mode=layoutKey(); local raid=mode=='raid'; local width=raid and db.raidWidth or db.width; local height=raid and db.raidHeight or db.height; local dark=db.darkWarcraft; if dark then width=raid and db.darkRaidWidth or db.darkWidth; height=raid and math.max(44,db.darkRaidHeight) or math.max(partyMinHeight,db.darkHeight); if not raid then width=math.max(210,width) end end
  if activeLayout~=mode then local p=db[raid and 'raidPos' or 'groupPos']; panel:ClearAllPoints(); panel:SetPoint(p[1],UIParent,p[2],p[3],p[4]); activeLayout=mode end
- local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); local clearPanel=db.locked or (dark and not raid); if panel.SetBackdropColor then panel:SetBackdropColor(.08,.07,.05,clearPanel and 0 or .95); panel:SetBackdropBorderColor(1,1,1,clearPanel and 0 or 1) end
+ local top=db.locked and 4 or 24; groupHeader:SetShown(not db.locked); local clearPanel=db.locked or (dark and not raid); panel.stone(not clearPanel)
  local units={}; if IsInRaid and IsInRaid() then for i=1,GetNumGroupMembers() do units[#units+1]='raid'..i end else units[1]='player'; for i=1,4 do if UnitExists('party'..i) then units[#units+1]='party'..i end end end
  local types=dispelTypes()
  if previewMode then units={} end
@@ -343,11 +344,11 @@ local function roster()
  local cols=math.max(1,math.ceil(count/5)); local nr=math.max(1,math.min(5,count)); panel:SetSize(cols*width+(cols-1)*7+10,nr*height+(nr-1)+top+5); resizeHandle:SetShown(not db.locked)
  local tp=tank:GetParent(); local th=db.locked and 4 or 24
  tankHeader:SetShown(not db.locked); tankResize:SetShown(not db.locked)
- if tp.SetBackdropColor then tp:SetBackdropColor(.08,.07,.05,db.locked and 0 or .95); tp:SetBackdropBorderColor(1,1,1,db.locked and 0 or 1) end
+ tp.stone(not db.locked)
  tank.unit='focustarget'; tank:SetAttribute('unit',tank.unit)
  tank:SetAttribute('type1','target'); tank:SetAttribute('helpbutton1','target1'); tank:SetAttribute('harmbutton1','target1'); tank:SetAttribute('type-target1','target')
  for _,b in ipairs({tank,tankPreview}) do b:ClearAllPoints(); b:SetPoint('TOPLEFT',5,-th); b:SetSize(db.tankWidth,db.tankHeight)
-  b.trim:SetShown(dark); b.classIcon:Hide(); b.role:Hide(); b.power:Hide()
+  setSlab(b,dark); b.bg:SetShown(not dark); b.classIcon:Hide(); b.role:Hide(); b.power:Hide()
   b.hp:SetStatusBarTexture(dark and 'Interface\\TargetingFrame\\UI-StatusBar' or 'Interface\\Buttons\\WHITE8X8')
   b.hp:SetStatusBarColor(.58,.30,.23); b.hp:ClearAllPoints()
   b.hp:SetPoint('TOPLEFT',dark and 5 or 1,dark and -math.max(15,math.floor(db.tankHeight*.42)) or -1)
@@ -359,10 +360,10 @@ local function roster()
  tp:SetSize(db.tankWidth+10,db.tankHeight+th+5)
  tank:SetShown(not previewMode); tankPreview:SetShown(not not previewMode)
  if previewMode then tankPreview.hp:SetMinMaxValues(0,1); tankPreview.hp:SetValue(.68); tankPreview.nameText:SetText('Durin’s Bane'); tankPreview.value:SetText('68%') end
- panel:SetShown(db.enabled)
+ panel:SetShown(EvergreenKit.look('enabled'))
  UnregisterStateDriver(tp,'visibility')
- if db.enabled and not previewMode then RegisterStateDriver(tp,'visibility','[@focus,exists] show; hide')
- else tp:SetShown(db.enabled and not not previewMode) end
+ if EvergreenKit.look('enabled') and not previewMode then RegisterStateDriver(tp,'visibility','[@focus,exists] show; hide')
+ else tp:SetShown(EvergreenKit.look('enabled') and not not previewMode) end
  applyBlizzardFrames()
  pending=false
 end
@@ -403,25 +404,33 @@ local function updateTank()
  if not secret(hp) and not secret(max) and max>0 then tank.value:SetText(math.floor(hp/max*100+.5)..'%')
  elseif UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then tank.value:SetFormattedText('%.0f%%',UnitHealthPercent(u,true,CurveConstants.ScaleTo100)) else tank.value:SetText('') end
 end
+-- The game marks quest objects with an outline. Mode 0 swaps it for sparkles.
 function EvergreenApplySparkles()
- local getter=C_CVar and C_CVar.GetCVar or GetCVar
- local setter=C_CVar and C_CVar.SetCVar or SetCVar
- if not getter or not setter or not db then return end
- local ok,value=pcall(getter,'showQuestTrackingTooltips')
- -- Native object highlight mode, where supported by the client.
- local supported,current=pcall(getter,'outlineEngineMode')
- if supported and current~=nil then
-  if db.questSparkles then
-   if db.previousOutlineMode==nil then db.previousOutlineMode=current end
-   pcall(setter,'outlineEngineMode','0')
-  elseif db.previousOutlineMode~=nil then
-   pcall(setter,'outlineEngineMode',db.previousOutlineMode)
-   db.previousOutlineMode=nil
-  end
- end
+ EvergreenKit.lendSetting('outlineEngineMode','previousOutlineMode',EvergreenKit.look('questSparkles') and '0' or nil)
+end
+-- Options that change the game's own look are greyed out while the normal look is on.
+local lookOptions,lookNotes={},{}
+local function refreshLookOptions()
+ local open=not db.normalLook
+ for _,b in ipairs(lookOptions) do b:SetEnabled(open); b:SetAlpha(open and 1 or .4) end
+ for _,note in ipairs(lookNotes) do note:SetShown(not open) end
+end
+local function applyNormalLook()
+ refreshLookOptions()
+ roster()
+ EvergreenKit.applyPersonalFrames()
+ EvergreenKit.applyMinimap()
+ EvergreenKit.applyChat()
+ EvergreenKit.applyBagMenu()
+ EvergreenKit.applyBagWindow()
+ EvergreenKit.applyQuestTracker()
+ EvergreenApplySparkles()
+ EvergreenRefreshNameplates()
 end
 local function checkbox(parent,label,x,y,key,callback)
- local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); EvergreenUI.check(b); local t=font(b,'GameFontNormal'); t:SetPoint('LEFT',b,'RIGHT',2,0); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end); return b
+ local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate'); b:SetPoint('TOPLEFT',x,y); b:SetChecked(db[key]); local t=font(b,'GameFontNormal'); EvergreenKit.stone.check(b,t); t:SetText(label); b:SetScript('OnClick',function(self) if combat() then self:SetChecked(db[key]); say('Settings cannot change in combat.'); return end; db[key]=self:GetChecked() and true or false; if callback then callback() end end)
+ if EvergreenKit.lookKeys[key] then lookOptions[#lookOptions+1]=b end
+ return b
 end
 local minimapButton
 local function toggleSettings()
@@ -436,10 +445,10 @@ local function makeMinimap()
  local function position()
   local angle=math.rad(db.minimapAngle or 225)
   local x,y=math.cos(angle),math.sin(angle)
-  local scale=EvergreenUI.squareMapActive and math.max(math.abs(x),math.abs(y)) or 1
+  local scale=EvergreenKit.squareMapActive and math.max(math.abs(x),math.abs(y)) or 1
   local dx,dy=x/scale*(Minimap:GetWidth()/2+5),y/scale*(Minimap:GetHeight()/2+5)
   -- Reserve the lower edge for coordinates and money.
-  if EvergreenUI.squareMapActive and dy < -Minimap:GetHeight()/2+16 then
+  if EvergreenKit.squareMapActive and dy < -Minimap:GetHeight()/2+16 then
    dx=(x<0 and -1 or 1)*(Minimap:GetWidth()/2+5)
    dy=-Minimap:GetHeight()/2+16
   end
@@ -449,70 +458,73 @@ local function makeMinimap()
  button:RegisterForClicks('LeftButtonUp','RightButtonUp'); button:RegisterForDrag('LeftButton'); button:SetScript('OnClick',function(_,key) if key=='RightButton' then EvergreenToggleReference() elseif IsShiftKeyDown() then EvergreenToggleDiscovery() else toggleSettings() end end)
  button:SetScript('OnDragStart',function(self) self.dragging=true; GameTooltip:Hide(); self:SetScript('OnUpdate',function() local x,y=GetCursorPosition(); local scale=Minimap:GetEffectiveScale(); local cx,cy=Minimap:GetCenter(); db.minimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx)); position() end) end)
  button:SetScript('OnDragStop',function(self) self.dragging=false; self:SetScript('OnUpdate',nil) end)
- button:SetScript('OnEnter',function(self) if self.dragging then return end; GameTooltip:SetOwner(self,'ANCHOR_LEFT'); GameTooltip:AddLine('Evergreen'); GameTooltip:AddLine('Left-click: options',1,1,1); GameTooltip:AddLine('Right-click: Character Reference',1,1,1); GameTooltip:AddLine('Shift + Left-click: Quest Discovery',1,1,1); GameTooltip:AddLine('Drag to reposition',.8,.8,.8); GameTooltip:Show() end)
+ button:SetScript('OnEnter',function(self) if self.dragging then return end; GameTooltip:SetOwner(self,'ANCHOR_LEFT'); GameTooltip:AddLine('Evergreen'); GameTooltip:AddLine('Left-click: options',1,1,1); GameTooltip:AddLine('Right-click: Character Reference',1,1,1); GameTooltip:AddLine('Shift + Left-click: Where Next',1,1,1); GameTooltip:AddLine('Drag to reposition',.8,.8,.8); GameTooltip:Show() end)
  button:SetScript('OnLeave',function() GameTooltip:Hide() end)
- EvergreenUI.positionMapButton=position
+ EvergreenKit.positionMapButton=position
  position(); button:SetShown(not db.hideMinimap)
 end
 local function makeSettings()
- settings=frame('EvergreenSettings',UIParent); settings:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
- if settings.SetTitle then settings:SetTitle('Evergreen') elseif settings.TitleText then settings.TitleText:SetText('Evergreen') end
- if settings.Inset then settings.Inset:Hide() end
+ settings=frame('EvergreenSettings',UIParent); settings:SetSize(EvergreenKit.windowWidth,EvergreenKit.windowHeight); settings:SetPoint('CENTER'); settings:SetFrameStrata('DIALOG'); settings:EnableMouse(true); settings:SetClampedToScreen(true); settings:Hide()
  settings:SetMovable(true); settings:RegisterForDrag('LeftButton'); settings:SetScript('OnDragStart',function(self) self:StartMoving() end); settings:SetScript('OnDragStop',function(self) self:StopMovingOrSizing() end)
- backdrop(settings); settings:SetBackdropColor(.10,.12,.10,1); settings:SetBackdropBorderColor(unpack(EvergreenUI.colors.border))
- local windowTitle=font(settings,'GameFontHighlightLarge'); windowTitle:SetPoint('TOPLEFT',20,-10); windowTitle:SetText('Evergreen'); EvergreenUI.ink(windowTitle,18,'heading')
- EvergreenUI.window(settings,'Evergreen | Settings')
- local nav=EvergreenUI.panel(settings,12,-35,185,525,false)
- EvergreenUI.panel(settings,202,-35,686,525,true)
- local heading=font(nav,'GameFontHighlight'); heading:SetPoint('TOPLEFT',12,-12); heading:SetText('Settings'); EvergreenUI.type(heading,15,true)
+ local stone=EvergreenKit.stone
+ local body=stone.window(settings,'Evergreen')
+ local nav=CreateFrame('Frame',nil,body); nav:SetPoint('TOPLEFT',24,-44); nav:SetSize(176,490)
+ local divider=stone.rule(body); divider:SetWidth(1); divider:SetPoint('TOPLEFT',212,-44); divider:SetPoint('BOTTOMLEFT',212,58)
  local pages,tabs={},{}
  local labels={'Inventory','Maps','Group frames','Nameplates','Chat','Unit frames','HUD & layout','Quests','Economy','Overview'}
  local order={10,6,3,4,7,5,2,8,1,9}
- local navY={[10]=-54,[6]=-112,[3]=-140,[4]=-168,[7]=-196,[5]=-224,[2]=-282,[8]=-310,[1]=-338,[9]=-366}
- for _,entry in ipairs({{'GENERAL',-35},{'INTERFACE',-93},{'ADVENTURING',-263}}) do local t=font(nav,'GameFontNormalSmall'); t:SetPoint('TOPLEFT',12,entry[2]); t:SetText(entry[1]); EvergreenUI.ink(t,13,'muted') end
- local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',settings,'UIPanelScrollFrameTemplate'); scroll:SetPoint('TOPLEFT',210,-40); scroll:SetPoint('BOTTOMRIGHT',-35,48)
- local content=CreateFrame('Frame',nil,scroll); content:SetSize(645,510); scroll:SetScrollChild(content)
+ local navY={[10]=-22,[6]=-86,[3]=-114,[4]=-142,[7]=-170,[5]=-198,[2]=-262,[8]=-290,[1]=-318,[9]=-346}
+ for _,entry in ipairs({{'GENERAL',-4},{'INTERFACE',-68},{'ADVENTURING',-244}}) do local t=font(nav,'GameFontNormalSmall'); t:SetPoint('TOPLEFT',10,entry[2]); t:SetText(entry[1]); stone.text(t,'section') end
+ local scroll=CreateFrame('ScrollFrame','EvergreenOptionsScroll',body,'UIPanelScrollFrameTemplate'); scroll.scrollBarHideable=true; scroll:SetPoint('TOPLEFT',226,-44); scroll:SetPoint('BOTTOMRIGHT',-46,58)
+ local content=CreateFrame('Frame',nil,scroll); content:SetSize(628,490); scroll:SetScrollChild(content)
  local function selectTab(index)
   if CloseDropDownMenus then CloseDropDownMenus() end
-  content:SetHeight(index==3 and 620 or 510)
+  content:SetHeight(index==3 and 640 or 490)
   scroll:SetVerticalScroll(0)
-  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); EvergreenUI.type(tabs[i].label,14,i==index); tabs[i].label:SetTextColor(unpack(EvergreenUI.colors[i==index and 'body' or 'heading'])) end
+  for i,p in ipairs(pages) do p:SetShown(i==index); tabs[i].selected:SetShown(i==index); tabs[i].label:SetTextColor(unpack(stone.colors[i==index and 'gold' or 'text'])) end
  end
  for _,i in ipairs(order) do
   local label=labels[i]
   local index=i
-  local tab=CreateFrame('Button',nil,nav); tab:SetSize(173,28); tab:SetPoint('TOPLEFT',6,navY[i]); tabs[i]=tab
-  tab.selected=tab:CreateTexture(nil,'BACKGROUND'); tab.selected:SetAllPoints(); tab.selected:SetColorTexture(unpack(EvergreenUI.colors.selected)); tab:SetHighlightTexture('Interface\\QuestFrame\\UI-QuestTitleHighlight','ADD')
-  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); EvergreenUI.ink(tab.label,14); tab:SetScript('OnClick',function() selectTab(index) end)
+  local tab=CreateFrame('Button',nil,nav); tab:SetSize(176,26); tab:SetPoint('TOPLEFT',0,navY[i]); tabs[i]=tab
+  tab.selected=stone.bar(tab,'chosen'); stone.hover(tab)
+  tab.label=font(tab,'GameFontNormal'); tab.label:SetPoint('LEFT',10,0); tab.label:SetText(label); stone.text(tab.label,'body'); tab:SetScript('OnClick',function() selectTab(index) end)
   local page=CreateFrame('Frame',nil,content); page:SetAllPoints(); pages[i]=page; page:Hide()
-  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',20,-8); title:SetText(label); EvergreenUI.ink(title,19,'heading')
-  local line=page:CreateTexture(nil,'ARTWORK'); line:SetColorTexture(unpack(EvergreenUI.colors.rule)); line:SetPoint('TOPLEFT',20,-30); line:SetPoint('TOPRIGHT',-10,-30); line:SetHeight(1)
+  local title=font(page,'GameFontHighlightLarge'); title:SetPoint('TOPLEFT',16,-4); title:SetText(label); stone.text(title,'title')
+  local line=stone.rule(page); line:SetPoint('TOPLEFT',16,-28); line:SetPoint('TOPRIGHT',-4,-28); line:SetHeight(1)
+  if ({[2]=true,[3]=true,[4]=true,[5]=true,[6]=true,[7]=true,[8]=true})[i] then
+   local note=font(page,'GameFontHighlightSmall'); note:SetPoint('TOPRIGHT',-8,-9); note:SetText('Greyed out by "Keep the normal WoW look", under Overview'); stone.text(note,'small')
+   lookNotes[#lookNotes+1]=note
+  end
  end
- checkbox(pages[7],'Hide minimap icon',14,-124,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
+ checkbox(pages[7],'Hide minimap icon',12,-106,'hideMinimap',function() if minimapButton then minimapButton:SetShown(not db.hideMinimap) end end)
  local page=pages[3]
- checkbox(page,'Dark Warcraft appearance',14,-122,'darkWarcraft',roster)
- checkbox(page,'Enable group frames',14,-40,'enabled',roster); checkbox(page,'Lock frame positions',265,-40,'locked',roster)
- checkbox(page,'Hide Blizzard party frames',14,-78,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',265,-78,'hideBlizzardRaid',applyBlizzardFrames)
- local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',20,-105); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.')
+ checkbox(page,'Dark Warcraft appearance',12,-106,'darkWarcraft',roster)
+ checkbox(page,'Enable group frames',12,-42,'enabled',roster); checkbox(page,'Lock frame positions',320,-42,'locked',roster)
+ checkbox(page,'Hide Blizzard party frames',12,-74,'hideBlizzardParty',applyBlizzardFrames); checkbox(page,'Hide Blizzard raid frames',320,-74,'hideBlizzardRaid',applyBlizzardFrames)
+ local hint=font(page,'GameFontHighlightSmall'); hint:SetPoint('TOPLEFT',16,-142); hint:SetText('Unlock frames, then drag the bottom-right corner to resize.'); stone.text(hint,'small')
+ local clicks=font(page,'GameFontNormal'); clicks:SetPoint('TOPLEFT',16,-176); clicks:SetText('What each mouse button does'); stone.text(clicks,'label')
  local function bindingGrid(first,last,top)
   for i=first,last do
    local title=font(page,'GameFontNormal')
-   title:SetPoint('TOPLEFT',98+(i-first)*140,top)
+   title:SetPoint('TOPLEFT',94+(i-first)*176,top)
    title:SetText(buttons[i])
+   stone.text(title,'small')
   end
   for r,m in ipairs(mods) do
-   local y=top-19-(r-1)*38
+   local y=top-18-(r-1)*32
    local label=font(page)
-   label:SetPoint('TOPLEFT',18,y-10)
-   label:SetText(m=='' and 'None' or m:sub(1,-2))
+   label:SetPoint('LEFT',page,'TOPLEFT',16,y-13)
+   label:SetText(({'No key','Shift','Ctrl','Alt'})[r])
+   stone.text(label,'body')
    for i=first,last do
     local k=m..i
     local d=CreateFrame('Frame','EvergreenBinding'..r..i,page,'UIDropDownMenuTemplate')
-    d:SetPoint('TOPLEFT',68+(i-first)*140,y)
-    UIDropDownMenu_SetWidth(d,112)
+    d:SetPoint('TOPLEFT',73+(i-first)*176,y)
+    UIDropDownMenu_SetWidth(d,142)
     UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned')
     selectors[k]=d
-    EvergreenUI.dropdown(d)
+    stone.dropdown(d)
     UIDropDownMenu_Initialize(d,function()
      local options={'Unassigned','Target unit','Unit menu','Set Focus','Clear Focus'}
      for _,spell in ipairs(spells()) do options[#options+1]=spell end
@@ -533,11 +545,11 @@ local function makeSettings()
    end
   end
  end
- bindingGrid(1,3,-156)
- bindingGrid(4,#buttons,-336)
- local reset=CreateFrame('Button',nil,page,'UIPanelButtonTemplate'); reset:SetSize(165,25); reset:SetPoint('BOTTOMLEFT',20,24); reset:SetText('Restore default bindings'); EvergreenUI.button(reset); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
- local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('BOTTOMLEFT',20,64); previewLabel:SetText('Preview size')
- local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('BOTTOMLEFT',105,49); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off'); EvergreenUI.dropdown(pd)
+ bindingGrid(1,3,-202)
+ bindingGrid(4,#buttons,-362)
+ local reset=stone.button(page,200,26,'Restore default bindings'); reset:SetPoint('TOPLEFT',16,-580); reset:SetScript('OnClick',function() if combat() then return end; db.bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}; for k,d in pairs(selectors) do UIDropDownMenu_SetText(d,db.bindings[k] or 'Unassigned') end; roster() end)
+ local previewLabel=font(page,'GameFontNormal'); previewLabel:SetPoint('LEFT',page,'TOPLEFT',16,-545); previewLabel:SetText('Preview size'); stone.text(previewLabel,'body')
+ local pd=CreateFrame('Frame','EvergreenPreviewSize',page,'UIDropDownMenuTemplate'); pd:SetPoint('TOPLEFT',105,-532); UIDropDownMenu_SetWidth(pd,155); UIDropDownMenu_SetText(pd,'Preview off'); stone.dropdown(pd)
  UIDropDownMenu_Initialize(pd,function()
   for _,n in ipairs({0,5,10,15,20,25,40}) do
    local size=n; local label=size==0 and 'Preview off' or (size==5 and 'Party (5)' or 'Raid ('..size..')')
@@ -547,46 +559,101 @@ local function makeSettings()
   end
  end)
  local mapPage=pages[2]
- checkbox(mapPage,'Enable map reference',14,-40,'mapEnabled')
- local sparkle=checkbox(pages[8],'Enable quest object sparkles',14,-40,'questSparkles',function()
+ checkbox(mapPage,'Enable map reference',12,-42,'mapEnabled')
+ local sparkle=checkbox(pages[8],'Enable quest object sparkles',12,-42,'questSparkles',function()
   if EvergreenApplySparkles then EvergreenApplySparkles() end
  end)
- checkbox(pages[8],'Evergreen quest tracker',14,-82,'zoneQuestTracker',EvergreenUI.applyQuestTracker)
- checkbox(pages[7],'Square Evergreen minimap',14,-40,'squareMinimap',EvergreenUI.applyMinimap)
- local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',20,-85); mapTitle:SetText('Zone reference'); EvergreenUI.type(mapTitle,16,true)
- local mapInfo=font(mapPage,'GameFontHighlight'); mapInfo:SetPoint('TOPLEFT',20,-115); mapInfo:SetWidth(480); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
- checkbox(pages[1],'Enable inventory module',14,-40,'inventoryEnabled')
+ checkbox(pages[8],'Evergreen quest tracker',12,-74,'zoneQuestTracker',EvergreenKit.applyQuestTracker)
+ checkbox(pages[7],'Square Evergreen minimap',12,-42,'squareMinimap',EvergreenKit.applyMinimap)
+ local mapTitle=font(mapPage,'GameFontNormalLarge'); mapTitle:SetPoint('TOPLEFT',16,-88); mapTitle:SetText('Zone reference'); stone.text(mapTitle,'label')
+ local mapInfo=font(mapPage,'GameFontHighlight'); stone.text(mapInfo,'body'); mapInfo:SetPoint('TOPLEFT',16,-110); mapInfo:SetWidth(580); mapInfo:SetJustifyH('LEFT'); mapInfo:SetText('Displays questing levels, herbs, ores and skinning requirements alongside the world map. Gathering locations are Classic reference data.')
+ checkbox(pages[1],'Enable inventory module',12,-42,'inventoryEnabled')
  EvergreenInventoryOptions(pages[1],db,pages[9])
- checkbox(pages[5],'Readable chat',14,-40,'readableChat',EvergreenUI.applyChat)
- checkbox(pages[7],'Compact bags and menu',14,-82,'compactBagMenu',EvergreenUI.applyBagMenu)
- checkbox(pages[4],'Enable nameplates',14,-40,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
+ checkbox(pages[5],'Readable chat',12,-42,'readableChat',EvergreenKit.applyChat)
+ checkbox(pages[7],'Compact bags and menu',12,-74,'compactBagMenu',function() EvergreenKit.applyBagMenu(); EvergreenKit.applyBagWindow() end)
+ checkbox(pages[7],'Drag the bag window by its top edge',12,-138,'movableBags',EvergreenKit.applyBagWindow)
+ checkbox(pages[4],'Enable nameplates',12,-42,'nameplatesEnabled',function() if EvergreenRefreshNameplates then EvergreenRefreshNameplates() end end)
  local hideTarget,replaceTarget
  local function selectTargetMode(key,other,button)
   if db[key] then db[other]=false; button:SetChecked(false) end
-  EvergreenUI.applyPersonalFrames()
+  EvergreenKit.applyPersonalFrames()
  end
- hideTarget=checkbox(pages[6],'Hide target frame',14,-82,'hideTargetFrame',function() selectTargetMode('hideTargetFrame','replaceTargetFrame',replaceTarget) end)
- replaceTarget=checkbox(pages[6],'Replace target frame',226,-82,'replaceTargetFrame',function() selectTargetMode('replaceTargetFrame','hideTargetFrame',hideTarget) end)
- checkbox(pages[6],'Replace player frame',14,-124,'replacePlayerFrame',EvergreenUI.applyPersonalFrames)
+ hideTarget=checkbox(pages[6],'Hide target frame',12,-42,'hideTargetFrame',function() selectTargetMode('hideTargetFrame','replaceTargetFrame',replaceTarget) end)
+ replaceTarget=checkbox(pages[6],'Replace target frame',320,-42,'replaceTargetFrame',function() selectTargetMode('replaceTargetFrame','hideTargetFrame',hideTarget) end)
+ checkbox(pages[6],'Replace player frame',12,-74,'replacePlayerFrame',EvergreenKit.applyPersonalFrames)
  local hint=font(pages[6],'GameFontHighlightSmall')
- hint:SetPoint('TOPLEFT',pages[6],'TOPLEFT',20,-168)
+ stone.text(hint,'small'); hint:SetPoint('TOPLEFT',pages[6],'TOPLEFT',16,-112)
  hint:SetText('Left-drag either replacement frame outside combat to move it.')
- local note=font(settings); note:SetPoint('BOTTOMLEFT',20,15); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
- local close=CreateFrame('Button',nil,settings,'UIPanelButtonTemplate'); close:SetSize(90,25); close:SetPoint('BOTTOMRIGHT',-15,10); close:SetText('Close'); EvergreenUI.button(close); close:SetScript('OnClick',function() settings:Hide() end)
+ local note=font(body); stone.text(note,'small'); note:SetPoint('BOTTOMLEFT',30,28); note:SetText('v'..(C_AddOns.GetAddOnMetadata('Evergreen','Version') or '?')..' | Settings saved per character')
+ local close=CreateFrame('Button',nil,body,'UIPanelCloseButton'); stone.close(close); close:SetScript('OnClick',function() settings:Hide() end)
  if UISpecialFrames then table.insert(UISpecialFrames,'EvergreenSettings') end
  local overview=pages[10]
- local intro=font(overview,'GameFontHighlight'); intro:SetPoint('TOPLEFT',20,-48); intro:SetWidth(580); intro:SetJustifyH('LEFT'); intro:SetText('Your adventuring companion. Choose the features you want without replacing the rest of your interface.'); EvergreenUI.ink(intro,15,'body')
+ local intro=font(overview,'GameFontHighlight'); stone.text(intro,'body'); intro:SetPoint('TOPLEFT',16,-44); intro:SetWidth(580); intro:SetJustifyH('LEFT'); intro:SetText('Your adventuring companion. Choose the features you want without replacing the rest of your interface.')
+ checkbox(overview,'Keep the normal WoW look',12,-88,'normalLook',applyNormalLook)
+ local lookHint=font(overview,'GameFontHighlightSmall'); stone.text(lookHint,'small'); lookHint:SetPoint('TOPLEFT',42,-116); lookHint:SetWidth(554); lookHint:SetJustifyH('LEFT')
+ lookHint:SetText('Leaves the map, bags, chat, health bars and quest tracker the way the game draws them. Where Next, gear comparison, bank counts and the other tooltip help stay on. Turn it off and your own choices come back.')
  local function shortcut(parent,title,description,y,action)
-  local b=CreateFrame('Button',nil,parent,'UIPanelButtonTemplate'); b:SetSize(220,28); b:SetPoint('TOPLEFT',20,y); b:SetText(title); EvergreenUI.button(b); b:SetScript('OnClick',action)
-  local t=font(parent,'GameFontHighlightSmall'); t:SetPoint('TOPLEFT',20,y-35); t:SetText(description); EvergreenUI.ink(t,14,'muted')
+  local b=stone.button(parent,220,28,title); b:SetPoint('TOPLEFT',16,y); b:SetScript('OnClick',action)
+  local t=font(parent,'GameFontHighlightSmall'); t:SetPoint('TOPLEFT',16,y-34); t:SetText(description); stone.text(t,'small')
  end
- shortcut(overview,'Quest Discovery','Find quests, prerequisites and objective locations.',-110,function() settings:Hide(); EvergreenToggleDiscovery() end)
- shortcut(overview,'Character Reference','Explore trainers and class quests.',-190,function() settings:Hide(); EvergreenToggleReference() end)
- shortcut(pages[8],'Open Quest Discovery','Find quests by zone, level and type.',-145,function() settings:Hide(); EvergreenToggleDiscovery() end)
+ shortcut(overview,'Where Next','Out of quests? Find a zone worth moving to.',-172,function() settings:Hide(); EvergreenToggleDiscovery() end)
+ shortcut(overview,'Character Reference','Explore trainers and class quests.',-242,function() settings:Hide(); EvergreenToggleReference() end)
+ shortcut(pages[8],'Open Quest Discovery','Find quests by zone, level and type.',-122,function() settings:Hide(); EvergreenOpenQuestList() end)
+ shortcut(pages[8],'Reset tracker position','Drag the quest tracker to move it. This puts it back where it started.',-192,function() EvergreenKit.resetQuestTracker() end)
+ -- Zones and quests ruled out in Where Next. Click one to bring it back.
+ local ruledPage=pages[8]
+ local ruledTitle=font(ruledPage,'GameFontNormal'); ruledTitle:SetPoint('TOPLEFT',16,-262); ruledTitle:SetText('What Where Next never suggests'); stone.text(ruledTitle,'label')
+ local ruledHint=font(ruledPage,'GameFontHighlightSmall'); ruledHint:SetPoint('TOPLEFT',16,-282); ruledHint:SetWidth(580); ruledHint:SetJustifyH('LEFT'); stone.text(ruledHint,'small')
+ local ruledZones,ruledQuests={},{}
+ local showRuled
+ showRuled=function()
+  local places,quests=EvergreenRuledOutZones(),EvergreenRuledOutQuests()
+  ruledHint:SetText(#places+#quests==0 and "Nothing yet. To rule something out, right-click a zone's name or a quest in Where Next." or 'Click a zone or quest to bring it back.')
+  local y=304
+  for i,zone in ipairs(places) do
+   local b=ruledZones[i]
+   if not b then
+    b=stone.button(ruledPage,190,26,'')
+    b:SetPoint('TOPLEFT',16+((i-1)%3)*200,-y-math.floor((i-1)/3)*32)
+    b:SetScript('OnClick',function(self) EvergreenBringBackZone(self.zone); showRuled() end)
+    ruledZones[i]=b
+   end
+   b.zone=zone.map; b:SetText(zone.name); b:Show()
+  end
+  for i=#places+1,#ruledZones do ruledZones[i]:Hide() end
+  y=y+math.ceil(#places/3)*32+(#places>0 and 6 or 0)
+  for i,quest in ipairs(quests) do
+   local b=ruledQuests[i]
+   if not b then
+    b=CreateFrame('Button',nil,ruledPage); stone.hover(b)
+    b.label=font(b,'GameFontHighlight'); b.label:SetPoint('TOPLEFT',6,-4); b.label:SetWidth(576); b.label:SetJustifyH('LEFT'); b.label:SetWordWrap(true); stone.text(b.label,'body')
+    b:SetScript('OnClick',function(self) EvergreenBringBackQuest(self.quest); showRuled() end)
+    ruledQuests[i]=b
+   end
+   b.quest=quest.id
+   b.label:SetText(quest.text..(quest.text~=quest.name and '  |cffb8ab8f'..quest.name..'|r' or ''))
+   b:SetSize(588,b.label:GetStringHeight()+9); b:ClearAllPoints(); b:SetPoint('TOPLEFT',16,-y); b:Show()
+   y=y+b:GetHeight()+2
+  end
+  for i=#quests+1,#ruledQuests do ruledQuests[i]:Hide() end
+  content:SetHeight(math.max(490,y+20))
+ end
+ ruledPage:SetScript('OnShow',showRuled)
+ refreshLookOptions()
  selectTab(10)
 end
 local function init()
- EvergreenDB=EvergreenDB or {}; db=EvergreenDB; local defaults={squareMinimap=false,readableChat=false,compactBagMenu=false,zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
+ EvergreenDB=EvergreenDB or {}; db=EvergreenDB
+ -- New characters start with the game looking normal, and so do characters coming
+ -- from a version before 2.0, which had none of the new looks. Every 2.0 build saves
+ -- replacePlayerFrame, so characters that have it keep the look they had. So does an
+ -- older character that turned on nameplates, or group frames in 1.0.1 or later.
+ -- (Before 1.0 group frames were on by default, so they say nothing about choice.)
+ if db.normalLook==nil then
+  local chose=db.nameplatesEnabled or (db.enabled and db.frameWidths101)
+  db.normalLook=db.replacePlayerFrame==nil and not chose
+ end
+ local defaults={movableBags=true,squareMinimap=false,readableChat=false,compactBagMenu=false,zoneQuestTracker=false,replaceTargetFrame=false,hideTargetFrame=false,replacePlayerFrame=false,nameplatesEnabled=false,inventoryEnabled=true,darkWarcraft=true,darkWidth=260,darkHeight=48,darkRaidWidth=200,darkRaidHeight=40,hideMinimap=false,minimapAngle=225,enabled=false,mapEnabled=true,questSparkles=true,hideBlizzardParty=false,hideBlizzardRaid=false,locked=false,width=150,height=34,raidWidth=105,raidHeight=30,raidPos={'CENTER','CENTER',0,0},groupPos={'CENTER','CENTER',-240,0},tankWidth=180,tankHeight=34,tankPos={'CENTER','CENTER',-240,-220},bindings={['1']='Target unit',['2']='Unassigned',['3']='Unit menu'}}; for k,v in pairs(defaults) do if db[k]==nil then db[k]=v end end
  if not db.frameWidths101 then
   if db.darkWidth==220 then db.darkWidth=260 end
   if db.darkRaidWidth==170 then db.darkRaidWidth=200 end

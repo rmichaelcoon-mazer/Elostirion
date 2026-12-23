@@ -1,5 +1,5 @@
 -- Style the native dock without replacing its message history or handlers.
-local U=EvergreenUI
+local U=EvergreenKit
 local driver=CreateFrame("Frame")
 local saved,surfaces={},{}
 local sized,queued,pending,hooked
@@ -10,11 +10,12 @@ local tabs={}
 local function selectTab(tab,selected)
     local skin=tabs[tab]
     if not skin or not skin.original then return end
-    U.type(skin.text,14,selected)
-    skin.rule:SetShown(selected)
+    U.type(skin.text,14)
+    -- Gold text marks the open tab. The line is only for tabs with their own colour.
+    skin.rule:SetShown(selected and tab.selectedColorTable~=nil)
     if not tab.selectedColorTable then
-        if selected then skin.text:SetTextColor(1,.91,.71)
-        else skin.text:SetTextColor(.84,.85,.78) end
+        if selected then skin.text:SetTextColor(unpack(U.stone.colors.gold))
+        else skin.text:SetTextColor(unpack(U.stone.colors.muted)) end
     end
 end
 
@@ -26,7 +27,7 @@ local function styleTab(frame,state)
         skin={text=tab.Text,back=U.combatSurface(tab,1,-3,-1,2,.94)}
         tabs[tab]=skin
         local rule=tab:CreateTexture(nil,"ARTWORK")
-        rule:SetColorTexture(.94,.74,.39,1)
+        rule:SetColorTexture(unpack(U.stone.colors.gold))
         rule:SetHeight(2)
         rule:SetPoint("BOTTOMLEFT",8,3)
         rule:SetPoint("BOTTOMRIGHT",-8,3)
@@ -108,7 +109,7 @@ local function restore(frame,state)
 end
 
 local function schedule()
-    if queued or not EvergreenDB or not EvergreenDB.readableChat then return end
+    if queued or not U.look("readableChat") then return end
     queued=true
     C_Timer.After(0,function()
         queued=false
@@ -120,7 +121,7 @@ function U.applyChat()
     if InCombatLockdown() then pending=true; return end
     pending=false
     local dock=GENERAL_CHAT_DOCK
-    local primary=EvergreenDB and EvergreenDB.readableChat and dock and dock.primary
+    local primary=U.look("readableChat") and dock and dock.primary
     local wanted={}
     if primary then
         wanted[primary]=true

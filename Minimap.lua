@@ -1,15 +1,7 @@
 -- Keep the live map, pins, input handlers and surrounding widgets in place.
-local U=EvergreenUI
+local U=EvergreenKit
 local driver=CreateFrame("Frame")
 local rim,header,original,hooked,pending
-local function edge(side,first,last,x1,y1,x2,y2)
-    local strip=rim:CreateTexture(nil,"ARTWORK")
-    strip:SetColorTexture(.07,.09,.07,.98)
-    strip:SetPoint(first,Minimap,first,x1,y1)
-    strip:SetPoint(last,Minimap,last,x2,y2)
-    if side=="horizontal" then strip:SetHeight(5) else strip:SetWidth(5) end
-end
-
 local function coordinates()
     local id=C_Map.GetBestMapForUnit("player")
     local pos=id and C_Map.GetPlayerMapPosition(id,"player")
@@ -21,16 +13,16 @@ end
 
 local function createStrip()
     local strip=CreateFrame("Frame",nil,rim)
-    strip:SetPoint("TOPLEFT",Minimap,"BOTTOMLEFT",-5,-3)
-    strip:SetPoint("TOPRIGHT",Minimap,"BOTTOMRIGHT",5,-3)
-    strip:SetHeight(23)
+    strip:SetPoint("TOPLEFT",Minimap,"BOTTOMLEFT",0,0)
+    strip:SetPoint("TOPRIGHT",Minimap,"BOTTOMRIGHT",0,0)
+    strip:SetHeight(25)
     strip:EnableMouse(false)
     U.combatSurface(strip,0,0,0,0)
     local coords=strip:CreateFontString(nil,"OVERLAY","GameFontNormal")
     U.combatText(coords,13)
-    coords:SetPoint("LEFT",7,0)
+    coords:SetPoint("LEFT",6,0)
     local holder=CreateFrame("Frame",nil,strip)
-    holder:SetPoint("RIGHT",strip,"RIGHT",-7,0)
+    holder:SetPoint("RIGHT",strip,"RIGHT",-6,0)
     holder:SetSize(1,1)
     local cash=holder:CreateFontString(nil,"OVERLAY","GameFontNormal")
     U.combatText(cash,13)
@@ -78,10 +70,8 @@ local function create(cluster)
     rim:SetAllPoints()
     rim:EnableMouse(false)
     createStrip()
-    edge("horizontal","TOPLEFT","TOPRIGHT",-4,5,4,5)
-    edge("horizontal","BOTTOMLEFT","BOTTOMRIGHT",-4,-5,4,-5)
-    edge("vertical","TOPLEFT","BOTTOMLEFT",-5,3,-5,-3)
-    edge("vertical","TOPRIGHT","BOTTOMRIGHT",5,3,5,-3)
+    -- One frame around the map and the strip together.
+    U.stone.edge(rim,-3,3,3,-28)
     if cluster.ZoneTextButton then header=U.combatSurface(cluster.ZoneTextButton,0,0,0,0) end
 end
 
@@ -109,10 +99,10 @@ function U.applyMinimap()
     pending=false
     local cluster=MinimapCluster
     if not cluster or not Minimap or not Minimap.SetMaskTexture then return end
-    if not EvergreenDB or not EvergreenDB.squareMinimap then restore(); return end
+    if not U.look("squareMinimap") then restore(); return end
     if not hooked and cluster.UpdateMinimapConfig then
         hooksecurefunc(cluster,"UpdateMinimapConfig",function()
-            if EvergreenDB and EvergreenDB.squareMinimap then U.applyMinimap() end
+            if U.look("squareMinimap") then U.applyMinimap() end
         end)
         hooked=true
     end
@@ -134,7 +124,7 @@ function U.applyMinimap()
             original.font={MinimapZoneText:GetFont()}
             original.height=MinimapZoneText:GetHeight()
             MinimapZoneText:SetHeight(17)
-            U.type(MinimapZoneText,13,true)
+            U.type(MinimapZoneText,13)
         end
     end
     for texture in pairs(original.alpha) do texture:SetAlpha(0) end

@@ -1,6 +1,6 @@
 -- Core controls run after companion login so originals include the dock's
 -- parents. Keep native events and unit watches intact while hidden.
-local U = EvergreenUI
+local U = EvergreenKit
 local events = CreateFrame("Frame")
 local hidden = CreateFrame("Frame",nil,UIParent)
 hidden:Hide()
@@ -10,10 +10,9 @@ local player, target, moving, pending
 local function suppress(frame,enabled)
     if not frame then return end
     if enabled and not parents[frame] then
-        parents[frame] = frame:GetParent() or UIParent
-        frame:SetParent(hidden)
+        parents[frame] = U.stow(frame,hidden)
     elseif not enabled and parents[frame] then
-        frame:SetParent(parents[frame])
+        U.unstow(frame,parents[frame])
         parents[frame] = nil
     end
 end
@@ -26,7 +25,7 @@ local function meter(parent,y,height)
     bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     local track=bar:CreateTexture(nil,"BACKGROUND")
     track:SetAllPoints()
-    track:SetColorTexture(.025,.035,.032,.9)
+    track:SetColorTexture(unpack(U.stone.colors.track))
     return bar
 end
 
@@ -41,13 +40,6 @@ local function createPvPCrest(parent)
     badge:SetSize(30,30)
     badge:SetPoint("CENTER",parent,"LEFT",-5,0)
     badge:EnableMouse(false)
-    local rim=badge:CreateTexture(nil,"BACKGROUND")
-    rim:SetAllPoints()
-    rim:SetColorTexture(.62,.49,.28,.95)
-    local inset=badge:CreateTexture(nil,"BORDER")
-    inset:SetPoint("TOPLEFT",1,-1)
-    inset:SetPoint("BOTTOMRIGHT",-1,1)
-    inset:SetColorTexture(.035,.065,.055,1)
     badge.icon=badge:CreateTexture(nil,"ARTWORK")
     badge.icon:SetSize(28,28)
     badge.icon:SetPoint("CENTER")
@@ -168,8 +160,8 @@ end
 local function createHunterPet(parent)
     local f=CreateFrame("Button","EvergreenPersonalPet",parent,"SecureUnitButtonTemplate")
     f:Hide()
-    f:SetPoint("TOPLEFT",parent,"BOTTOMLEFT",0,-1)
-    f:SetPoint("TOPRIGHT",parent,"BOTTOMRIGHT",0,-1)
+    f:SetPoint("TOPLEFT",parent,"BOTTOMLEFT",0,0)
+    f:SetPoint("TOPRIGHT",parent,"BOTTOMRIGHT",0,0)
     f:SetHeight(24)
     f:SetAttribute("unit","pet")
     f:SetAttribute("*type1","target")
@@ -269,7 +261,7 @@ function U.applyPersonalFrames()
     if not EvergreenDB then return end
     if InCombatLockdown() then pending=true; return end
     pending=false
-    local useTarget=EvergreenDB.replaceTargetFrame
+    local useTarget=U.look("replaceTargetFrame")
     if useTarget then
         target=target or createUnit("target")
         if not target.watching then
@@ -283,11 +275,11 @@ function U.applyPersonalFrames()
         target.watching=false
         target:Hide()
     end
-    local hide=useTarget or EvergreenDB.hideTargetFrame
+    local hide=useTarget or U.look("hideTargetFrame")
     suppress(TargetFrame,hide)
     suppress(ComboFrame,hide)
     suppress(EvergreenUITarget,hide)
-    local replace=EvergreenDB.replacePlayerFrame
+    local replace=U.look("replacePlayerFrame")
     if replace then
         player=player or createUnit("player")
         refresh(player)

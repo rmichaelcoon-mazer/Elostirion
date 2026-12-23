@@ -19,6 +19,41 @@ def version(p):
     return "not installed"
 
 
+def order(v):
+    """Sort key for a version, or None if it isn't one. 2.0.0-dev.9 < 2.0.0-dev.10 < 2.0.0."""
+    m = re.fullmatch(r"v?(\d+(?:\.\d+)*)(?:-dev\.(\d+))?", v)
+    if not m:
+        return None
+    numbers = [int(n) for n in m.group(1).split(".")]
+    return numbers + [0] * (4 - len(numbers)), m.group(2) is None, int(m.group(2) or 0)
+
+
+def needs_update(installed, latest):
+    """True when latest is newer. A newer copy installed by hand is never replaced."""
+    return order(installed) is None or order(installed) < order(latest)
+
+
+def carry_over_settings(addons):
+    """Copy settings saved under the addon's old name, Elostirion, to the Evergreen files.
+
+    WoW keeps them outside the addon folder, one file for the account and one per
+    character. Existing Evergreen files are never touched, and the old ones stay.
+    """
+    account = addons.parent.parent / "WTF" / "Account"
+    copied = 0
+    for pattern in ("*/SavedVariables/Elostirion.lua", "*/*/*/SavedVariables/Elostirion.lua"):
+        for old in account.glob(pattern):
+            new = old.with_name("Evergreen.lua")
+            if new.exists():
+                continue
+            data = re.sub(rb"(?m)^Elostirion(DB|AbilityDB)(?=\s*=)", rb"Evergreen\1", old.read_bytes())
+            part = old.with_name("Evergreen.lua.part")
+            part.write_bytes(data)
+            part.rename(new)
+            copied += 1
+    return copied
+
+
 def validate(folder, tag):
     if version(folder) != tag:
         raise ValueError(folder.name + " package version mismatch")
@@ -96,7 +131,14 @@ def install_archive(archive, dest, tag, development=False):
         if not quest:
             legacy = addons / "Elostirion"
             if legacy.exists():
-                moves.append((legacy, addons.parent / "Elostirion.pre-Evergreen"))
+                kept = addons.parent / "Elostirion.pre-Evergreen"
+                if kept.exists():
+                    moves.append((kept, None))
+                moves.append((legacy, kept))
+                carry_over_settings(addons)
+            elif not development:
+                # A character not played since the rename may still have old settings.
+                carry_over_settings(addons)
         targets = [dest] if quest else [dest, ui]
         for target in targets:
             backup = addons.parent / (target.name + ".previous")

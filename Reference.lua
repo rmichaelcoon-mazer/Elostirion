@@ -149,31 +149,32 @@ local function make()
  db.reference=db.reference or {}
  local prefs=db.reference
  frame=CreateFrame("Frame","EvergreenReference",UIParent,"ButtonFrameTemplate")
- frame:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(EvergreenKit.windowWidth,EvergreenKit.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- EvergreenUI.window(frame,"Evergreen | Character Reference")
+ EvergreenKit.window(frame,"Character Reference")
  tinsert(UISpecialFrames,"EvergreenReference")
- if frame.SetTitle then frame:SetTitle("Evergreen | Character Reference") end
+ if frame.SetTitle then frame:SetTitle("Character Reference") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
  frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end)
  frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); local p,_,r,x,y=self:GetPoint(); prefs.position={p,r,x,y} end)
  if prefs.position then local p=prefs.position; frame:ClearAllPoints(); frame:SetPoint(p[1],UIParent,p[2],p[3],p[4]) end
  local heading=frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
- EvergreenUI.type(heading,15,true)
+ EvergreenKit.type(heading,15,true)
  heading:SetPoint("TOPLEFT",20,-38); heading:SetText(UnitName("player").." | "..UnitClass("player").." | Trainers")
- local function pane(x,y,w,h,paper) return EvergreenUI.pane(frame,nil,x,y,w,h,paper) end
+ local function pane(x,y,w,h,paper) return EvergreenKit.pane(frame,nil,x,y,w,h,paper) end
  local navScroll,nav=pane(15,-65,190,515,false)
+ EvergreenKit.divider(frame,210,-68,508)
  local status=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
- EvergreenUI.type(status,13)
+ EvergreenKit.type(status,13)
  status:SetPoint("TOPLEFT",220,-67); status:SetWidth(490); status:SetJustifyH("LEFT")
  local function column(parent,x,y,w,value)
-  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); EvergreenUI.ink(t,14); return t
+  local t=parent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall"); t:SetPoint("TOPLEFT",x,y); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetText(value); EvergreenKit.ink(t,14); return t
  end
  local overview=column(frame,220,-88,490,"")
- overview:SetTextColor(unpack(EvergreenUI.colors.body))
+ overview:SetTextColor(unpack(EvergreenKit.colors.body))
  local nextRank=column(frame,220,-109,490,"")
- nextRank:SetTextColor(unpack(EvergreenUI.colors.muted))
+ nextRank:SetTextColor(unpack(EvergreenKit.colors.muted))
  local col1=column(frame,228,-139,190,"Trainer"); local col2=column(frame,420,-139,165,"Title"); local col3=column(frame,590,-139,110,"Coordinates")
  local scroll,content=pane(215,-159,670,421,true)
  local ranks={[75]={"Apprentice","Journeyman",50},[150]={"Journeyman","Expert",125},[225]={"Expert","Artisan",200},[300]={"Artisan"}}
@@ -203,13 +204,13 @@ local function make()
    local b=buttons[n]
    if not b then
     b=CreateFrame("Button",nil,nav); b:SetSize(150,24)
-    b.bg=b:CreateTexture(nil,"BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(unpack(EvergreenUI.colors.selected))
+    b.bg=EvergreenKit.stone.bar(b,"chosen")
     b.label=column(b,7,-3,140,"")
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+    EvergreenKit.stone.hover(b)
     buttons[n]=b
    end
    b:ClearAllPoints(); b:SetPoint("TOPLEFT",4,-y); y=y+25
-   EvergreenUI.type(b.label,14,header or (choice~=nil and choice==selected)); b.label:SetWordWrap(false); b.label:SetText(label); b.label:SetTextColor(1,header and .82 or 1,header and .3 or 1)
+   EvergreenKit.type(b.label,14,header or (choice~=nil and choice==selected)); b.label:SetWordWrap(false); b.label:SetText(label); b.label:SetTextColor(unpack(EvergreenKit.colors[(header or (choice~=nil and choice==selected)) and "heading" or "body"]))
    b.bg:SetShown(choice~=nil and choice==selected)
    b:SetScript("OnClick",action or function() selected=choice; refresh() end)
    b:EnableMouse(not header or action~=nil); b:Show()
@@ -262,11 +263,11 @@ local function make()
    local row=rows[index]
    if not row then
     row=CreateFrame("Button",nil,content); row:SetSize(474,26)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
+    EvergreenKit.stone.hover(row)
     row.name=column(row,5,-4,185,"")
     row.detail=column(row,192,-4,165,"")
     row.coords=column(row,362,-4,110,"")
-    row.band=row:CreateTexture(nil,"BACKGROUND"); row.band:SetAllPoints(); row.band:SetColorTexture(unpack(EvergreenUI.colors.chapter))
+    row.band=EvergreenKit.stone.bar(row,"raised")
     rows[index]=row
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",0,-y); row:SetHeight(26); y=y+27
@@ -276,19 +277,19 @@ local function make()
    local section=abilities and v.group or v.map
    if section~=last then
     local row=rowAt(); last=section
-    row.name:SetText(abilities and ({"Available at last visit","Upcoming levels","Already Learned","Check with trainer"})[v.group] or v.zone); row.name:SetTextColor(1,.82,.3)
+    row.name:SetText(abilities and ({"Available at last visit","Upcoming levels","Already Learned","Check with trainer"})[v.group] or v.zone); row.name:SetTextColor(unpack(EvergreenKit.colors.heading))
     row.detail:SetText(""); row.coords:SetText(""); row.band:Show(); row:EnableMouse(false); row:SetScript("OnClick",nil)
    end
    local row=rowAt()
-   row.name:SetText(v.name); row.name:SetTextColor(unpack(EvergreenUI.colors.body))
+   row.name:SetText(v.name); row.name:SetTextColor(unpack(EvergreenKit.colors.body))
    if abilities then
     row.detail:SetText(v.rank); row.coords:SetText(v.level>0 and tostring(v.level) or "-"); row.band:Hide(); row:EnableMouse(false); row:SetScript("OnClick",nil)
     local h=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8); row:SetHeight(h); y=y+h-26
    else
    local rank=v.title:match("Junior") or v.title:match("Senior") or v.title:match("Apprentice") or v.title:match("Journeyman") or v.title:match("Expert") or v.title:match("Artisan") or v.title:match("Master")
    row.detail:SetText(rank or (v.title:lower()==(selected.." Trainer"):lower() and "" or v.title))
-   row.detail:SetTextColor(unpack(EvergreenUI.colors.muted))
-   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(unpack(EvergreenUI.colors.link))
+   row.detail:SetTextColor(unpack(EvergreenKit.colors.muted))
+   row.coords:SetText(string.format("%.1f, %.1f",v.x,v.y)); row.coords:SetTextColor(unpack(EvergreenKit.colors.link))
    local height=math.max(26,row.name:GetStringHeight()+8,row.detail:GetStringHeight()+8,row.coords:GetStringHeight()+8)
    row:SetHeight(height); y=y+height-26
    row.band:Hide(); row:EnableMouse(true)

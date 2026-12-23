@@ -19,8 +19,11 @@ jobs:
           test "${#lua_files[@]}" -gt 0
           for f in "${lua_files[@]}"; do luac5.1 -p "$f"; done
           lua5.1 -e 'dofile("GearModels.lua"); local n=0; for _,r in pairs(EvergreenWeights) do for _,m in ipairs({"solo","dungeon","raid"}) do assert(type(r.profiles[m])=="table"); n=n+1 end end; assert(n==84)'
+          lua5.1 tests/saved_settings.lua
           mkdir -p dist/Evergreen
           cp "${lua_files[@]}" Evergreen.toc Icon.tga BagMenu.tga Rank.tga dist/Evergreen/
+          cp LICENSE dist/Evergreen/LICENSE.txt
+          cp THIRD_PARTY_NOTICES.md dist/Evergreen/CREDITS.txt
           mkdir -p dist/Evergreen/Fonts
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Bold.ttf -o dist/Evergreen/Fonts/Philosopher-Bold.ttf
           curl --fail --location --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/philosopher/Philosopher-Regular.ttf -o dist/Evergreen/Fonts/Philosopher-Regular.ttf
@@ -83,6 +86,6 @@ jobs:
             *) echo "Unsupported release branch"; exit 1 ;;
           esac
           if [[ "$GITHUB_REF_NAME" == "2.0-dev" ]]; then
-            flags+=(--notes "Download EvergreenUpdater.exe from this release once for two-folder support. Close WoW, select Development, install Evergreen, then restart WoW. Use /egui to enable the UI, /egui bars to preview actions and /egui check to compare slots.")
+            flags+=(--notes "Close WoW, open EvergreenUpdater.exe, pick Development under More options and press Update. Use /egui to enable the UI, /egui bars to preview actions and /egui check to compare slots.")
           fi
           gh release create "v$version" "${flags[@]}" release/Evergreen-install.zip release/EvergreenUpdater.exe --target "$GITHUB_SHA" --title "Evergreen v$version" --generate-notes

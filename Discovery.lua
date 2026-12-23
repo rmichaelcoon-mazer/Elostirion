@@ -29,6 +29,7 @@ local function zoneMaps()
  end
  return maps,names
 end
+EvergreenZoneMaps=zoneMaps
 local function dungeonAreas()
  local lib=LibQuestieDB
  if not lib then return {} end
@@ -268,48 +269,22 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
   local function add(t) lines[#lines+1]=t end
   local function done(q) return q>0 and C_QuestLog.IsQuestFlaggedCompleted(q) end
   local function active(q) return q>0 and C_QuestLog.IsOnQuest(q) end
-  local function chain(q,depth,seen)
-   if depth>5 or seen[q] then return end
-   seen[q]=true
-   local indent=string.rep("  ",depth)
-   if active(q) then
-    add(indent.."|Heloquest:"..q.."|h"..questTitle(q).."|h")
-    add(indent.."  |cff85b8efAlready in your quest log|r")
-    if C_QuestLog.IsComplete and C_QuestLog.IsComplete(q) then
-     add(indent.."  Ready to turn in.")
-    else
-     add(indent.."  Complete and turn in this quest.")
-    end
-    return
-   end
-   add(describe(q,indent,true))
-   for _,key in ipairs({"preQuestGroup","preQuestSingle"}) do
-    local list=field(key,q) or {}
-    local satisfied=false
-    if key=="preQuestSingle" then for _,p in ipairs(list) do if done(p) then satisfied=true end end end
-    if not satisfied then
-     for _,p in ipairs(list) do if p>0 and not done(p) then chain(p,depth+1,seen) end end
-    end
-   end
-  end
   local minimum=QuestDB.requiredLevel(id) or 0
-  if minimum>UnitLevel("player") then blocked=true; add("Requires level "..minimum) end
+  if minimum>UnitLevel("player") then blocked=true end
   local group=field("preQuestGroup",id) or {}
   local single=field("preQuestSingle",id) or {}
   local enabling=field("availableStartingWith",id) or 0
-  local seen={[id]=true}
   for _,p in ipairs(group) do
-   if p>0 and not done(p) then blocked=true; add("Required quest:"); chain(p,0,seen)
+   if p>0 and not done(p) then blocked=true
    elseif p<=0 then unknown=true; add("An additional quest condition could not be interpreted.") end
   end
   local any=false
   for _,p in ipairs(single) do if done(p) or (p==enabling and active(p)) then any=true end end
   if #single>0 and not any then
-   blocked=true; add(#single==1 and "Required quest:" or "Complete one of:")
-   for _,p in ipairs(single) do if p>0 then chain(p,0,seen) else unknown=true; add("An alternative quest condition could not be interpreted.") end end
+   blocked=true
   end
   if enabling>0 and not done(enabling) and not active(enabling) then
-   blocked=true; add("Accept or complete:"); chain(enabling,0,seen)
+   blocked=true
   end
   local untilId=field("availableUntilCompleted",id) or 0
   if done(untilId) then return "Availability unknown", "May no longer be available after: ".."\n"..describe(untilId,"",true) end
@@ -366,10 +341,6 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
     for _,line in ipairs(itemSources(sid,"  ",{},0)) do add(line) end
    end
   end
-  local parent=field("parentQuest",id)
-  if parent and parent>0 then add("Part of: "..questTitle(parent)) end
-  local breadcrumb=field("breadcrumbForQuestId",id)
-  if breadcrumb and breadcrumb>0 then add("Introductory quest leading to: "..questTitle(breadcrumb)) end
   if blocked then return "Requires prerequisites",table.concat(lines,"\n") end
   if unknown then return "Availability unknown",#lines>0 and table.concat(lines,"\n") or "An additional quest condition could not be interpreted." end
   return "Likely available",table.concat(lines,"\n")
@@ -474,25 +445,16 @@ local function readRecords(a,z,selectedZone,includeAccepted,includeCompleted,cla
   elseif C_QuestLog.IsQuestFlaggedCompleted(id) then section,detail="Completed quests","Previously completed"
   else section,detail=availability(id) end
   local risk=questRisk(id,{},0)
-  local related,seen={},{}
-  for _,key in ipairs({"preQuestGroup","preQuestSingle","availableStartingWith","parentQuest","breadcrumbForQuestId","nextQuestInChain"}) do
-   local ids=field(key,id)
-   if type(ids)=="number" then ids={ids} end
-   if type(ids)=="table" then for _,qid in ipairs(ids) do
-    if type(qid)=="number" and qid>0 and qid~=id and not seen[qid] and QuestDB.Exists(qid) then
-     seen[qid]=true; related[#related+1]={id=qid,title=questTitle(qid),kind=key}
-    end
-   end end
-  end
-  return {id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=QuestDB.questLevel(id) or 0,title=QuestDB.name(id) or "Unknown quest",detail=describe(id),requirements=detail,soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or "",related=related,loadObjectives=function() return objectiveDetails(id) end}
+  return {id=id,risk=risk,section=section,locked=section=="Requires prerequisites",level=QuestDB.questLevel(id) or 0,title=QuestDB.name(id) or "Unknown quest",detail=describe(id),requirements=detail,soloNote=risk==2 and "Known elite, dungeon or group obstacle" or risk==1 and "Solo suitability unknown" or "",loadObjectives=function() return objectiveDetails(id) end}
  end
  local result={}
+ local hidden=EvergreenQuestLists.hidden
  for _,id in ipairs(QuestDB.GetAllIds()) do
   local requiredClass=QuestDB.requiredClasses(id)
   local level=(not classOnly or requiredClass==classMask) and QuestDB.questLevel(id)
   local accepted=level and level>=a and level<=z and C_QuestLog.IsOnQuest(id)
   local completed=level and level>=a and level<=z and C_QuestLog.IsQuestFlaggedCompleted(id)
-  if level and level>=a and level<=z and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
+  if level and level>=a and level<=z and (accepted or completed or not hidden[id]) and (not accepted or includeAccepted) and (accepted or not completed or includeCompleted)
    and (includeRepeatable or not isRepeatable(id)) and (includePvP or not isPvP(id)) and allows(QuestDB.requiredRaces(id),raceMask) and allows(requiredClass,classMask) then
    if allZones then result[#result+1]=record(id) else
    local start=QuestDB.startedBy(id) or {}
@@ -558,7 +520,7 @@ end
 EvergreenShowReferenceLocation=showQuestLocation
 local function label(parent,style,x,y,value)
  local t=parent:CreateFontString(nil,"OVERLAY",style or "GameFontNormal")
- EvergreenUI.type(t,14,style=="GameFontNormalLarge")
+ EvergreenKit.type(t,14,style=="GameFontNormalLarge")
  t:SetPoint("TOPLEFT",x,y); t:SetText(value); return t
 end
 local function make()
@@ -566,11 +528,11 @@ local function make()
  local prefs=EvergreenDB.discovery
  local save
  frame=CreateFrame("Frame","EvergreenDiscovery",UIParent,"ButtonFrameTemplate")
- frame:SetSize(EvergreenUI.windowWidth,EvergreenUI.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
+ frame:SetSize(EvergreenKit.windowWidth,EvergreenKit.windowHeight); frame:SetPoint("CENTER"); frame:SetFrameStrata("MEDIUM"); frame:SetToplevel(true); frame:SetClampedToScreen(true); frame:EnableMouse(true)
  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(frame) end
  if frame.Inset then frame.Inset:Hide() end
- EvergreenUI.window(frame,"Evergreen | Quest Discovery")
- if frame.SetTitle then frame:SetTitle("Evergreen | Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Evergreen | Quest Discovery") end
+ EvergreenKit.window(frame,"Quest Discovery")
+ if frame.SetTitle then frame:SetTitle("Quest Discovery") elseif frame.TitleText then frame.TitleText:SetText("Quest Discovery") end
  frame:SetMovable(true); frame:RegisterForDrag("LeftButton"); frame:SetScript("OnMouseDown",function(self) self:Raise() end); frame:SetScript("OnDragStart",function(self) self:Raise(); self:StartMoving() end); frame:SetScript("OnDragStop",function(self) self:StopMovingOrSizing(); if save then save() end end)
  tinsert(UISpecialFrames,"EvergreenDiscovery")
  local location=label(frame,"GameFontNormalLarge",20,-36,""); location:Hide()
@@ -578,16 +540,22 @@ local function make()
  local help=CreateFrame("Button",nil,frame); help:SetSize(22,22); help:SetPoint("TOPRIGHT",-15,-35); help:SetNormalFontObject("GameFontNormal"); help:SetText("?")
  help:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Quest Discovery"); GameTooltip:AddLine("Availability and solo suitability are estimated from QuestieDB and your character. Server-specific conditions may be missing.",1,1,1,true); GameTooltip:Show() end)
  help:SetScript("OnLeave",function() GameTooltip:Hide() end)
+ local whereNext=EvergreenKit.stone.button(frame,170,26,"Back to Where Next")
+ whereNext:SetPoint("BOTTOMLEFT",28,20)
+ whereNext:SetScript("OnClick",function()
+  frame:Hide()
+  if not (EvergreenWhereNext and EvergreenWhereNext:IsShown()) then EvergreenToggleDiscovery() end
+ end)
  label(frame,"GameFontNormal",365,-43,"Levels")
  local function edit(x)
-  local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-37); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
+  local e=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); EvergreenKit.stone.edit(e); e:SetSize(45,24); e:SetPoint("TOPLEFT",x,-37); e:SetAutoFocus(false); e:SetNumeric(true); e:SetMaxLetters(2)
   e:SetScript("OnEnterPressed",function(self) self:ClearFocus(); refresh() end)
   e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
   e:SetScript("OnEditFocusLost",function() if refresh then refresh() end end); return e
  end
- local low,high=edit(420),edit(485); label(frame,"GameFontHighlight",468,-43,"to")
+ local low,high=edit(420),edit(490); label(frame,"GameFontHighlight",468,-43,"to")
  local function button(x,w,name,fn)
-  local b=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate"); b:SetSize(w,24); b:SetPoint("TOPLEFT",x,-37); b:SetText(name); b:SetScript("OnClick",fn)
+  local b=EvergreenKit.stone.button(frame,w,24,name); b:SetPoint("TOPLEFT",x,-37); b:SetScript("OnClick",fn)
  end
  button(540,95,"My level",function() local l=UnitLevel("player"); low:SetNumber(math.max(1,l-5)); high:SetNumber(math.min(60,l+2)); refresh() end)
  button(640,95,"Include low",function() low:SetNumber(1); refresh() end)
@@ -602,7 +570,7 @@ local function make()
  local solo,locked,accepted,completed,pvp,repeatable,classFilter=check(),check(),check(),check(),check(),check(),check()
  local filters=CreateFrame("Frame","EvergreenDiscoveryFiltersDropdown",frame,"UIDropDownMenuTemplate")
  filters:SetPoint("TOPLEFT",550,-74)
- UIDropDownMenu_SetWidth(filters,120)
+ UIDropDownMenu_SetWidth(filters,120); EvergreenKit.stone.dropdown(filters)
  UIDropDownMenu_SetText(filters,"Filters")
  UIDropDownMenu_Initialize(filters,function(_,level)
   if level~=1 then return end
@@ -651,7 +619,7 @@ local function make()
  label(frame,"GameFontNormal",20,-43,"Zone")
  local dropdown=CreateFrame("Frame","EvergreenDiscoveryZoneDropdown",frame,"UIDropDownMenuTemplate")
  dropdown:SetPoint("TOPLEFT",55,-33)
- UIDropDownMenu_SetWidth(dropdown,240)
+ UIDropDownMenu_SetWidth(dropdown,240); EvergreenKit.stone.dropdown(dropdown)
  UIDropDownMenu_SetText(dropdown,selectedZone=="all" and "All zones" or (type(selectedZone)=="table" and selectedZone.dungeon and dungeonAreas()[selectedZone.dungeon]) or zoneSummary())
  UIDropDownMenu_Initialize(dropdown,function(self,level)
   local function add(name,value)
@@ -712,18 +680,19 @@ local function make()
  local zoneHelp=CreateFrame("Button",nil,frame); zoneHelp:SetSize(285,24); zoneHelp:SetPoint("TOPLEFT",350,-174); zoneHelp:SetNormalFontObject("GameFontHighlightSmall"); zoneHelp:SetText("Select one or more zones")
  zoneHelp:SetScript("OnEnter",function(self) GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Selected zones"); if type(selectedZone)=="table" then local names={}; for map in pairs(selectedMaps) do local info=C_Map.GetMapInfo(map); names[#names+1]=info and info.name or tostring(map) end; table.sort(names); for _,name in ipairs(names) do GameTooltip:AddLine(name,1,1,1) end else GameTooltip:AddLine(selectedZone=="all" and "All zones" or "Current zone (automatic)",1,1,1) end; GameTooltip:Show() end)
  zoneHelp:SetScript("OnLeave",function() GameTooltip:Hide() end); zoneHelp:Hide()
- local rule=frame:CreateTexture(nil,"ARTWORK"); rule:SetColorTexture(.65,.43,.21,.8); rule:SetPoint("TOPLEFT",20,-117); rule:SetPoint("TOPRIGHT",-20,-117); rule:SetHeight(1)
- local function pane(name,x,y,w,h,paper) return EvergreenUI.pane(frame,name,x,y,w,h,paper) end
- local scroll,child=pane("EvergreenDiscoveryScroll",20,-127,350,438)
- local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-127,500,438,true)
+ local rule=EvergreenKit.stone.rule(frame); rule:SetPoint("TOPLEFT",20,-117); rule:SetPoint("TOPRIGHT",-20,-117); rule:SetHeight(1)
+ local function pane(name,x,y,w,h,paper) return EvergreenKit.pane(frame,name,x,y,w,h,paper) end
+ local scroll,child=pane("EvergreenDiscoveryScroll",20,-127,350,418)
+ local detailScroll,detailChild=pane("EvergreenDiscoveryDetailScroll",380,-127,500,418,true)
+ EvergreenKit.divider(frame,375,-130,432)
  local heading=label(detailChild,"GameFontNormalLarge",12,-12,"Select a quest")
  local function ink(font,size)
-  EvergreenUI.ink(font,size)
+  EvergreenKit.ink(font,size)
  end
- EvergreenUI.type(heading,19,true)
- heading:SetTextColor(1,.82,.48); heading:SetWidth(448); heading:SetJustifyH("LEFT")
+ EvergreenKit.type(heading,19,true)
+ heading:SetTextColor(unpack(EvergreenKit.colors.heading)); heading:SetWidth(448); heading:SetJustifyH("LEFT")
  local category=label(detailChild,"GameFontHighlightSmall",8,-38,"")
- ink(category,12); category:SetTextColor(unpack(EvergreenUI.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
+ ink(category,12); category:SetTextColor(unpack(EvergreenKit.colors.muted)); category:SetWidth(448); category:SetJustifyH("LEFT")
  local body=label(detailChild,"GameFontHighlight",8,-62,"")
  local lines={}
  body:Hide()
@@ -743,12 +712,12 @@ local function make()
    end
    row:ClearAllPoints(); row:SetPoint("TOPLEFT",body,"TOPLEFT",indent or 0,-y)
    row:SetWidth(448-(indent or 0)); row.text:SetText(value)
-   row.text:SetTextColor(unpack(EvergreenUI.colors.body))
+   row.text:SetTextColor(unpack(EvergreenKit.colors.body))
    row:SetHeight(math.max(16,row.text:GetStringHeight()))
    row:EnableMouse(action~=nil); row:SetScript("OnClick",action)
    row:SetScript("OnEnter",action and function(self) self.text:SetTextColor(1,1,1) end or nil)
-   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(unpack(EvergreenUI.colors.link)) end or nil)
-   if action then row.text:SetTextColor(unpack(EvergreenUI.colors.link)) end
+   row:SetScript("OnLeave",action and function(self) self.text:SetTextColor(unpack(EvergreenKit.colors.link)) end or nil)
+   if action then row.text:SetTextColor(unpack(EvergreenKit.colors.link)) end
    row:Show(); y=y+row:GetHeight()+7
   end
   for line in (value.."\n"):gmatch("(.-)\n") do
@@ -769,14 +738,14 @@ local function make()
   end
   return y
  end
- ink(body,14); body:SetTextColor(unpack(EvergreenUI.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
+ ink(body,14); body:SetTextColor(unpack(EvergreenKit.colors.body)); body:SetWidth(448); body:SetJustifyH("LEFT"); body:SetJustifyV("TOP")
  if body.SetSpacing then body:SetSpacing(7) end
- local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-78); search:SetTextInsets(8,25,0,0); search:SetAutoFocus(false)
+ local search=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); EvergreenKit.stone.edit(search); search:SetSize(260,24); search:SetPoint("TOPLEFT",80,-78); search:SetTextInsets(8,25,0,0); search:SetAutoFocus(false)
  label(frame,"GameFontNormal",20,-83,"Search")
  local sortMode=(prefs.sort=="Name" or prefs.sort=="XP") and prefs.sort or "Level"
  local ascending=prefs.ascending~=false
  local sortMenu=CreateFrame("Frame","EvergreenDiscoverySortDropdown",frame,"UIDropDownMenuTemplate")
- sortMenu:SetPoint("TOPLEFT",390,-74); UIDropDownMenu_SetWidth(sortMenu,125)
+ sortMenu:SetPoint("TOPLEFT",390,-74); UIDropDownMenu_SetWidth(sortMenu,125); EvergreenKit.stone.dropdown(sortMenu)
  local function sortCaption() return sortMode..(ascending and " (Asc)" or " (Desc)") end
  UIDropDownMenu_SetText(sortMenu,sortCaption())
  local render
@@ -804,7 +773,7 @@ local function make()
  local selectedId
  local history,relatedButtons={},{}
  local currentDetail,lookup
- local back=CreateFrame("Button",nil,detailChild,"UIPanelButtonTemplate"); back:SetSize(75,22); back:SetPoint("TOPRIGHT",-8,-4); back:SetText("Back"); back:Hide()
+ local back=EvergreenKit.stone.button(detailChild,75,22,"Back"); back:SetPoint("TOPRIGHT",-8,-4); back:Hide()
  heading:SetWidth(355)
  local showDetail
  showDetail=function(q,reset)
@@ -817,22 +786,19 @@ local function make()
   category:SetText(q and (q.section..(xp and ("  |  "..xp.." "..xpLabel) or "")) or "")
   local parts={}
   local function section(title,value)
-   if value and value~="" then parts[#parts+1]="|cffe8bd78"..title.."|r\n"..value:gsub("|cffffd36a","|cffe8bd78"):gsub("|cff85b8ef","|cff9fc8ef") end
+   if value and value~="" then parts[#parts+1]="|cffffd100"..title.."|r\n"..value:gsub("|cffffd36a","|cffffd100"):gsub("|cff85b8ef","|cff9fc8ef") end
   end
   if q then
+   local told,story,summary=pcall(EvergreenQuestStory,q.id)
+   if told then
+    section("What you do",summary)
+    section("Where it fits",table.concat(story,"\n"))
+   end
    section("Quest giver",q.detail)
    local ok,objectives,locations=pcall(q.loadObjectives)
    if ok then section("Objectives",objectives); section("Objective locations",locations) end
-   section(q.locked and "Prerequisites" or "Availability details",q.requirements)
+   section(q.locked and "Also needed" or "Good to know",q.requirements)
    section("Group requirements",q.soloNote)
-  end
-  if q and q.related and #q.related>0 then
-   local related={}
-   for _,rel in ipairs(q.related) do
-    local prefix=({preQuestGroup="Required: ",preQuestSingle="Prerequisite: ",availableStartingWith="Starts with: ",parentQuest="Parent: ",breadcrumbForQuestId="Leads to: ",nextQuestInChain="Next: "})[rel.kind] or ""
-    related[#related+1]="|Heloquest:"..rel.id.."|h"..prefix..rel.title.."|h"
-   end
-   section("Related quests",table.concat(related,"\n"))
   end
   category:ClearAllPoints(); category:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-10)
   body:ClearAllPoints(); body:SetPoint("TOPLEFT",category,"BOTTOMLEFT",0,-18)
@@ -848,9 +814,9 @@ local function make()
  local function row(i)
   if rows[i] then return rows[i] end
   local b=CreateFrame("Button",nil,child); b:SetWidth(314)
-  b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  b.chapter=b:CreateTexture(nil,"BACKGROUND"); b.chapter:SetAllPoints(); b.chapter:SetColorTexture(unpack(EvergreenUI.colors.chapter)); b.chapter:Hide()
-  b.selected=b:CreateTexture(nil,"BACKGROUND"); b.selected:SetAllPoints(); b.selected:SetColorTexture(unpack(EvergreenUI.colors.selected)); b.selected:Hide()
+  EvergreenKit.stone.hover(b)
+  b.chapter=EvergreenKit.stone.bar(b,"raised"); b.chapter:Hide()
+  b.selected=EvergreenKit.stone.bar(b,"chosen"); b.selected:Hide()
   b.title=label(b,"GameFontNormal",8,-5,""); b.title:SetWidth(298); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(true)
   rows[i]=b; return b
  end
@@ -876,11 +842,11 @@ local function make()
    for _,q in ipairs(samples) do if q.section==section and (not solo:GetChecked() or q.risk==0) and (not q.locked or locked:GetChecked()) and matches(q) then matching[#matching+1]=q end end
    table.sort(matching,compare); count=count+#matching
    if section=="Likely available" or section=="Availability unknown" or (section=="Requires prerequisites" and locked:GetChecked()) or (section=="Accepted quests" and accepted:GetChecked()) or (section=="Completed quests" and completed:GetChecked()) then
-    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); EvergreenUI.type(b.title,14,true); b.title:SetTextColor(1,.79,.39); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
+    i=i+1; local b=row(i); b:ClearAllPoints(); b:SetPoint("TOPLEFT",0,-y); b:SetHeight(28); b.title:SetText((collapsed[section] and "+ " or "- ")..section.." ("..#matching..")"); b.chapter:Show(); EvergreenKit.type(b.title,14,true); b.title:SetTextColor(unpack(EvergreenKit.colors.heading)); b.selected:Hide(); b:SetScript("OnClick",function() collapsed[section]=not collapsed[section]; render() end); b:Show(); y=y+28
     if not collapsed[section] then
      for _,q in ipairs(matching) do
       i=i+1; local r=row(i)
-      r.chapter:Hide(); EvergreenUI.type(r.title,14); r.title:SetTextColor(.96,.89,.75); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText("    ["..q.level.."] "..q.title)
+      r.chapter:Hide(); EvergreenKit.type(r.title,14); r.title:SetTextColor(unpack(EvergreenKit.colors.body)); r:ClearAllPoints(); r:SetPoint("TOPLEFT",0,-y); r.title:SetText((EvergreenQuestNotes[q.id] and EvergreenQuestNotes[q.id].."\n|cffb8ab8f"..q.title.." ("..q.level..")|r" or "["..q.level.."] "..q.title)..(q.risk==2 and "  |cffb8ab8f(group)|r" or ""))
       local h=math.max(28,r.title:GetStringHeight()+12); r:SetHeight(h)
       r:SetScript("OnClick",function() history={}; selectedId=q.id; for _,entry in ipairs(visible) do entry.row.selected:SetShown(entry.quest.id==selectedId) end; showDetail(q,true) end)
       visible[#visible+1]={row=r,quest=q}; first=first or q
@@ -911,17 +877,17 @@ local function make()
   if ok then render() else render(); status:SetText("Database error"); print("Evergreen: "..tostring(records)) end
  end
  local l=UnitLevel("player")
- low:SetNumber(type(prefs.low)=="number" and math.max(1,math.min(60,prefs.low)) or math.max(1,l-5))
- high:SetNumber(type(prefs.high)=="number" and math.max(1,math.min(60,prefs.high)) or math.min(60,l+2))
- solo:SetChecked(prefs.solo==true); locked:SetChecked(prefs.locked~=false)
+ low:SetNumber(math.max(1,l-5))
+ high:SetNumber(math.min(60,l+2))
+ solo:SetChecked(prefs.solo==true); locked:SetChecked(prefs.showLocked==true)
  accepted:SetChecked(prefs.accepted==true); completed:SetChecked(prefs.completed==true); pvp:SetChecked(prefs.pvp==true); repeatable:SetChecked(prefs.repeatable==true)
  if type(prefs.x)=="number" and type(prefs.y)=="number" then
   frame:ClearAllPoints(); frame:SetPoint("CENTER",UIParent,"CENTER",prefs.x,prefs.y)
  end
  save=function()
   if classSnapshot then return end
-  prefs.low=low:GetNumber(); prefs.high=high:GetNumber()
-  prefs.solo=solo:GetChecked() and true or false; prefs.locked=locked:GetChecked() and true or false
+  prefs.low=nil; prefs.high=nil -- the levels always start from yours
+  prefs.solo=solo:GetChecked() and true or false; prefs.locked=nil; prefs.showLocked=locked:GetChecked() and true or false
   prefs.accepted=accepted:GetChecked() and true or false; prefs.completed=completed:GetChecked() and true or false
   prefs.pvp=pvp:GetChecked() and true or false
   prefs.repeatable=repeatable:GetChecked() and true or false
@@ -959,16 +925,18 @@ local function make()
  pcall(frame.RegisterEvent,frame,"TRADE_SKILL_LIST_UPDATE")
  frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
  frame:RegisterEvent("PLAYER_LEVEL_UP")
- frame:SetScript("OnEvent",function(self) if self:IsShown() then refresh() end end)
+ frame:SetScript("OnEvent",function(self,event,level)
+  if event=="PLAYER_LEVEL_UP" and type(level)=="number" and not classSnapshot then low:SetNumber(math.max(1,level-5)); high:SetNumber(math.min(60,level+2)) end
+  if self:IsShown() then refresh() end end)
  frame:SetScript("OnShow",function() frame:Raise(); refresh() end); frame:Hide()
 end
-function EvergreenToggleDiscovery()
+function EvergreenOpenQuestList(show)
  if not frame then make() end
- if frame:IsShown() then frame:Hide() else frame:Show() end
+ if frame:IsShown() and show~=true then frame:Hide() else frame:Show() end
 end
 function EvergreenOpenClassQuests()
  if not frame then make() end
  openClassQuests()
 end
 SLASH_EVERGREENDISCOVERY1="/egquests"
-SlashCmdList.EVERGREENDISCOVERY=EvergreenToggleDiscovery
+SlashCmdList.EVERGREENDISCOVERY=EvergreenOpenQuestList
