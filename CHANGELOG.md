@@ -1,4 +1,4 @@
-## 2.0.0-dev.56
+## 2.0.0
 - Add Where Next, the stone and gold look, a movable quest tracker and bag window, and one bag window with the reagent bag.
 - Add Keep the normal WoW look. It starts on for new characters and for characters coming from a version before 2.0.
 - The updater has one Update button for Evergreen and QuestieDB, never replaces a newer copy by itself, and brings over settings and bank counts saved under the name Elostirion.
